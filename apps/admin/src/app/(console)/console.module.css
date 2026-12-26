@@ -31,13 +31,18 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.local {
+.local,
+.off {
   margin-bottom: 10px;
   padding: 6px 12px;
   border-radius: 14px;
   background: var(--sun-soft);
   color: var(--wait-ink);
   font-weight: 700;
+}
+.off {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 .main {
   width: 100%;
@@ -77,10 +82,11 @@
     margin: 0 0 0 auto;
     padding: 0;
   }
-  .me > p:not(.local) {
+  .me > p:not(.local, .off) {
     display: none;
   }
-  .local {
+  .local,
+  .off {
     margin: 0;
   }
   .main {

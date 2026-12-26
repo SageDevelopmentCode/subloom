@@ -99,6 +99,7 @@ The database calls the function once a day. Check `cron.job_run_details` and the
 - A declined school can't change anything until you pick **Let them try again**.
 - If the owner changes their answers while you are looking, the page asks you to reload instead of saving.
 - If an email doesn't go, the answer is still saved, and the page offers **Send again**.
+- **Owner emails are off** in the menu means `SMTP_HOST` is empty or still the test inbox. Set it before you answer real schools.
 - Don't change `status` by hand in the dashboard. That skips the email and the history.
 
 ### Setting it up

@@ -24,6 +24,12 @@ export const env = {
   },
 };
 
+/** True when real schools are set up with no email service, or with the test inbox on this computer. */
+export function emailsOff(): boolean {
+  const host = process.env.SMTP_HOST;
+  return !isLocal(new URL(env.supabaseUrl).hostname) && (!host || isLocal(host));
+}
+
 export function isLocal(host: string): boolean {
   return host === '127.0.0.1' || host === 'localhost';
 }

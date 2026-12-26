@@ -5,7 +5,7 @@ import { FlowerLogo } from '@/components/art/flower-logo';
 import { Wordmark } from '@/components/art/wordmark';
 import { NavLink } from '@/components/nav-link';
 import { SubmitButton } from '@/components/ui/button';
-import { env, isLocal } from '@/lib/env';
+import { emailsOff, env, isLocal } from '@/lib/env';
 import { requireAdmin } from '@/lib/require-admin';
 import { listWaiting } from '@/lib/schools';
 
@@ -32,6 +32,7 @@ export default async function ConsoleLayout({ children }: PropsWithChildren) {
         </nav>
         <div className={styles.me}>
           {isLocal(new URL(env.supabaseUrl).hostname) && <p className={styles.local}>Test data on this computer</p>}
+          {emailsOff() && <p className={styles.off}>Owner emails are off</p>}
           <p className="muted">{email}</p>
           <form action={signOut}>
             <SubmitButton kind="quiet" busyLabel="Signing out">

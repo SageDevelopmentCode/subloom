@@ -148,5 +148,6 @@ export function draftMessage(decision: Decision, picked: readonly string[]): str
   return ['We could not approve your school.', ...reasons.map((reason) => reason.wrong)].join(' ');
 }
 
+export const EMAILS_OFF = 'Saved, but owner emails are not set up. Add your email service to .env.local, restart, then send again.';
 export const MESSAGE_MAX = 1000;
 export const NOTE_MAX = 2000;

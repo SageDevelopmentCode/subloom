@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, Card, Notice } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { emailsOff } from '@/lib/env';
 import {
   ACCREDITED,
   addressLines,
@@ -123,7 +124,7 @@ export type ReviewSchool = ReturnType<typeof forReview>;
 function Result({ school, justDone, next }: { school: SchoolDetail; justDone: boolean; next: string | null }) {
   const latest = school.reviews[0];
   if (!latest || latest.decision !== school.status) return null;
-  if (!latest.emailed_at) return <SendAgain schoolId={school.id} />;
+  if (!latest.emailed_at) return <SendAgain schoolId={school.id} off={emailsOff()} />;
   if (!justDone) return null;
   return (
     <div className={styles.result}>

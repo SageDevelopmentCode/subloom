@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buildEmail } from '../src/lib/email-text.ts';
+import { emailsOff } from '../src/lib/env.ts';
 import { addressLines, howLong, isLate } from '../src/lib/format.ts';
 import { draftMessage, missingChecks, REASONS } from '../src/lib/review.ts';
 
@@ -57,4 +58,17 @@ test('a decline says it once', () => {
   const mail = buildEmail({ decision: 'declined', school: 'Oak', owner: null, message: draftMessage('declined', ['old']) });
   assert.equal(mail.text.match(/could not approve/g)?.length, 1);
   assert.ok(mail.text.startsWith('Hi,'));
+});
+
+test('real schools are never answered through the test inbox', () => {
+  const off = (supabase: string, smtp: string) => {
+    process.env.SUPABASE_URL = supabase;
+    process.env.SMTP_HOST = smtp;
+    return emailsOff();
+  };
+  assert.equal(off('https://abc.supabase.co', '127.0.0.1'), true);
+  assert.equal(off('https://abc.supabase.co', 'localhost'), true);
+  assert.equal(off('https://abc.supabase.co', ''), true);
+  assert.equal(off('https://abc.supabase.co', 'smtp.example.com'), false);
+  assert.equal(off('http://127.0.0.1:55321', '127.0.0.1'), false);
 });

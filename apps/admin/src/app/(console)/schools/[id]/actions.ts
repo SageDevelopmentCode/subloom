@@ -4,8 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { sendDecision } from '@/lib/email';
+import { emailsOff } from '@/lib/env';
 import { requireAdmin } from '@/lib/require-admin';
-import { MESSAGE_MAX, missingChecks, NOTE_MAX, REASONS, type Decision } from '@/lib/review';
+import { EMAILS_OFF, MESSAGE_MAX, missingChecks, NOTE_MAX, REASONS, type Decision } from '@/lib/review';
 import { getSchool, type SchoolDetail } from '@/lib/schools';
 
 export type DecisionInput = {
@@ -64,7 +65,8 @@ export async function sendAgain(schoolId: string): Promise<string | null> {
   if (!school || !latest || latest.emailed_at || latest.decision !== school.status) return CHANGED;
   const sent = await email(school, { id: latest.id, decision: latest.decision as Decision, message: latest.message });
   revalidatePath('/', 'layout');
-  return sent ? null : 'The email still did not go. Check the SMTP settings, then try again.';
+  if (sent) return null;
+  return emailsOff() ? EMAILS_OFF : 'The email still did not go. Check the SMTP settings, then try again.';
 }
 
 /** The answer is already saved, so a failure here is shown on the page instead of undoing it. */
