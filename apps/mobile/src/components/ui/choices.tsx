@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming, ZoomIn } from 'react-native-reanimated';
+
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { Colors, Radius, Tints } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
+import { useLargeText } from '@/lib/use-large-text';
+
+export type Option<T extends string> = { value: T; label: string };
+type TileOption<T extends string> = Option<T> & { icon: IconName };
+
+type ChoiceTilesProps<T extends string> = {
+  options: readonly TileOption<T>[];
+  selected: readonly T[];
+  onPress: (value: T) => void;
+  /** Several tiles can be on at once. */
+  multiple?: boolean;
+  minHeight?: number;
+  wrong?: boolean;
+};
+
+/** Three to a row, or two when text is large, each with an icon badge and a tick when chosen. */
+export function ChoiceTiles<T extends string>({
+  options,
+  selected,
+  onPress,
+  multiple,
+  minHeight = 92,
+  wrong,
+}: ChoiceTilesProps<T>) {
+  const columns = useLargeText() ? 2 : 3;
+  const rows: TileOption<T>[][] = [];
+  for (let i = 0; i < options.length; i += columns) rows.push(options.slice(i, i + columns));
+
+  return (
+    <View style={styles.rows} accessibilityRole={multiple ? undefined : 'radiogroup'}>
+      {rows.map((row, r) => (
+        <View key={r} style={styles.row}>
+          {row.map((option, i) => {
+            const on = selected.includes(option.value);
+            const tint = Tints[(r * columns + i) % Tints.length];
+            return (
+              <Pressable
+                key={option.value}
+                onPressIn={haptics.select}
+                onPress={() => onPress(option.value)}
+                accessibilityRole={multiple ? 'checkbox' : 'radio'}
+                accessibilityLabel={option.label}
+                accessibilityState={{ checked: on }}
+                style={({ pressed }) => [
+                  styles.tile,
+                  { minHeight },
+                  wrong && styles.wrong,
+                  on && styles.tileOn,
+                  pressed
+                    ? { transform: [{ translateY: 3 }], boxShadow: 'none' }
+                    : { boxShadow: on ? `0 4px 0 ${Colors.leaf}` : `0 3px 0 ${Colors.lineShade}` },
+                ]}>
+                <View style={[styles.badge, { backgroundColor: tint.bg }]}>
+                  <Icon name={option.icon} size={24} color={tint.ink} />
+                </View>
+                <Text type="tile" style={styles.center} maxFontSizeMultiplier={1.4}>
+                  {option.label}
+                </Text>
+                {on && (
+                  <Animated.View entering={ZoomIn.duration(180)} style={styles.tick}>
+                    <Icon name="check" size={12} strokeWidth={3.5} color={Colors.white} />
+                  </Animated.View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+type ChoiceRowsProps<T extends string> = {
+  options: readonly (Option<T> & { icon?: IconName })[];
+  selected: T | null;
+  onPress: (value: T) => void;
+  wrong?: boolean;
+};
+
+/** One choice to a line, big enough to hit without looking. For questions with a single answer. */
+export function ChoiceRows<T extends string>({ options, selected, onPress, wrong }: ChoiceRowsProps<T>) {
+  return (
+    <View style={styles.rows} accessibilityRole="radiogroup">
+      {options.map(({ value, label, icon }, i) => {
+        const on = value === selected;
+        const tint = Tints[i % Tints.length];
+        return (
+          <Pressable
+            key={value}
+            onPressIn={haptics.select}
+            onPress={() => onPress(value)}
+            accessibilityRole="radio"
+            accessibilityLabel={label}
+            accessibilityState={{ checked: on }}
+            style={({ pressed }) => [
+              styles.choice,
+              wrong && styles.wrong,
+              on && styles.tileOn,
+              pressed
+                ? { transform: [{ translateY: 3 }], boxShadow: 'none' }
+                : { boxShadow: on ? `0 4px 0 ${Colors.leaf}` : `0 3px 0 ${Colors.lineShade}` },
+            ]}>
+            {icon && (
+              <View style={[styles.badge, { backgroundColor: tint.bg }]}>
+                <Icon name={icon} size={24} color={tint.ink} />
+              </View>
+            )}
+            <Text type="strong" style={styles.fill} maxFontSizeMultiplier={1.6}>
+              {label}
+            </Text>
+            <View style={[styles.ring, on && styles.ringOn]}>
+              {on && (
+                <Animated.View entering={ZoomIn.duration(180)}>
+                  <Icon name="check" size={14} strokeWidth={3.5} color={Colors.white} />
+                </Animated.View>
+              )}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+type SegmentedProps<T extends string> = {
+  options: readonly Option<T>[];
+  selected: T | null;
+  onPress: (value: T) => void;
+  wrong?: boolean;
+};
+
+/** A row of choices with a white thumb that slides to the chosen one. */
+export function Segmented<T extends string>({ options, selected, onPress, wrong }: SegmentedProps<T>) {
+  const [width, setWidth] = useState(0);
+  const index = options.findIndex((option) => option.value === selected);
+  const step = width / options.length;
+  const thumb = useAnimatedStyle(() => ({
+    opacity: withTiming(index < 0 ? 0 : 1, { duration: 120 }),
+    transform: [{ translateX: withTiming(Math.max(index, 0) * step, { duration: 200 }) }],
+  }));
+
+  return (
+    <View style={[styles.segments, wrong && styles.segmentsWrong]} accessibilityRole="radiogroup">
+      <View style={styles.segmentRow} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <Animated.View style={[styles.thumb, { width: step }, thumb]} />
+        {options.map((option) => (
+          <Pressable
+            key={option.value}
+            onPressIn={haptics.select}
+            onPress={() => onPress(option.value)}
+            accessibilityRole="radio"
+            accessibilityLabel={option.label}
+            accessibilityState={{ checked: option.value === selected }}
+            style={styles.segment}>
+            <Text type="bodyBold" maxFontSizeMultiplier={1.4}>
+              {option.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  rows: { gap: 12 },
+  row: { flexDirection: 'row', gap: 10 },
+  tile: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    gap: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.line,
+    borderRadius: Radius.tile,
+    backgroundColor: Colors.white,
+  },
+  tileOn: { borderColor: Colors.leaf, backgroundColor: Colors.selected },
+  wrong: { borderColor: Colors.danger },
+  badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  center: { textAlign: 'center' },
+  tick: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.leaf,
+  },
+  fill: { flex: 1 },
+  choice: {
+    minHeight: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 2,
+    borderColor: Colors.line,
+    borderRadius: Radius.tile,
+    backgroundColor: Colors.white,
+  },
+  ring: {
+    width: 26,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.secondaryLine,
+    borderRadius: 13,
+  },
+  ringOn: { borderColor: Colors.leaf, backgroundColor: Colors.leaf },
+  segments: {
+    padding: 3,
+    borderWidth: 2,
+    borderColor: Colors.sand,
+    borderRadius: Radius.tile + 2,
+    backgroundColor: Colors.sand,
+  },
+  segmentsWrong: { borderColor: Colors.danger },
+  segmentRow: { flexDirection: 'row' },
+  thumb: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    borderRadius: 17,
+    backgroundColor: Colors.white,
+    boxShadow: '0 1px 3px rgba(34, 48, 31, 0.14)',
+  },
+  segment: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+});

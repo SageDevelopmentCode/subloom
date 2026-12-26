@@ -1,67 +1,70 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
-import { Platform } from 'react-native';
+/** Colors, type and shapes from the V3 Garden art design. The design is light only. */
 
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    danger: '#C62828',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    danger: '#FF8A80',
-  },
+  ink: '#22301F',
+  muted: '#596350',
+  cream: '#FBF6EA',
+  white: '#FFFFFF',
+
+  leaf: '#2E6A4B',
+  leafDark: '#1B4430',
+  leafBright: '#5DA35B',
+  leafSoft: '#A9CF92',
+  leafDash: '#7FAE6B',
+  selected: '#EEF6E6',
+  mint: '#DCEDCD',
+  mintEdge: '#BBD9A4',
+  camera: '#CFE3BE',
+
+  sky: '#DDEFFA',
+  skyEdge: '#B9D9EC',
+  sun: '#FFE28C',
+  sunEdge: '#F3CD5C',
+  sunSoft: '#FFEFBE',
+  sunSoftEdge: '#F0D28A',
+  gold: '#E0A81C',
+
+  line: '#E4DAC3',
+  lineSoft: '#F0E8D6',
+  lineShade: '#EFE6D2',
+  pillLine: '#DDD1B6',
+  secondaryLine: '#CDC2A6',
+  field: '#8F8466',
+  placeholder: '#8E8872',
+  sand: '#EFE7D4',
+  track: '#EADFC6',
+  idle: '#F1EADA',
+  idleInk: '#7A745F',
+
+  done: '#D3EBC5',
+  doneInk: '#1F5637',
+  waitInk: '#5F4100',
+  danger: '#A5301C',
+  dangerSoft: '#FBE4DC',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+/** Background and icon color pairs for the round icon badges, used in this order. */
+export const Tints = [
+  { bg: '#FFE28C', ink: '#614300' },
+  { bg: '#FFF0C2', ink: '#6B4A00' },
+  { bg: '#DDEFFA', ink: '#1F4E7D' },
+  { bg: '#D6EEE4', ink: '#1C5A47' },
+  { bg: '#DCEDCD', ink: '#245A3C' },
+  { bg: '#FFE28C', ink: '#614300' },
+] as const;
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+/** Each weight is its own font file, so set the family and never fontWeight. */
+export const Fonts = {
+  display: 'Baloo2-ExtraBold',
+  displayBold: 'Baloo2-Bold',
+  medium: 'Nunito-Medium',
+  bold: 'Nunito-Bold',
+  heavy: 'Nunito-ExtraBold',
 } as const;
 
-export const MaxContentWidth = 800;
+export const Radius = { tile: 20, card: 24, big: 30, pill: 999 } as const;
+
+/** Space between the screen edge and its content. */
+export const Gutter = 20;
+
 export const MaxFormWidth = 480;

@@ -284,13 +284,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // The app signs people in with a code, so both emails have to carry {{ .Token }}. A new address
+      // gets "confirmation" and a known one gets "magic_link". The hosted project keeps its own copy
+      // under Authentication > Email Templates.
+      "template": {
+        "confirmation": {
+          "subject": "{{ .Token }} is your Subloom code",
+          "content_path": "./supabase/templates/code.html"
+        },
+        "magic_link": {
+          "subject": "{{ .Token }} is your Subloom code",
+          "content_path": "./supabase/templates/code.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -455,6 +461,13 @@
       "authorization_url_path": "/oauth/consent",
       // Allow dynamic client registration
       "allow_dynamic_registration": false
+    }
+  },
+
+  "functions": {
+    // Checks its own secret, because the daily schedule has no signed-in user.
+    "purge-documents": {
+      "verify_jwt": false
     }
   },
 

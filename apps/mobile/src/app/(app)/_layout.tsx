@@ -1,6 +1,10 @@
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 
-/** Screens in this folder are only reachable when signed in. The root layout guards them. */
+import { useSession } from '@/lib/session';
+
+/** Screens in this folder are only reachable when signed in. */
 export default function AppLayout() {
+  const { session, isLoading } = useSession();
+  if (!session && !isLoading) return <Redirect href="/start" />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }
