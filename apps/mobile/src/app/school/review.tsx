@@ -89,7 +89,7 @@ export default function ReviewScreen() {
         <Text type="lead" color="muted" style={styles.center}>
           {waitlisted
             ? `We are not in ${stateName(account?.school?.state) ?? 'your state'} yet. Your answers are saved.`
-            : 'Usually 1 day. Check here for the answer.'}
+            : 'Usually 1 day. We will email you the answer.'}
         </Text>
       </View>
 

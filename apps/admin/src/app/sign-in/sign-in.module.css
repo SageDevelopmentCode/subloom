@@ -1,0 +1,60 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 16px;
+}
+.panel {
+  width: 100%;
+  max-width: 440px;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: 30px;
+  background: var(--white);
+  box-shadow: 0 4px 0 var(--line-shade);
+}
+.scene {
+  padding-top: 26px;
+  background: var(--sky);
+}
+.scene > svg {
+  display: block;
+  height: auto;
+}
+.scene > svg:first-child {
+  margin: 0 28px -34px;
+}
+.body {
+  padding: 26px 28px 30px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.quiet {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.qr {
+  align-self: center;
+  width: 260px;
+  height: 260px;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 24px;
+}
+.secret {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  letter-spacing: 1px;
+}

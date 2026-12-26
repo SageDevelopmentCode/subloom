@@ -1,0 +1,140 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 190px;
+  margin-bottom: 28px;
+  border-radius: 30px;
+  background: var(--sky);
+}
+.words {
+  position: relative;
+  z-index: 1;
+  padding: 30px 32px 0;
+}
+.words p {
+  font-size: 18px;
+  font-weight: 700;
+}
+.scene {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  height: 150px;
+}
+.scene > svg:first-child {
+  flex: 1;
+  width: 0;
+  height: 150px;
+  margin-right: -1px;
+}
+.scene > svg:last-child {
+  width: 402px;
+  height: 150px;
+  flex-shrink: 0;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 20px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+.empty > svg {
+  width: min(100%, 320px);
+  height: auto;
+  border-radius: 28px;
+  background: var(--sky);
+}
+.group {
+  margin-bottom: 28px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 12px 18px 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--line-shade);
+  color: var(--ink);
+  text-decoration: none;
+}
+.row:hover {
+  background: var(--selected);
+}
+.row:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.go {
+  display: flex;
+  flex-shrink: 0;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 17px;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.who strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  .hero {
+    min-height: 230px;
+  }
+  .words {
+    padding: 22px 22px 0;
+  }
+  .scene > svg:last-child {
+    width: 100%;
+  }
+  .scene > svg:first-child {
+    display: none;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .row {
+    position: relative;
+  }
+  .go {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+  }
+  .who {
+    flex-basis: calc(100% - 70px);
+  }
+  .tags {
+    justify-content: flex-start;
+    padding-left: 62px;
+  }
+}

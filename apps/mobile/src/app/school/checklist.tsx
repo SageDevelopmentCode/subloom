@@ -15,7 +15,7 @@ import { firstUnfinished, isStepDone, lastQuestion, stepStart, STEPS, type Step 
 import { moveSchool } from '@/lib/school-api';
 import { stateName } from '@/lib/us-states';
 import { land } from '@/lib/land';
-import { signOut } from '@/lib/sign-out';
+import { useSignOut } from '@/lib/use-sign-out';
 import { useStep } from '@/lib/use-step';
 
 const TITLES: Record<Step, string> = {
@@ -54,6 +54,7 @@ function summary(account: Account, step: Step): string {
 
 export default function ChecklistScreen() {
   const { account, saving, problem, save } = useStep();
+  const { leaving, leave } = useSignOut();
   const [asking, setAsking] = useState(false);
   if (!account) return null;
 
@@ -145,7 +146,7 @@ export default function ChecklistScreen() {
           }
         />
       </Card>
-      <TextLink label="Sign out" onPress={signOut} />
+      <TextLink label="Sign out" busyLabel="Signing out" busy={leaving} onPress={leave} />
 
       <Sheet open={asking} title="Change your answers?" onClose={() => setAsking(false)}>
         <Text type="lead">

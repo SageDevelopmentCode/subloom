@@ -1,6 +1,6 @@
 # subloom
 
-Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo.dev) (SDK 58), React Native and TypeScript. [Supabase](https://supabase.com/docs) provides the database and login.
+Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo.dev) (SDK 58), React Native and TypeScript. The team reviews sign-ups on a small website, built with [Next.js](https://nextjs.org/docs) 16. [Supabase](https://supabase.com/docs) provides the database and login.
 
 ## Layout
 
@@ -17,10 +17,16 @@ apps/
     src/lib/              Supabase client, login session, saving and uploads
     tests/                Tests for the logic in src/lib
     app.json              App name, IDs, icons and native settings
+  admin/           The team's website, for reviewing schools
+    src/app/(console)/    To do today, the list of schools, and the review page
+    src/app/sign-in/      Email code, then the authenticator code
+    src/components/       Web versions of the mobile buttons, cards and drawings
+    src/lib/              Who is an admin, reading schools, and emails to owners
+    tests/                Tests for the logic in src/lib
 supabase/                 Local settings, migrations, functions and database tests
 ```
 
-This is an npm workspace. Other apps, such as a website or a backend, can be added under `apps/`.
+This is an npm workspace. The website takes its colors, icons and database types from `apps/mobile/src`, so a change there shows up in both.
 
 ## Prerequisites
 
@@ -79,15 +85,50 @@ The database calls the function once a day. Check `cron.job_run_details` and the
 
 ## Reviewing a school
 
-There is no review screen yet, so the team works in the Supabase dashboard. Open the school's files in the private `school-documents` bucket, compare the ID with the selfie, then change `status` in the `schools` table:
+`npm run admin` opens the team's website at http://localhost:3000. It only runs on your computer for now.
 
-| Status | What the owner sees |
+**To do today** lists who is waiting, longest first. Open a school, compare the papers and ID with what they typed, and tick each thing that matches. Then pick an answer:
+
+| Answer | What the owner gets |
 |---|---|
-| `approved` | Their school is ready |
-| `needs_more` | The text in `status_note`, and a way to change their answers |
-| `declined` | The text in `status_note` |
+| Approve | An email, and their school opens in the app. Needs every tick. |
+| Ask for more | Your message by email and in the app, and a way to change their answers |
+| Decline | Your message by email and in the app |
 
-Schools that asked for a video call have no files. Call them on the number in `profiles`.
+- Schools that asked for a video call have no files. Their number is on the page.
+- A declined school can't change anything until you pick **Let them try again**.
+- If the owner changes their answers while you are looking, the page asks you to reload instead of saving.
+- If an email doesn't go, the answer is still saved, and the page offers **Send again**.
+- Don't change `status` by hand in the dashboard. That skips the email and the history.
+
+### Setting it up
+
+1. Copy the example file and fill it in. The Supabase values are the same two the mobile app uses, and the email values come from your email sending service:
+
+   ```bash
+   cp apps/admin/.env.example apps/admin/.env.local
+   ```
+
+2. Sign in to the mobile app once with your work email, so the account exists. The website never creates accounts.
+3. In the SQL editor, add that account to the team:
+
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = '<your email>';
+   ```
+
+4. Run `npm run admin` and sign in. The first time, scan the QR code with an authenticator app, such as Google Authenticator or 1Password.
+
+To take someone off the team, delete their row from `public.admins`. It works right away.
+
+**If you lose your authenticator**, remove it in the SQL editor. The next sign-in shows a new QR code:
+
+```sql
+delete from auth.mfa_factors
+where user_id = (select id from auth.users where email = '<your email>');
+```
+
+The database checks both the team list and the authenticator code before it shows anything, so the website needs no secret key. Don't add one.
 
 ## Running the app
 
@@ -99,9 +140,12 @@ Run these from the root of the repo:
 | `npm run ios` | Builds the app and opens it in the iOS simulator |
 | `npm run android` | Builds the app and opens it in the Android emulator |
 | `npm run mobile -- --localhost` | Starts the dev server only, for when the app is already on the simulator or emulator |
+| `npm run admin` | Starts the team's website at http://localhost:3000 |
 | `npm run lint` | Checks code style |
 | `npm run typecheck` | Checks types |
 | `npm test --workspace mobile` | Tests the app's logic |
+| `npm test --workspace admin` | Tests the website's logic |
+| `npm run build --workspace admin` | Builds the website the way a host would |
 | `npx supabase test db` | Tests the database access rules (needs `npx supabase start`) |
 
 The first build on each platform is slow. After that, code changes show up live, and you only need to rebuild after adding a native library or changing `app.json`.

@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "admins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"full_name": string | null,"id": string,"phone": string | null,"role": string | null,"terms_accepted_at": string | null,"updated_at": string
                   }
@@ -77,6 +91,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"school_reviews": {
+                  Row: {
+                    "checks": (string)[],"created_at": string,"decision": string,"emailed_at": string | null,"id": string,"message": string | null,"private_note": string | null,"reasons": (string)[],"reviewer_id": string | null,"school_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checks"?: (string)[],"created_at"?: string,"decision": string,"emailed_at"?: string | null,"id"?: string,"message"?: string | null,"private_note"?: string | null,"reasons"?: (string)[],"reviewer_id"?: string | null,"school_id": string
+                  }
+                  Update: {
+                    "checks"?: (string)[],"created_at"?: string,"decision"?: string,"emailed_at"?: string | null,"id"?: string,"message"?: string | null,"private_note"?: string | null,"reasons"?: (string)[],"reviewer_id"?: string | null,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "school_reviews_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"schools": {
                   Row: {
                     "accreditation": string | null,"age_max": number | null,"age_min": number | null,"city": string | null,"created_at": string,"hiring_terms_accepted_at": string | null,"id": string,"id_by_video": boolean,"id_has_back": boolean,"id_photo_consent_at": string | null,"kid_count": string | null,"name": string | null,"owner_id": string,"owner_role": string | null,"proof_by_video": boolean,"proof_type": string | null,"reviewed_at": string | null,"state": string | null,"status": string,"status_note": string | null,"street": string | null,"street2": string | null,"submitted_at": string | null,"teaching_styles": (string)[],"updated_at": string,"zip": string | null
@@ -107,6 +141,12 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: {
               "document_id": string,"forget": boolean,"path": string
             }[]
+                           },
+"review_school":
+{ Args: { "checks"?: (string)[],"decision": string,"message"?: string,"private_note"?: string,"reasons"?: (string)[],"school": string,"seen_submitted_at": string }; Returns: string
+                           },
+"school_owner_email":
+{ Args: { "school": string }; Returns: string
                            }
           }
           Enums: {

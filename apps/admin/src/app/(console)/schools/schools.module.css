@@ -1,0 +1,170 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 460px;
+}
+.search > svg {
+  position: absolute;
+  left: 16px;
+  color: var(--muted);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 8px 14px 8px 48px;
+  border: 2px solid var(--field);
+  border-radius: 24px;
+  background: var(--white);
+  font-weight: 700;
+}
+.search input:focus {
+  border-color: var(--leaf);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--mint);
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 18px;
+  padding: 5px;
+  overflow-x: auto;
+  border-radius: 22px;
+  background: var(--sand);
+}
+.tabs a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 6px 15px;
+  border-radius: 17px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* As wide as the spinner that can take the number's place. */
+.tabs a > span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 14px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tabs a[aria-current] {
+  background: var(--white);
+  box-shadow: 0 1px 3px rgb(34 48 31 / 14%);
+}
+.found {
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+.empty {
+  padding: 48px 20px;
+  border: 2px dashed var(--pill-line);
+  border-radius: 24px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+.frame {
+  overflow-x: auto;
+  border: 1.5px solid var(--line);
+  border-radius: 24px;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--line-shade);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.table th {
+  padding: 14px 18px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.table td {
+  padding: 13px 18px;
+  border-top: 1px solid var(--line-soft);
+}
+.table .date {
+  white-space: nowrap;
+}
+.table tbody tr {
+  position: relative;
+}
+.table tbody tr:hover {
+  background: var(--selected);
+}
+.table td a {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+/* The whole row opens the school. */
+.table td a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+/* On a phone each school is a short stack instead of a wide row. */
+@media (max-width: 640px) {
+  .search {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .search button {
+    flex-shrink: 0;
+    padding-inline: 16px;
+  }
+  .table thead {
+    display: none;
+  }
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+  .table tr {
+    padding: 14px 16px;
+  }
+  .table tr + tr {
+    border-top: 1px solid var(--line-soft);
+  }
+  .table td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .table td:last-child {
+    margin-top: 8px;
+  }
+  .table .date {
+    display: none;
+  }
+}

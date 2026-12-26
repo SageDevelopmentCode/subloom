@@ -1,0 +1,293 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.result > :first-child {
+  flex: 1;
+  min-width: 260px;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 26px;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  gap: 24px;
+  align-items: start;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.file {
+  margin: 0;
+  min-width: 0;
+}
+.file figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-top: 4px;
+  font-weight: 800;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tools a {
+  text-decoration: underline 3px var(--leaf-soft);
+  text-underline-offset: 5px;
+}
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 260px;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  background: var(--sand);
+}
+.tall {
+  height: min(68vh, 640px);
+}
+.frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.big {
+  display: block;
+  overflow: auto;
+}
+.big img {
+  width: 240%;
+  height: 240%;
+}
+.missing {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.compare th {
+  padding: 12px 12px 12px 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  vertical-align: top;
+}
+.compare tbody tr {
+  border-top: 1px solid var(--line-soft);
+}
+.compare td {
+  padding: 11px 12px 11px 0;
+  font-weight: 700;
+  vertical-align: top;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.compare .tick {
+  padding: 0;
+  white-space: nowrap;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 26px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.check input,
+.reason input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--leaf);
+  cursor: pointer;
+}
+
+/* Stays in reach while the papers scroll. */
+.decide {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 28px;
+  background: var(--white);
+  box-shadow:
+    0 3px 0 var(--line-shade),
+    0 10px 30px rgb(34 48 31 / 14%);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 5px 14px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.reason:has(:checked) {
+  border-color: var(--leaf);
+  background: var(--selected);
+}
+.reasonIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 13px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.line {
+  margin-top: 8px;
+}
+.list {
+  margin-top: 8px;
+}
+.list > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+}
+.list > div + div {
+  border-top: 1px solid var(--line-soft);
+}
+.list dt {
+  color: var(--muted);
+}
+.list dd {
+  font-weight: 700;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.history {
+  margin-top: 8px;
+}
+.history li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.history li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 980px) {
+  .paper,
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tall {
+    height: 420px;
+  }
+}
+@media (max-width: 640px) {
+  .decide {
+    padding: 12px 14px 16px;
+  }
+  .buttons {
+    gap: 10px;
+  }
+  .buttons > button {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+  /* With three, Approve gets its own row, so its loader never squeezes the others. */
+  .buttons > button:first-child:nth-last-child(4) {
+    flex-basis: 100%;
+  }
+  .buttons > p {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}

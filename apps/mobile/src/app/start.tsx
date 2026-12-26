@@ -16,7 +16,7 @@ import { haptics } from '@/lib/haptics';
 import { firstUnfinished } from '@/lib/questions';
 import { waitingCode } from '@/lib/school-draft';
 import { useSession } from '@/lib/session';
-import { signOut } from '@/lib/sign-out';
+import { useSignOut } from '@/lib/use-sign-out';
 
 const SUB_TOPIC = {
   title: 'Subs join soon',
@@ -25,6 +25,7 @@ const SUB_TOPIC = {
 
 export default function StartScreen() {
   const { session, account } = useSession();
+  const { leaving, leave } = useSignOut();
   const insets = useSafeAreaInsets();
   const [topic, setTopic] = useState<typeof SUB_TOPIC | null>(null);
 
@@ -59,7 +60,7 @@ export default function StartScreen() {
           <Text type="small" numberOfLines={1}>
             {session.user.email}
           </Text>
-          <TextLink label="Use another email" onPress={signOut} />
+          <TextLink label="Use another email" busyLabel="One moment" busy={leaving} onPress={leave} />
         </View>
       ) : (
         <TextLink label="Sign in" onPress={() => router.push('/sign-in')} />
