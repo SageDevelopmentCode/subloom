@@ -5,6 +5,7 @@ import type { Account, School } from '@/lib/account';
 import { moveAge } from '@/lib/ages';
 import { explain, markCodeNotSent } from '@/lib/errors';
 import { landing } from '@/lib/next-route';
+import { flightAt, OPENINGS, progress } from '@/lib/opening';
 import { firstUnfinished, isStepDone, progressAt, questionAfter, QUESTIONS, stepStart, type QuestionId } from '@/lib/questions';
 import { cropBox } from '@/lib/crop-box';
 import { checkCity, checkEmail, checkPhone, checkStreet, checkZip, formatPhone, formatZip, phoneDigits } from '@/lib/validate';
@@ -160,4 +161,25 @@ test('a server failure is never blamed on the internet', (t) => {
   assert.match(explain(failure(500)), /on our side/);
   assert.match(explain({ message: 'Connection timed out', status: 504 }), /on our side/);
   assert.match(explain(markCodeNotSent({ status: 429 })), /a lot of tries/);
+});
+
+test('every moment of the opening is over before it moves on', () => {
+  for (const { length, ...beats } of Object.values(OPENINGS)) {
+    for (const [name, beat] of Object.entries(beats)) assert.equal(progress(length, beat), 1, name);
+  }
+});
+
+test('the bee sets the petal down in the gap just as it clicks in', () => {
+  const { flight, click, leave } = OPENINGS.full;
+  assert.equal(flight[0] + flight[1], click[0]);
+  assert.ok(leave[0] >= click[0]);
+
+  const start = flightAt(0);
+  assert.equal(start.x, -1);
+  assert.equal(start.loop, 0);
+
+  const end = flightAt(1);
+  assert.ok(Math.abs(end.x) < 1e-9 && Math.abs(end.y) < 1e-9);
+  // One whole loop, so the bee and the petal end the right way up.
+  assert.equal(end.loop, 2 * Math.PI);
 });

@@ -1,21 +1,64 @@
-// Drawn in the V3 Garden art design. Generated from its SVG, so edit the design first.
-import Svg, { Circle, Ellipse, G, Path, Rect, type SvgProps } from 'react-native-svg';
+// Drawn in the V3 Garden art design, then split by hand so each part can move. Don't regenerate it.
+import type { ReactNode } from 'react';
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-/** Hills, school and trees along the bottom of the opening screen. */
-export function SplashScene(props: SvgProps) {
-  return (
-    <Svg viewBox="0 -10 402 350" {...props}>
+/** One part of the garden. Its box is x, y, width and height in the picture as a whole. */
+export type GardenPart = { box: readonly [x: number, y: number, width: number, height: number]; art: ReactNode };
+
+/** The area the whole picture covers. */
+export const GARDEN = { top: -10, width: 402, height: 350 } as const;
+
+export const Sun: GardenPart = {
+  box: [252, 29, 66, 66],
+  art: (
+    <>
+      <Circle cx="285" cy="62" r="32.3" fill="#FFE9A6" opacity="0.35" />
+      <Circle cx="285" cy="62" r="24.6" fill="#FFE08A" opacity="0.5" />
+      <Circle cx="285" cy="62" r="17" fill="#FFD452" />
+      <Circle cx="280.8" cy="57.2" r="9.4" fill="#FFE58E" opacity="0.75" />
+    </>
+  ),
+};
+
+export const CloudLeft: GardenPart = {
+  box: [38, 10, 68, 48],
+  art: (
+    <>
       <Rect x="40" y="39" width="62" height="17" rx="8.5" fill="#C9DDEE" />
       <Circle cx="56" cy="37" r="14" fill="#FFFFFF" />
       <Circle cx="75" cy="30" r="18" fill="#FFFFFF" />
       <Circle cx="90" cy="39" r="12" fill="#FFFFFF" />
       <Rect x="43" y="37" width="56" height="15" rx="7.5" fill="#FFFFFF" />
+    </>
+  ),
+};
+
+export const CloudRight: GardenPart = {
+  box: [298, -10, 54, 38],
+  art: (
+    <>
       <Rect x="300" y="13.2" width="49.6" height="13.6" rx="6.8" fill="#C9DDEE" />
       <Circle cx="312.8" cy="11.6" r="11.2" fill="#FFFFFF" />
       <Circle cx="328" cy="6" r="14.4" fill="#FFFFFF" />
       <Circle cx="340" cy="13.2" r="9.6" fill="#FFFFFF" />
       <Rect x="302.4" y="11.6" width="44.8" height="12" rx="6" fill="#FFFFFF" />
+    </>
+  ),
+};
+
+export const FarHill: GardenPart = {
+  box: [0, 110, 402, 230],
+  art: (
+    <>
       <Path d="M0 170Q100 100 210 146T402 128V340H0z" fill="#C3DFAF" />
+    </>
+  ),
+};
+
+export const LeafyTree: GardenPart = {
+  box: [10, 80, 100, 116],
+  art: (
+    <>
       <Rect x="53.5" y="151.8" width="13" height="44.2" rx="3.9" fill="#8A5B36" />
       <Rect x="61.3" y="151.8" width="5.2" height="44.2" rx="2.6" fill="#6F4627" />
       <Circle cx="60" cy="141.4" r="11.7" fill="#5DA35B" />
@@ -26,6 +69,14 @@ export function SplashScene(props: SvgProps) {
       <Circle cx="79.5" cy="128.4" r="19.5" fill="#7DBB6B" />
       <Circle cx="50.9" cy="105" r="15.6" fill="#A7D68C" opacity="0.8" />
       <Circle cx="80.8" cy="118" r="7.8" fill="#A7D68C" opacity="0.7" />
+    </>
+  ),
+};
+
+export const Pine: GardenPart = {
+  box: [316, 78, 72, 106],
+  art: (
+    <>
       <Rect x="346.4" y="164.4" width="11.2" height="19.6" rx="2" fill="#7A4E2D" />
       <Path d="M318.4 167.2L352 125.2L385.6 167.2z" fill="#4E9260" />
       <Path d="M352 167.2L352 125.2L385.6 167.2z" fill="#3A7B4E" opacity="0.7" />
@@ -33,7 +84,23 @@ export function SplashScene(props: SvgProps) {
       <Path d="M352 144.8L352 102.8L380 144.8z" fill="#3A7B4E" opacity="0.7" />
       <Path d="M331 122.4L352 80.4L373 122.4z" fill="#4E9260" />
       <Path d="M352 122.4L352 80.4L373 122.4z" fill="#3A7B4E" opacity="0.7" />
+    </>
+  ),
+};
+
+export const MiddleHill: GardenPart = {
+  box: [0, 180, 402, 160],
+  art: (
+    <>
       <Path d="M0 230Q120 170 250 210T402 200V340H0z" fill="#A3CC8C" />
+    </>
+  ),
+};
+
+export const School: GardenPart = {
+  box: [121, 62, 165, 182],
+  art: (
+    <>
       <Rect x="137.3" y="170.1" width="132.2" height="71.9" rx="2.3" fill="#FFF1D6" />
       <Rect x="227.8" y="170.1" width="41.8" height="71.9" rx="0" fill="#F1DDB6" opacity="0.75" />
       <Path d="M125.7 174.7L203.4 121.4L281.1 174.7z" fill="#DB6B50" />
@@ -67,10 +134,34 @@ export function SplashScene(props: SvgProps) {
       <Path d="M203.4 151.5V156.2H206.9" fill="none" stroke="#4A3A2A" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
       <Rect x="193" y="101.6" width="20.9" height="20.9" rx="2.3" fill="#FFF1D6" />
       <Path d="M188.3 104L203.4 88.9L218.5 104z" fill="#BD5039" />
-      <Path d="M197.6 119q1.2 -10.4 5.8 -10.4q4.6 0 5.8 10.4z" fill="#F0BE4A" />
       <Path d="M203.4 90V65.7" fill="none" stroke="#8A5730" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <Path d="M204.6 66.8q9.3 4.6 23.2 0v13.9q-13.9 4.6 -23.2 0z" fill="#FFC933" />
+    </>
+  ),
+};
+
+export const Bell: GardenPart = {
+  box: [195, 106, 17, 15],
+  art: (
+    <>
+      <Path d="M197.6 119q1.2 -10.4 5.8 -10.4q4.6 0 5.8 10.4z" fill="#F0BE4A" />
+    </>
+  ),
+};
+
+export const NearHill: GardenPart = {
+  box: [0, 240, 402, 100],
+  art: (
+    <>
       <Path d="M0 282Q130 234 260 264T402 256V340H0z" fill="#8ABD76" />
+    </>
+  ),
+};
+
+export const Sunflower: GardenPart = {
+  box: [14, 194, 60, 96],
+  art: (
+    <>
       <Path d="M44 288Q44 243.6 44 214" fill="none" stroke="#3F8350" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <G transform="translate(44 274.7) rotate(-28)">
         <Path d="M0 0C6.7 -11.2 20 -10.1 26.6 0C20 8 6.7 8 0 0z" fill="#5DA35B" />
@@ -120,6 +211,14 @@ export function SplashScene(props: SvgProps) {
       <Circle cx="40.8" cy="214" r="0.7" fill="#D99A55" />
       <Circle cx="42.4" cy="211.2" r="0.7" fill="#D99A55" />
       <Circle cx="45.6" cy="211.3" r="0.7" fill="#D99A55" />
+    </>
+  ),
+};
+
+export const Tulip: GardenPart = {
+  box: [56, 228, 40, 62],
+  art: (
+    <>
       <Path d="M76 288Q76 261.6 76 244" fill="none" stroke="#3F8350" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       <G transform="translate(76 280.1) rotate(-28)">
         <Path d="M0 0C4 -6.7 11.9 -6 15.8 0C11.9 4.8 4 4.8 0 0z" fill="#5DA35B" />
@@ -132,6 +231,14 @@ export function SplashScene(props: SvgProps) {
       <Path d="M67.4 235C65.2 250.6 70.6 256 76 256C81.4 256 86.8 250.6 84.6 235L79.6 241L76 232L72.4 241z" fill="#D4557F" />
       <Path d="M76 232C68.6 242.8 70 253.6 76 256C82 253.6 83.4 242.8 76 232z" fill="#F07BA4" />
       <Path d="M74.6 237.4C71.2 244 72.4 248.8 73.8 251.2" fill="none" stroke="#FBA9C4" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
+export const Poppy: GardenPart = {
+  box: [308, 224, 44, 66],
+  art: (
+    <>
       <Path d="M330 288Q330 258 330 238" fill="none" stroke="#3F8350" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       <G transform="translate(330 279) rotate(-28)">
         <Path d="M0 0C4.5 -7.6 13.5 -6.8 18 0C13.5 5.4 4.5 5.4 0 0z" fill="#5DA35B" />
@@ -155,6 +262,14 @@ export function SplashScene(props: SvgProps) {
       <Circle cx="327.5" cy="235.5" r="0.5" fill="#3B2B3E" />
       <Circle cx="330" cy="234.5" r="0.5" fill="#3B2B3E" />
       <Circle cx="332.5" cy="235.5" r="0.5" fill="#3B2B3E" />
+    </>
+  ),
+};
+
+export const Daisy: GardenPart = {
+  box: [334, 204, 56, 86],
+  art: (
+    <>
       <Path d="M362 288Q362 248.4 362 222" fill="none" stroke="#3F8350" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       <G transform="translate(362 276.1) rotate(-28)">
         <Path d="M0 0C5.9 -10 17.8 -9 23.8 0C17.8 7.1 5.9 7.1 0 0z" fill="#5DA35B" />
@@ -188,6 +303,6 @@ export function SplashScene(props: SvgProps) {
       <Ellipse cx="357.3" cy="214.7" rx="2.4" ry="5.4" fill="#FFFFFF" transform="rotate(147.3 357.3 214.7)" />
       <Circle cx="362" cy="222" r="4.1" fill="#E9A21F" />
       <Circle cx="362" cy="221.6" r="3.3" fill="#FFC533" />
-    </Svg>
-  );
-}
+    </>
+  ),
+};
