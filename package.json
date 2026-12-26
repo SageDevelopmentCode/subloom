@@ -10,6 +10,11 @@
     "ios": "npm run ios --workspace mobile --",
     "android": "npm run android --workspace mobile --",
     "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:types": "supabase gen types typescript --remote > apps/mobile/src/types/database.types.ts.tmp && mv apps/mobile/src/types/database.types.ts.tmp apps/mobile/src/types/database.types.ts",
+    "db:push": "supabase db push --remote"
+  },
+  "devDependencies": {
+    "supabase": "3.8.0"
   }
 }

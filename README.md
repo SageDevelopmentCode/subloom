@@ -1,6 +1,6 @@
 # subloom
 
-Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo.dev) (SDK 58), React Native and TypeScript.
+Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo.dev) (SDK 58), React Native and TypeScript. [Supabase](https://supabase.com/docs) provides the database and login.
 
 ## Layout
 
@@ -8,9 +8,12 @@ Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo
 apps/
   mobile/          The iOS and Android app
     src/app/       Screens (each file is a route, via Expo Router)
+    src/app/(app)/ Screens that need you to be signed in
     src/components Shared UI
     src/constants  Colors, fonts and spacing
+    src/lib        Supabase client and login session
     app.json       App name, IDs, icons and native settings
+supabase/          Local Supabase settings and database migrations
 ```
 
 This is an npm workspace. Other apps, such as a website or a backend, can be added under `apps/`.
@@ -29,6 +32,18 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools"
 ```
 
+## Connecting to Supabase
+
+Copy the example file, then fill in the URL and publishable key from the **Connect** panel in the Supabase dashboard:
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env.local
+```
+
+Only names starting with `EXPO_PUBLIC_` reach the app, and the file has to be in `apps/mobile`. Both values ship inside the app, so never add a secret key or the database password.
+
+In the dashboard, add `subloom://**` under **Authentication > URL Configuration > Redirect URLs**, so the link in the sign-up email opens the app.
+
 ## Running the app
 
 Run these from the root of the repo:
@@ -43,6 +58,24 @@ Run these from the root of the repo:
 | `npm run typecheck` | Checks types |
 
 The first build on each platform is slow. After that, code changes show up live, and you only need to rebuild after adding a native library or changing `app.json`.
+
+## Changing the database
+
+The Supabase CLI is installed with the project. Connect it once:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>
+```
+
+Then, for each change:
+
+1. `npx supabase migration new <name>` creates an SQL file in `supabase/migrations`. Write the change there.
+2. `npx supabase start` runs Supabase on your computer (needs Docker), and `npx supabase db reset` rebuilds that local database from the migrations. Sign-up emails sent locally show up at http://127.0.0.1:55324.
+3. `npm run db:push` applies new migrations to the hosted project. It asks first.
+4. `npm run db:types` updates the TypeScript types from the hosted project.
+
+Turn on row level security and add policies for every table. The publishable key is inside the app, so anyone can use it, and those policies are what keep data private.
 
 ## Good to know
 
