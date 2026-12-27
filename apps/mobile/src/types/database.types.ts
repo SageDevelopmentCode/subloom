@@ -131,6 +131,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"sub_credentials": {
+                  Row: {
+                    "content_type": string | null,"created_at": string,"delete_after": string | null,"file_name": string | null,"good_until": string | null,"id": string,"kind": string,"number": string | null,"path": string | null,"reviewed_at": string | null,"size_bytes": number | null,"status": string,"status_note": string | null,"sub_id": string,"title": string | null,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_type"?: string | null,"created_at"?: string,"delete_after"?: string | null,"file_name"?: string | null,"good_until"?: string | null,"id"?: string,"kind": string,"number"?: string | null,"path"?: string | null,"reviewed_at"?: string | null,"size_bytes"?: number | null,"status"?: string,"status_note"?: string | null,"sub_id": string,"title"?: string | null,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "content_type"?: string | null,"created_at"?: string,"delete_after"?: string | null,"file_name"?: string | null,"good_until"?: string | null,"id"?: string,"kind"?: string,"number"?: string | null,"path"?: string | null,"reviewed_at"?: string | null,"size_bytes"?: number | null,"status"?: string,"status_note"?: string | null,"sub_id"?: string,"title"?: string | null,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_credentials_sub_id_fkey"
+      columns: ["sub_id"]
+isOneToOne: false
+      referencedRelation: "subs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sub_documents": {
                   Row: {
                     "content_type": string | null,"delete_after": string | null,"file_name": string | null,"id": string,"kind": string,"path": string | null,"size_bytes": number | null,"sub_id": string,"uploaded_at": string
@@ -145,6 +165,26 @@ isOneToOne: true
                   Relationships: [
                     {
       foreignKeyName: "sub_documents_sub_id_fkey"
+      columns: ["sub_id"]
+isOneToOne: false
+      referencedRelation: "subs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sub_places": {
+                  Row: {
+                    "age_groups": (string)[],"created_at": string,"id": string,"kind": string,"place_name": string,"sub_id": string,"title": string,"updated_at": string,"years": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age_groups": (string)[],"created_at"?: string,"id"?: string,"kind": string,"place_name": string,"sub_id": string,"title": string,"updated_at"?: string,"years": string
+                  }
+                  Update: {
+                    "age_groups"?: (string)[],"created_at"?: string,"id"?: string,"kind"?: string,"place_name"?: string,"sub_id"?: string,"title"?: string,"updated_at"?: string,"years"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_places_sub_id_fkey"
       columns: ["sub_id"]
 isOneToOne: false
       referencedRelation: "subs"
@@ -211,16 +251,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"subs": {
+                },"sub_vouch_answers": {
                   Row: {
-                    "adult_confirmed_at": string | null,"age_groups": (string)[],"created_at": string,"early_alerts": boolean | null,"experience": (string)[],"free_afternoons": (string)[],"free_mornings": (string)[],"hourly_rate": number | null,"id": string,"id_by_video": boolean,"id_has_back": boolean,"id_photo_consent_at": string | null,"miles": number | null,"reviewed_at": string | null,"state": string | null,"status": string,"status_note": string | null,"submitted_at": string | null,"terms_accepted_at": string | null,"training": (string)[],"updated_at": string,"user_id": string,"zip": string | null
+                    "calm": string | null,"created_at": string,"good_with_kids": string | null,"handled_at": string | null,"id": string,"note": string | null,"on_time": string | null,"outcome": string,"person_email": string | null,"person_name": string,"phone": string | null,"place_name": string,"prepared": string | null,"sub_id": string,"title": string,"trusted": string | null,"vouch_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "adult_confirmed_at"?: string | null,"age_groups"?: (string)[],"created_at"?: string,"early_alerts"?: boolean | null,"experience"?: (string)[],"free_afternoons"?: (string)[],"free_mornings"?: (string)[],"hourly_rate"?: number | null,"id"?: string,"id_by_video"?: boolean,"id_has_back"?: boolean,"id_photo_consent_at"?: string | null,"miles"?: number | null,"reviewed_at"?: string | null,"state"?: string | null,"status"?: string,"status_note"?: string | null,"submitted_at"?: string | null,"terms_accepted_at"?: string | null,"training"?: (string)[],"updated_at"?: string,"user_id"?: string,"zip"?: string | null
+                    "calm"?: string | null,"created_at"?: string,"good_with_kids"?: string | null,"handled_at"?: string | null,"id"?: string,"note"?: string | null,"on_time"?: string | null,"outcome": string,"person_email"?: string | null,"person_name": string,"phone"?: string | null,"place_name": string,"prepared"?: string | null,"sub_id": string,"title": string,"trusted"?: string | null,"vouch_id"?: string | null
                   }
                   Update: {
-                    "adult_confirmed_at"?: string | null,"age_groups"?: (string)[],"created_at"?: string,"early_alerts"?: boolean | null,"experience"?: (string)[],"free_afternoons"?: (string)[],"free_mornings"?: (string)[],"hourly_rate"?: number | null,"id"?: string,"id_by_video"?: boolean,"id_has_back"?: boolean,"id_photo_consent_at"?: string | null,"miles"?: number | null,"reviewed_at"?: string | null,"state"?: string | null,"status"?: string,"status_note"?: string | null,"submitted_at"?: string | null,"terms_accepted_at"?: string | null,"training"?: (string)[],"updated_at"?: string,"user_id"?: string,"zip"?: string | null
+                    "calm"?: string | null,"created_at"?: string,"good_with_kids"?: string | null,"handled_at"?: string | null,"id"?: string,"note"?: string | null,"on_time"?: string | null,"outcome"?: string,"person_email"?: string | null,"person_name"?: string,"phone"?: string | null,"place_name"?: string,"prepared"?: string | null,"sub_id"?: string,"title"?: string,"trusted"?: string | null,"vouch_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_vouch_answers_sub_id_fkey"
+      columns: ["sub_id"]
+isOneToOne: false
+      referencedRelation: "subs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sub_vouch_answers_vouch_id_fkey"
+      columns: ["vouch_id"]
+isOneToOne: false
+      referencedRelation: "sub_vouches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sub_vouches": {
+                  Row: {
+                    "created_at": string,"email": string | null,"id": string,"name": string,"place_id": string,"reminded_at": string | null,"sent_at": string | null,"vouched_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"place_id": string,"reminded_at"?: string | null,"sent_at"?: string | null,"vouched_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"place_id"?: string,"reminded_at"?: string | null,"sent_at"?: string | null,"vouched_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_vouches_place_id_fkey"
+      columns: ["place_id"]
+isOneToOne: true
+      referencedRelation: "sub_places"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subs": {
+                  Row: {
+                    "adult_confirmed_at": string | null,"age_groups": (string)[],"created_at": string,"early_alerts": boolean | null,"experience": (string)[],"free_afternoons": (string)[],"free_mornings": (string)[],"great_at": (string)[],"hello": string | null,"hourly_rate": number | null,"id": string,"id_by_video": boolean,"id_has_back": boolean,"id_photo_consent_at": string | null,"miles": number | null,"reviewed_at": string | null,"state": string | null,"status": string,"status_note": string | null,"submitted_at": string | null,"terms_accepted_at": string | null,"training": (string)[],"updated_at": string,"user_id": string,"zip": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "adult_confirmed_at"?: string | null,"age_groups"?: (string)[],"created_at"?: string,"early_alerts"?: boolean | null,"experience"?: (string)[],"free_afternoons"?: (string)[],"free_mornings"?: (string)[],"great_at"?: (string)[],"hello"?: string | null,"hourly_rate"?: number | null,"id"?: string,"id_by_video"?: boolean,"id_has_back"?: boolean,"id_photo_consent_at"?: string | null,"miles"?: number | null,"reviewed_at"?: string | null,"state"?: string | null,"status"?: string,"status_note"?: string | null,"submitted_at"?: string | null,"terms_accepted_at"?: string | null,"training"?: (string)[],"updated_at"?: string,"user_id"?: string,"zip"?: string | null
+                  }
+                  Update: {
+                    "adult_confirmed_at"?: string | null,"age_groups"?: (string)[],"created_at"?: string,"early_alerts"?: boolean | null,"experience"?: (string)[],"free_afternoons"?: (string)[],"free_mornings"?: (string)[],"great_at"?: (string)[],"hello"?: string | null,"hourly_rate"?: number | null,"id"?: string,"id_by_video"?: boolean,"id_has_back"?: boolean,"id_photo_consent_at"?: string | null,"miles"?: number | null,"reviewed_at"?: string | null,"state"?: string | null,"status"?: string,"status_note"?: string | null,"submitted_at"?: string | null,"terms_accepted_at"?: string | null,"training"?: (string)[],"updated_at"?: string,"user_id"?: string,"zip"?: string | null
                   }
                   Relationships: [
                     {
@@ -237,9 +323,17 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "documents_to_purge":
+            "answer_vouch":
+{ Args: { "answers"?: Json,"concern"?: boolean,"knows"?: boolean,"note"?: string,"phone"?: string,"token": string }; Returns: string
+                           },
+"documents_to_purge":
 { Args: Record<PropertyKey, never>; Returns: {
               "bucket": string,"document_id": string,"forget": boolean,"path": string
+            }[]
+                           },
+"prepare_vouch":
+{ Args: { "person": string,"place": string,"remind"?: boolean,"token_hash": string,"vouch_email"?: string,"vouch_name"?: string }; Returns: {
+              "place_name": string,"sub_name": string,"title": string,"to_email": string,"to_name": string,"vouch_id": string
             }[]
                            },
 "record_reference":
@@ -247,6 +341,9 @@ isOneToOne: true
                            },
 "report_error":
 { Args: { "app_version"?: string,"code"?: string,"message": string,"place": string,"platform"?: string,"source": string,"test_build"?: boolean,"typed_email"?: string }; Returns: undefined
+                           },
+"review_credential":
+{ Args: { "credential": string,"decision": string,"note"?: string }; Returns: undefined
                            },
 "review_school":
 { Args: { "checks"?: (string)[],"decision": string,"message"?: string,"private_note"?: string,"reasons"?: (string)[],"school": string,"seen_submitted_at": string }; Returns: string
@@ -257,8 +354,17 @@ isOneToOne: true
 "school_owner_email":
 { Args: { "school": string }; Returns: string
                            },
+"settle_vouch":
+{ Args: { "answer": string }; Returns: undefined
+                           },
 "sub_email":
 { Args: { "sub": string }; Returns: string
+                           },
+"vouch_page":
+{ Args: { "token": string }; Returns: Json
+                           },
+"vouch_sent":
+{ Args: { "vouch": string }; Returns: undefined
                            }
           }
           Enums: {

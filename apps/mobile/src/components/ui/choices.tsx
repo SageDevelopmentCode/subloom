@@ -132,6 +132,47 @@ export function ChoiceRows<T extends string>({ options, selected, onPress, wrong
   );
 }
 
+type ChoiceChipsProps<T extends string> = {
+  options: readonly Option<T>[];
+  /** One value, or a list when several can be on at once. */
+  selected: T | null | readonly T[];
+  onPress: (value: T) => void;
+  wrong?: boolean;
+};
+
+/** Short answers side by side, wrapping onto more lines when text is large. */
+export function ChoiceChips<T extends string>({ options, selected, onPress, wrong }: ChoiceChipsProps<T>) {
+  const multiple = Array.isArray(selected);
+  return (
+    <View style={styles.chips} accessibilityRole={multiple ? undefined : 'radiogroup'}>
+      {options.map(({ value, label }) => {
+        const on = multiple ? selected.includes(value) : value === selected;
+        return (
+          <Pressable
+            key={value}
+            onPressIn={haptics.select}
+            onPress={() => onPress(value)}
+            accessibilityRole={multiple ? 'checkbox' : 'radio'}
+            accessibilityLabel={label}
+            accessibilityState={{ checked: on }}
+            style={({ pressed }) => [
+              styles.chip,
+              wrong && styles.wrong,
+              on && styles.chipOn,
+              pressed
+                ? { transform: [{ translateY: 2 }], boxShadow: 'none' }
+                : { boxShadow: `0 3px 0 ${on ? Colors.leafDark : Colors.lineShade}` },
+            ]}>
+            <Text type="label" color={on ? 'white' : 'ink'} maxFontSizeMultiplier={1.6}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 type SegmentedProps<T extends string> = {
   options: readonly Option<T>[];
   selected: T | null;
@@ -227,6 +268,20 @@ const styles = StyleSheet.create({
   /** The usual sign that more than one can be picked. */
   square: { borderRadius: 8 },
   ringOn: { borderColor: Colors.leaf, backgroundColor: Colors.leaf },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, rowGap: 11 },
+  chip: {
+    minWidth: 62,
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderWidth: 2,
+    borderColor: Colors.line,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.white,
+  },
+  chipOn: { borderColor: Colors.leafDark, backgroundColor: Colors.leaf },
   segments: {
     padding: 3,
     borderWidth: 2,

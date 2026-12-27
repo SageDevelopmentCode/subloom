@@ -1,5 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -14,6 +15,8 @@ type ButtonProps = {
   /** Blocks more taps straight away. The spinner waits a moment, so quick saves don't flicker. */
   busy?: boolean;
   busyLabel?: string;
+  /** What it did, such as "Saved". Shown with a check for the moment before the screen closes. */
+  done?: string | null;
   disabled?: boolean;
   hint?: string;
   style?: StyleProp<ViewStyle>;
@@ -26,11 +29,13 @@ export function Button({
   kind = 'primary',
   busy = false,
   busyLabel,
+  done,
   disabled = false,
   hint,
   style,
 }: ButtonProps) {
-  const showBusy = useSettled(busy);
+  const showBusy = useSettled(busy) && !done;
+  const words = done || (showBusy && busyLabel ? busyLabel : label);
   const primary = kind === 'primary';
   const ink = primary ? Colors.white : Colors.ink;
   const depth = primary ? 4 : 3;
@@ -40,22 +45,27 @@ export function Button({
     <Pressable
       onPressIn={haptics.press}
       onPress={onPress}
-      disabled={busy || disabled}
+      disabled={busy || !!done || disabled}
       accessibilityRole="button"
-      accessibilityLabel={showBusy && busyLabel ? busyLabel : label}
+      accessibilityLabel={words}
       accessibilityHint={hint}
-      accessibilityState={{ busy, disabled: busy || disabled }}
+      accessibilityState={{ busy, disabled: busy || !!done || disabled }}
       style={({ pressed }) => [
         styles.button,
         primary ? styles.primary : styles.secondary,
         pressed
           ? { transform: [{ translateY: 3 }] }
           : { boxShadow: `0 ${depth}px 0 ${edge}` },
-        disabled && !busy && styles.disabled,
+        disabled && !busy && !done && styles.disabled,
         style,
       ]}>
       {showBusy && <ActivityIndicator color={ink} />}
-      <Text style={[styles.label, { color: ink }]}>{showBusy && busyLabel ? busyLabel : label}</Text>
+      {done && (
+        <Animated.View entering={ZoomIn.duration(180)}>
+          <Icon name="check" color={ink} strokeWidth={3.4} />
+        </Animated.View>
+      )}
+      <Text style={[styles.label, { color: ink }]}>{words}</Text>
     </Pressable>
   );
 }

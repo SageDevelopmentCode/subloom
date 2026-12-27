@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { buildEmail } from '../src/lib/email-text.ts';
 import { emailsOff } from '../src/lib/env.ts';
 import { addressLines, howLong, isLate } from '../src/lib/format.ts';
-import { draftMessage, missingChecks, missingSubChecks, REASONS, reasonsFor, SUB_REASONS } from '../src/lib/review.ts';
+import { CREDENTIAL_REASONS, draftMessage, missingChecks, missingSubChecks, REASONS, reasonsFor, SUB_REASONS, VOUCHES } from '../src/lib/review.ts';
 
 const papers = { proof_by_video: false, id_by_video: false };
 const calls = { proof_by_video: true, id_by_video: true };
@@ -112,4 +112,13 @@ test('real schools are never answered through the test inbox', () => {
   assert.equal(off('https://abc.supabase.co', ''), true);
   assert.equal(off('https://abc.supabase.co', 'smtp.example.com'), false);
   assert.equal(off('http://127.0.0.1:55321', '127.0.0.1'), false);
+});
+
+test('every way to answer about a sub has words, and only good news needs nothing done', () => {
+  for (const outcome of ['vouched', 'doubts', 'unknown', 'concern']) assert.ok(VOUCHES[outcome].label);
+  assert.deepEqual(Object.keys(VOUCHES).filter((outcome) => !VOUCHES[outcome].next), ['vouched']);
+});
+
+test('a credential we could not confirm says what to do', () => {
+  for (const reason of CREDENTIAL_REASONS) assert.ok(reason.fix.length <= 1000 && /[.]$/.test(reason.fix));
 });

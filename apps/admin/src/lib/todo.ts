@@ -1,11 +1,15 @@
 import 'server-only';
 
 import { requireAdmin } from '@/lib/require-admin';
-import type { Side } from '@/lib/review';
+import { VOUCHES } from '@/lib/review';
+import type { IconName } from '@mobile/components/ui/icon-paths';
+import { credentialName } from '@mobile/lib/profile-options';
 
 export type Waiting = {
+  /** One sub can have a credential and an answer waiting at once. */
+  key: string;
   id: string;
-  side: Side;
+  icon: IconName;
   href: string;
   name: string;
   about: string;
@@ -13,12 +17,14 @@ export type Waiting = {
   byVideo: boolean;
   /** They were answered before and sent it back. */
   again: boolean;
+  /** Goes first, however short the wait. */
+  urgent?: string;
 };
 
-/** Everyone waiting for an answer, schools and subs together, longest wait first. */
+/** Everything waiting for the team: sign-ups, credentials and worrying answers. Urgent first, then the longest wait. */
 export async function listWaiting(): Promise<Waiting[]> {
   const { supabase } = await requireAdmin();
-  const [schools, subs] = await Promise.all([
+  const [schools, subs, credentials, answers] = await Promise.all([
     supabase
       .from('schools')
       .select('id, name, city, state, submitted_at, proof_by_video, id_by_video, owner:profiles(full_name), reviews:school_reviews(id)')
@@ -27,14 +33,31 @@ export async function listWaiting(): Promise<Waiting[]> {
       .from('subs')
       .select('id, zip, submitted_at, id_by_video, person:profiles(full_name), reviews:sub_reviews(id)')
       .eq('status', 'in_review'),
+    supabase
+      .from('sub_credentials')
+      .select('id, kind, title, created_at, sub:subs!inner(id, status, person:profiles(full_name))')
+      .eq('status', 'waiting')
+      .eq('sub.status', 'approved')
+      .order('created_at'),
+    supabase
+      .from('sub_vouch_answers')
+      .select('id, outcome, person_name, created_at, sub:subs!inner(id, person:profiles(full_name))')
+      .neq('outcome', 'vouched')
+      .is('handled_at', null),
   ]);
   if (schools.error) throw schools.error;
   if (subs.error) throw subs.error;
+  if (credentials.error) throw credentials.error;
+  if (answers.error) throw answers.error;
+
+  // One row for each sub, however many cards they added.
+  const cards = Map.groupBy(credentials.data, (card) => card.sub.id);
 
   return [
     ...schools.data.map((school) => ({
+      key: school.id,
       id: school.id,
-      side: 'school' as const,
+      icon: school.proof_by_video || school.id_by_video ? ('video' as const) : ('school' as const),
       href: `/schools/${school.id}`,
       name: school.name ?? 'No name yet',
       about: [school.owner?.full_name, [school.city, school.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
@@ -43,8 +66,9 @@ export async function listWaiting(): Promise<Waiting[]> {
       again: school.reviews.length > 0,
     })),
     ...subs.data.map((sub) => ({
+      key: sub.id,
       id: sub.id,
-      side: 'sub' as const,
+      icon: sub.id_by_video ? ('video' as const) : ('person' as const),
       href: `/subs/${sub.id}`,
       name: sub.person?.full_name ?? 'No name yet',
       about: ['Sub', sub.zip].filter(Boolean).join(' · '),
@@ -52,7 +76,30 @@ export async function listWaiting(): Promise<Waiting[]> {
       byVideo: sub.id_by_video,
       again: sub.reviews.length > 0,
     })),
-  ].sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
+    ...[...cards].map(([id, waiting]) => ({
+      key: `credentials-${id}`,
+      id,
+      icon: 'award' as const,
+      href: `/subs/${id}#credentials`,
+      name: waiting[0].sub.person?.full_name ?? 'No name yet',
+      about: `Check: ${waiting.map(credentialName).join(', ')}`,
+      since: waiting[0].created_at,
+      byVideo: false,
+      again: false,
+    })),
+    ...answers.data.map((answer) => ({
+      key: answer.id,
+      id: answer.sub.id,
+      icon: 'chat' as const,
+      href: `/subs/${answer.sub.id}#vouches`,
+      name: answer.sub.person?.full_name ?? 'No name yet',
+      about: `Read what ${answer.person_name} said`,
+      since: answer.created_at,
+      byVideo: false,
+      again: false,
+      urgent: answer.outcome === 'concern' ? VOUCHES.concern.label : undefined,
+    })),
+  ].sort((a: Waiting, b: Waiting) => Number(!!b.urgent) - Number(!!a.urgent) || Date.parse(a.since) - Date.parse(b.since));
 }
 
 /** Where to go after answering this one. */

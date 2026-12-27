@@ -29,6 +29,11 @@ export const MILES = [
   { value: '20', label: '20 miles', icon: 'farther' },
 ] as const;
 
+export const EARLY_ALERTS = [
+  { value: 'yes', label: 'Yes, from 5:30 a.m.', icon: 'bell' },
+  { value: 'no', label: 'No, let me sleep', icon: 'moon' },
+] as const;
+
 export const RELATIONSHIPS = [
   { value: 'boss', label: 'Boss' },
   { value: 'coworker', label: 'Coworker' },

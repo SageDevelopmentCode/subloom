@@ -66,7 +66,7 @@ export function TextField({ name, label, aside, error, trailing, ref, ...input }
             setFocused(false);
             input.onBlur?.(e);
           }}
-          style={styles.input}
+          style={[styles.input, input.multiline && styles.tall]}
         />
         {trailing}
       </View>
@@ -98,4 +98,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: Colors.ink,
   },
+  /** Room for a few lines, starting at the top. */
+  tall: { minHeight: 104, paddingTop: 12, lineHeight: 24, textAlignVertical: 'top' },
 });

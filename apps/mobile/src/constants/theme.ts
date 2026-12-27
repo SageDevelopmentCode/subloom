@@ -53,6 +53,18 @@ export const Tints = [
   { bg: '#FFE28C', ink: '#614300' },
 ] as const;
 
+/** A soft fill, the solid edge that gives it depth, and an ink that reads on both. */
+export const Hues = {
+  gold: { bg: '#FFEFBE', edge: '#EBC974', ink: '#5F4100' },
+  purple: { bg: '#F0E7FB', edge: '#CDB5E8', ink: '#54357F' },
+  coral: { bg: '#FDE6DD', edge: '#EFB4A1', ink: '#86301C' },
+  blue: { bg: '#DDEFFA', edge: '#AFD3E9', ink: '#1F4E7D' },
+  teal: { bg: '#D6EEE4', edge: '#A3CFBC', ink: '#1C5A47' },
+  green: { bg: '#E3F1D6', edge: '#BBD9A4', ink: '#245A3C' },
+  white: { bg: '#FFFFFF', edge: '#E4DAC3', ink: '#596350' },
+} as const;
+export type Hue = keyof typeof Hues;
+
 /** Each weight is its own font file, so set the family and never fontWeight. */
 export const Fonts = {
   display: 'Baloo2-ExtraBold',

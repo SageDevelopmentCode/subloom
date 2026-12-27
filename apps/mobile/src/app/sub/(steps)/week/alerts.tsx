@@ -8,14 +8,10 @@ import type { ScreenHandle } from '@/components/ui/screen';
 import { useErrors } from '@/lib/form';
 import { useDraft } from '@/lib/school-draft';
 import { saveSub } from '@/lib/sub-api';
+import { EARLY_ALERTS } from '@/lib/sub-options';
 import { useQuestion } from '@/lib/use-question';
 
-const CHOICES = [
-  { value: 'yes', label: 'Yes, from 5:30 a.m.', icon: 'bell' },
-  { value: 'no', label: 'No, let me sleep', icon: 'moon' },
-] as const;
-
-type Choice = (typeof CHOICES)[number]['value'];
+type Choice = (typeof EARLY_ALERTS)[number]['value'];
 
 export default function AlertsQuestion() {
   const { account, saving, problem, answer } = useQuestion('alerts', 'sub');
@@ -42,7 +38,7 @@ export default function AlertsQuestion() {
       onContinue={next}>
       <Field name="early" error={errors.error('early')}>
         <ChoiceRows
-          options={CHOICES}
+          options={EARLY_ALERTS}
           selected={draft.early}
           wrong={!!errors.error('early')}
           onPress={(early) => change({ early })}

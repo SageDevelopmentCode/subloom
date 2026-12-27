@@ -46,11 +46,14 @@ export async function getSub(id: string) {
   const { data, error } = await supabase
     .from('subs')
     .select(
-      '*, person:profiles(full_name, phone, created_at), references:sub_references(*, answer:sub_reference_notes(*)), documents:sub_documents(*), reviews:sub_reviews(*)'
+      '*, person:profiles(full_name, phone, created_at), references:sub_references(*, answer:sub_reference_notes(*)), documents:sub_documents(*), reviews:sub_reviews(*), places:sub_places(*), credentials:sub_credentials(*), vouches:sub_vouch_answers(*)'
     )
     .eq('id', id)
     .order('position', { referencedTable: 'sub_references' })
     .order('created_at', { referencedTable: 'sub_reviews', ascending: false })
+    .order('created_at', { referencedTable: 'sub_places' })
+    .order('created_at', { referencedTable: 'sub_credentials' })
+    .order('created_at', { referencedTable: 'sub_vouch_answers', ascending: false })
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;

@@ -23,6 +23,11 @@ export function checkReferenceEmail(value: string, own: string | null | undefine
   return email === other?.toLowerCase() ? 'You already added them. Pick someone else.' : null;
 }
 
+/** For someone who can vouch. Nobody can vouch for themselves. */
+export function checkVouchEmail(value: string, own: string | null | undefined): Check {
+  return checkReferenceEmail(value, own, null);
+}
+
 /** The ten digits of a US number, without a leading 1. */
 export function phoneDigits(value: string): string {
   const digits = value.replace(/\D/g, '');

@@ -14,6 +14,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { CloudLeft, CloudRight, FarHill, GARDEN, MiddleHill, NearHill, Sun, type GardenPart } from '@/components/art/splash-scene';
+import { FallingPetal, PETAL, PINK } from '@/components/art/petals';
 import { Aster, Cornflower, Poppy, Sprout, Sunflower } from '@/components/art/step-marks';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter } from '@/constants/theme';
@@ -23,9 +24,6 @@ import { progress } from '@/lib/opening';
 
 const HILL = '#8ABD76';
 const STEM = '#3F8350';
-const PETAL =
-  'M0 0C9.9 -10.6 18 -25 18 -33.6C18 -44.2 9 -48 0 -48C-9 -48 -18 -44.2 -18 -33.6C-18 -25 -9.9 -10.6 0 0z';
-const PINK = { back: '#E0668F', front: '#F48FB2', light: '#FBB6CD' };
 
 /** The flowers of the first four steps, two on each side of the last one. `x` and `tall` are shares. */
 const ROW: { art: ComponentType<{ width: number; height: number }>; x: number; tall: number; head: number }[] = [
@@ -41,13 +39,13 @@ const LONGEST_FRAME = 50;
 /** How long the finished picture stays when nothing moves. */
 const STILL = 2400;
 
-type SentMomentProps = { title: string; line: string; onEnd: () => void };
+type FullBloomProps = { title: string; line: string; onEnd: () => void };
 
 /**
- * The end of the sign-up. The flowers from the path at the top stand in the garden, and the last
- * sprout blooms. It covers a waiting screen that is already there, and a tap skips it.
+ * The biggest moment in the app, for the end of a sign-up and a complete profile. Four flowers stand in
+ * the garden, and the last sprout blooms. It covers a screen that is already there, and a tap skips it.
  */
-export function SentMoment({ title, line, onEnd }: SentMomentProps) {
+export function FullBloom({ title, line, onEnd }: FullBloomProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
@@ -150,7 +148,10 @@ export function SentMoment({ title, line, onEnd }: SentMomentProps) {
           <Svg viewBox={`0 240 ${GARDEN.width} 100`} width={width} height={100 * scale} style={[styles.hill, { bottom: ground }]}>
             {NearHill.art}
           </Svg>
-          {!still && Array.from({ length: FALLING }, (_, i) => <FallingPetal key={i} clock={clock} order={i} from={middle} />)}
+          {!still &&
+            Array.from({ length: FALLING }, (_, i) => (
+              <FallingPetal key={i} clock={clock} beat={SENT.petals} order={i} of={FALLING} from={middle} />
+            ))}
 
           <Animated.View style={[styles.words, { top: height * 0.17 }, words]}>
             <Text type="title" style={styles.title} maxFontSizeMultiplier={1.25}>
@@ -261,35 +262,6 @@ function Ring({ size, turn, fill, heart }: { size: number; turn: number; fill: s
         </>
       )}
     </Svg>
-  );
-}
-
-/** Thrown up a little as the flower opens, then it floats down and fades. */
-function FallingPetal({ clock, order, from }: Clock & { order: number; from: { x: number; y: number } }) {
-  // Spread around the flower, with no two next to each other alike.
-  const angle = (order / FALLING) * 2 * Math.PI;
-  const reach = 74 + ((order * 37) % 60);
-  const size = 13 + ((order * 5) % 8);
-  const [start, length] = SENT.petals;
-  const wait = (order * 53) % 260;
-  const style = useAnimatedStyle(() => {
-    const p = progress(clock.get(), [start + wait, length - wait]);
-    const out = Easing.out(Easing.cubic)(Math.min(p * 1.7, 1));
-    return {
-      opacity: p === 0 ? 0 : Math.min(1, (1 - p) * 3.2),
-      transform: [
-        { translateX: Math.cos(angle) * reach * out * 1.25 + 14 * Math.sin(p * 7 + order) },
-        { translateY: Math.sin(angle) * reach * 0.7 * out - 34 * out + 190 * p * p },
-        { rotate: `${order * 40 + 210 * p}deg` },
-      ],
-    };
-  });
-  return (
-    <Animated.View style={[styles.piece, { left: from.x - size / 2, top: from.y - size / 2 }, style]}>
-      <Svg viewBox="-18 -48 36 48" width={size} height={size * 1.33}>
-        <Path d={PETAL} fill={order % 3 === 0 ? PINK.back : order % 3 === 1 ? PINK.front : PINK.light} />
-      </Svg>
-    </Animated.View>
   );
 }
 

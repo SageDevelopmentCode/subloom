@@ -28,13 +28,13 @@ async function prepare(picked: Picked) {
   return { uri: saved.uri, contentType: 'image/jpeg', extension: 'jpg' };
 }
 
-/** Sends one file and records it, replacing any earlier one of the same kind. */
-export async function uploadDocument(
-  store: FileStore,
-  kind: DocumentKind,
-  picked: Picked,
-  options: { onProgress: (fraction: number) => void; signal: AbortSignal }
-) {
+type SendOptions = { onProgress: (fraction: number) => void; signal: AbortSignal };
+
+/** A file that has arrived, the way the database keeps it. */
+export type SentFile = { path: string; file_name: string; content_type: string; size_bytes: number };
+
+/** Sends one file. `name` starts the name it is kept under. Nothing points to it until it is recorded. */
+export async function sendFile(bucket: string, name: string, picked: Picked, options: SendOptions): Promise<SentFile & { uri: string }> {
   const { uri, contentType, extension } = await prepare(picked);
   const file = new File(uri);
   const size = file.size;
@@ -45,9 +45,9 @@ export async function uploadDocument(
   if (!data.session) throw new UploadError('Sign in again to send this.');
 
   const random = Math.random().toString(36).slice(2, 10);
-  const path = `${data.session.user.id}/${kind}-${Date.now()}-${random}.${extension}`;
+  const path = `${data.session.user.id}/${name}-${Date.now()}-${random}.${extension}`;
   // supabase-js can't report progress, so this calls the same address it would.
-  const result = await file.upload(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/${store.bucket}/${path}`, {
+  const result = await file.upload(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
     httpMethod: 'POST',
     uploadType: UploadType.BINARY_CONTENT,
     // The iOS default waits silently for a connection. This one fails, so the screen can offer a retry.
@@ -67,24 +67,28 @@ export async function uploadDocument(
     throw Object.assign(new Error(`Upload failed with ${result.status}: ${result.body}`), { status: result.status });
   }
 
+  return { uri, path, file_name: picked.name.slice(0, 200), content_type: contentType, size_bytes: size };
+}
+
+/** Sends one file and records it, replacing any earlier one of the same kind. */
+export async function uploadDocument(store: FileStore, kind: DocumentKind, picked: Picked, options: SendOptions) {
+  const { uri, ...file } = await sendFile(store.bucket, kind, picked, options);
   await store.remove(kind);
-  await store.add({
-    kind,
-    path,
-    file_name: picked.name.slice(0, 200),
-    content_type: contentType,
-    size_bytes: size,
-  });
+  await store.add({ kind, ...file });
 
   // The phone keeps no copy of an ID photo once it has been sent.
   if (picked.type === 'image') {
-    for (const temporary of new Set([uri, picked.uri])) {
-      try {
-        if (temporary !== picked.uri || kind !== 'proof') new File(temporary).delete();
-        // eslint-disable-next-line no-restricted-syntax -- There is nothing left to delete.
-      } catch {
-        // Already gone, or a file the phone's photo library owns.
-      }
-    }
+    if (uri !== picked.uri) forget(uri);
+    if (kind !== 'proof') forget(picked.uri);
+  }
+}
+
+/** Deletes a file this app made or copied. */
+export function forget(uri: string) {
+  try {
+    new File(uri).delete();
+    // eslint-disable-next-line no-restricted-syntax -- There is nothing left to delete.
+  } catch {
+    // Already gone, or a file the phone's photo library owns.
   }
 }

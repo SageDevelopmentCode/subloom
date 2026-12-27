@@ -470,6 +470,10 @@
     // Checks its own secret, because the daily schedule has no signed-in user.
     "purge-documents": {
       "verify_jwt": false
+    },
+    // Checks who is asking itself, so it can answer in a way the app understands.
+    "ask-for-vouch": {
+      "verify_jwt": false
     }
   },
 

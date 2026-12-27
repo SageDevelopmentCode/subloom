@@ -317,8 +317,12 @@
   align-items: center;
   gap: 6px 10px;
 }
-.person > div {
+.person > div,
+.person > figure {
   width: 100%;
+}
+.person > figure {
+  max-width: 560px;
 }
 .outcomes {
   display: flex;

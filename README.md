@@ -1,6 +1,6 @@
 # subloom
 
-Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo.dev) (SDK 58), React Native and TypeScript. The team reviews sign-ups on a small website, built with [Next.js](https://nextjs.org/docs) 16. [Supabase](https://supabase.com/docs) provides the database and login.
+Subloom is a mobile app for iOS and Android, built with [Expo](https://docs.expo.dev) (SDK 58), React Native and TypeScript. The team reviews sign-ups on a small website, and people from a sub's past jobs vouch on another. Both are built with [Next.js](https://nextjs.org/docs) 16. [Supabase](https://supabase.com/docs) provides the database and login.
 
 ## Layout
 
@@ -14,6 +14,9 @@ apps/
     src/lib/questions.ts  The order of a school's questions, and when each one is answered
     src/lib/sub-questions.ts  The same for a sub
     src/app/(app)/        Screens for schools and subs who are approved
+    src/app/(app)/profile/  Where an approved sub builds their profile
+    src/lib/profile.ts    The profile score, and what fills it
+    src/lib/moments.ts    Which celebrations are due. Each plays once per phone
     src/components/ui/    Shared buttons, fields, sheets and screen layouts
     src/components/art/   Drawings from the V3 Garden art design
     src/constants/        Colors, fonts and spacing
@@ -26,10 +29,11 @@ apps/
     src/components/       Web versions of the mobile buttons, cards and drawings
     src/lib/              Who is an admin, reading sign-ups, and the emails about a decision
     tests/                Tests for the logic in src/lib
+  web/             One public page, where someone from a past job vouches for a sub
 supabase/                 Local settings, migrations, functions and database tests
 ```
 
-This is an npm workspace. The website takes its colors, icons and database types from `apps/mobile/src`, so a change there shows up in both.
+This is an npm workspace. Both websites take their colors and database types from `apps/mobile/src`, so a change there shows up everywhere.
 
 ## Prerequisites
 
@@ -73,7 +77,7 @@ npx supabase logs --remote --service auth --level error --since 1h --output-form
 
 `Sender is not allowed to relay emails` comes from the email service, not Supabase. With ZeptoMail, check that your domain is connected to the same Mail Agent whose SMTP password is saved in Supabase.
 
-Then turn on file deletion. The app promises that ID photos go within 7 days of a result, and school papers 30 days after approval. Until this is set up, nothing is deleted.
+Then turn on file deletion. The app promises that ID photos go within 7 days of a result, school papers 30 days after approval, and photos of credentials 30 days after you check them. Until this is set up, nothing is deleted.
 
 1. Pick a long random secret and store it: `npx supabase secrets set PURGE_SECRET=<secret>`
 2. `npx supabase functions deploy purge-documents`
@@ -84,16 +88,34 @@ Then turn on file deletion. The app promises that ID photos go within 7 days of 
    select vault.create_secret('<secret>', 'purge_documents_secret');
    ```
 
-Deploy the function again whenever `supabase/functions/purge-documents` changes. The version that deletes subs' photos needs the `sub_joins` migration, so run `npm run db:push` first.
+Deploy the function again whenever `supabase/functions/purge-documents` changes. It needs the newest migrations, so run `npm run db:push` first.
 
 The database calls the function once a day. Check `cron.job_run_details` and the function's logs to see that it ran.
+
+### Setting up vouching
+
+A sub can ask someone from a past job to vouch for them. The `ask-for-vouch` function emails that person a link to `apps/web`. Until this is set up, the job is saved and the app says the email did not go.
+
+1. Host `apps/web` at a public address. It needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, the same two values the app uses. It has no secret key, so don't add one. Never host `apps/admin` in the same place, because it shows IDs.
+2. Run `npm run db:push`, then save the address and your email settings for the function:
+
+   ```bash
+   npx supabase secrets set WEB_URL=https://<your address> SMTP_HOST=<host> SMTP_PORT=465 SMTP_USER=<user> SMTP_PASSWORD=<password> EMAIL_FROM='Subloom <hello@your-domain>'
+   ```
+
+   Use port 465. Supabase blocks 25 and 587 for functions.
+3. `npx supabase functions deploy ask-for-vouch`
+
+To try it on your computer, run `npx supabase functions serve` and `npm run web`. Emails show up at http://127.0.0.1:55324.
+
+A link works once, for 14 days. A sub can send one reminder, after 3 days.
 
 ## Alerts in Discord
 
 The database posts to two Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state.
-- **Errors:** when something breaks for someone in the app, on the team's website, or in the daily file deletion.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub adds a credential to check, or someone from a past job has a doubt or a safety concern.
+- **Errors:** when something breaks for someone in the app, on either website, or in a function.
 
 Both show the person's name, email and phone. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
 
@@ -147,6 +169,9 @@ A post that fails is not tried again. Errors that crash the app outside its Java
 - **The waitlist.** Subs outside Texas go there by themselves, without references or an ID. There is nothing to review until their state opens.
 - **Taking someone off.** Open an approved sub and pick **Take off Subloom**. They get an email, and the app closes for them.
 
+- **Credentials.** Approved subs can add a certificate, degree or CPR card. Compare the photo with what they typed, then pick **Checked** or **Could not confirm** with a reason. Only checked ones get a green check that schools will see. Subs can't set this themselves.
+- **What past jobs say.** When someone vouches, the sub sees their name and nothing else. A "No", a safety concern, or "I do not know this person" is never shown to the sub: they keep seeing "Asked". Those wait in **To do today**, with safety concerns first. Call the person, then pick **I dealt with this**.
+
 ### Setting it up
 
 1. Copy the example file and fill it in. The Supabase values are the same two the mobile app uses, and the email values come from your email sending service:
@@ -187,11 +212,13 @@ Run these from the root of the repo:
 | `npm run android` | Builds the app and opens it in the Android emulator |
 | `npm run mobile -- --localhost` | Starts the dev server only, for when the app is already on the simulator or emulator |
 | `npm run admin` | Starts the team's website at http://localhost:3000 |
+| `npm run web` | Starts the vouching page at http://localhost:3001. Copy `apps/web/.env.example` to `.env.local` first |
 | `npm run lint` | Checks code style |
 | `npm run typecheck` | Checks types |
 | `npm test --workspace mobile` | Tests the app's logic |
 | `npm test --workspace admin` | Tests the website's logic |
 | `npm run build --workspace admin` | Builds the website the way a host would |
+| `npm run build --workspace web` | Builds the vouching page |
 | `npx supabase test db` | Tests the database access rules (needs `npx supabase start`) |
 
 The first build on each platform is slow. After that, code changes show up live, and you only need to rebuild after adding a native library or changing `app.json`.

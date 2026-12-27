@@ -12,14 +12,18 @@ import { formatDay, formatTime, howLong, PAPERS, statusOf } from '@/lib/format';
 import { requireAdmin } from '@/lib/require-admin';
 import { getSub, type SubDetail } from '@/lib/subs';
 import { nextWaiting } from '@/lib/todo';
+import { credentialName, credentialState, GREAT_AT, VOUCH_QUESTIONS, yearsWords } from '@mobile/lib/profile-options';
 import { AGE_GROUPS, EXPERIENCE, labelsOf, RELATIONSHIPS, TRAINING } from '@mobile/lib/sub-options';
+import { dayOf, monthWords } from '@mobile/lib/month';
 import { stateName } from '@mobile/lib/us-states';
 import { formatPhone } from '@mobile/lib/validate';
 import { weekWords, type Day } from '@mobile/lib/week';
 
 import { sendAgain } from './actions';
+import { CredentialCard } from './credentials';
 import { ReferenceCard } from './references';
 import { ReviewForm } from './review-form';
+import { VouchCard } from './vouches';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> };
 
@@ -49,6 +53,9 @@ export default async function SubPage({ params, searchParams }: Props) {
 
       <Result signUp={sub} justDone={justDone} next={next} sendAgain={sendAgain} />
 
+      <Vouches sub={sub} />
+      <Credentials sub={sub} />
+
       {answered ? (
         // A new submission starts with nothing ticked.
         <ReviewForm key={`${sub.status}-${sub.submitted_at}`} sub={forReview(sub)}>
@@ -73,6 +80,13 @@ export default async function SubPage({ params, searchParams }: Props) {
               ['Free', weekWords({ mornings: sub.free_mornings as Day[], afternoons: sub.free_afternoons as Day[] })],
               ['Will go', sub.miles && `${sub.miles} miles`],
               ['Rate', sub.hourly_rate && `$${sub.hourly_rate} an hour`],
+              ...(sub.status === 'approved'
+                ? ([
+                    ['Past jobs', sub.places.map((job) => `${job.title}, ${job.place_name}, ${yearsWords(job.years)}`).join('\n')],
+                    ['Great at', labelsOf(GREAT_AT, sub.great_at).join(', ')],
+                    ['Hello', sub.hello],
+                  ] as [string, string | null][])
+                : []),
               ['Early alerts', sub.early_alerts === null ? null : sub.early_alerts ? 'Yes' : 'No'],
             ]}
           />
@@ -139,6 +153,82 @@ function References({ sub, editable }: { sub: SubDetail; editable: boolean }) {
         ))}
       </div>
     </Card>
+  );
+}
+
+/** Cards and certificates from their profile, the ones to check first. */
+function Credentials({ sub }: { sub: SubDetail }) {
+  if (sub.credentials.length === 0) return null;
+  const today = dayOf(new Date());
+  const first = [...sub.credentials].sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting'));
+  return (
+    <div className={styles.review} id="credentials">
+      <Card className={styles.section}>
+        <div>
+          <h2>Credentials</h2>
+          <p className="muted">Schools see a check once you confirm one. They never see the photo or the number.</p>
+        </div>
+        <div className={styles.people}>
+          {first.map((one) => (
+            <CredentialCard
+              key={`${one.id}-${one.status}`}
+              subName={sub.person?.full_name ?? 'Not known'}
+              credential={{
+                id: one.id,
+                name: credentialName(one),
+                title: one.kind === 'other' ? null : one.title,
+                number: one.number,
+                goodUntil: one.good_until && monthWords(one.good_until),
+                sent: formatDay(one.created_at),
+                state: credentialState(one, today),
+                status: one.status,
+                note: one.status_note,
+                file: one.path ? { id: one.id, isPdf: one.content_type === 'application/pdf' } : null,
+                deleted: one.path ? one.delete_after && `Will be deleted ${formatDay(one.delete_after)}` : one.file_name && 'Deleted',
+              }}
+            />
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+const SAID: Record<string, string> = { yes: 'Yes', somewhat: 'Somewhat', no: 'No' };
+
+/** What people from past jobs said, anything to deal with first. */
+function Vouches({ sub }: { sub: SubDetail }) {
+  if (sub.vouches.length === 0) return null;
+  const open = (one: SubDetail['vouches'][number]) => one.outcome !== 'vouched' && !one.handled_at;
+  const first = [...sub.vouches].sort((a, b) => Number(open(b)) - Number(open(a)));
+  return (
+    <div className={styles.review} id="vouches">
+      <Card className={styles.section}>
+        <div>
+          <h2>What do past jobs say?</h2>
+          <p className="muted">The sub only sees who vouched. They never see an answer, a doubt or a concern.</p>
+        </div>
+        <div className={styles.people}>
+          {first.map((one) => (
+            <VouchCard
+              key={one.id}
+              vouch={{
+                id: one.id,
+                name: one.person_name,
+                job: `${one.title}, ${one.place_name}`,
+                email: one.person_email,
+                phone: one.phone,
+                outcome: one.outcome,
+                answers: VOUCH_QUESTIONS.flatMap(({ value, label }) => (one[value] ? [[label, SAID[one[value]] ?? ''] as [string, string]] : [])),
+                note: one.note,
+                said: formatDay(one.created_at),
+                handled: one.handled_at && formatDay(one.handled_at),
+              }}
+            />
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }
 

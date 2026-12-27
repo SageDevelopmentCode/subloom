@@ -47,6 +47,8 @@ function account(changes: { profile?: object; school?: object | null; documents?
     school: changes.school === null ? null : ({ ...school, ...changes.school } as unknown as School),
     sub: null,
     references: [],
+    places: [],
+    credentials: [],
     documents: changes.documents ?? papers('proof', 'id_front', 'id_back', 'selfie'),
   } as unknown as Account;
 }

@@ -212,6 +212,24 @@ export function draftMessage(decision: Decision, picked: readonly string[], side
   return [wasApproved ? TAKEN_OFF : DECLINED[side], ...reasons.map((reason) => reason.wrong)].join(' ');
 }
 
+/** Why a card or certificate could not be confirmed, and what the sub can do about it. */
+export const CREDENTIAL_REASONS = [
+  { id: 'blurry', label: 'Hard to read', fix: 'We could not read it. Take a new photo in bright light, with the whole card showing.' },
+  { id: 'name', label: 'Name differs', fix: 'The name on it is not the one on your ID. Send one with your name, or reply to our email if you changed it.' },
+  { id: 'old', label: 'Out of date', fix: 'It is past its date. Add the new one when you have it.' },
+  { id: 'not_found', label: 'No record of it', fix: 'We could not find a record of it. Check the number, or send a photo of it.' },
+] as const;
+
+type Vouched = { label: string; tone: 'done' | 'fix' | 'idle'; /** What to do about it, when there is something to do. */ next: string | null };
+
+/** How someone from a past job answered. */
+export const VOUCHES: Record<string, Vouched> = {
+  vouched: { label: 'Vouched', tone: 'done', next: null },
+  doubts: { label: 'Has doubts', tone: 'fix', next: 'Read this, and decide if the sub can stay. The sub is not told.' },
+  unknown: { label: 'Does not know them', tone: 'fix', next: 'Ask the sub about this job. They may have typed the wrong email.' },
+  concern: { label: 'Safety concern', tone: 'fix', next: 'Call them today. If kids may not be safe, take the sub off first. The sub is not told.' },
+};
+
 export const EMAILS_OFF = 'Saved, but emails are not set up. Add your email service to .env.local, restart, then send again.';
 export const MESSAGE_MAX = 1000;
 export const NOTE_MAX = 2000;

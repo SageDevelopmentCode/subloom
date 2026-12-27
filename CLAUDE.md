@@ -1,6 +1,6 @@
 # Subloom
 
-`apps/mobile` is the Expo app, `apps/admin` is the team's website, and `supabase` is the database. Read the `AGENTS.md` in an app before changing it, and `README.md` for commands and setup.
+`apps/mobile` is the Expo app, `apps/admin` is the team's website, `apps/web` is the public vouching page, and `supabase` is the database. Read the `AGENTS.md` in an app before changing it, and `README.md` for commands and setup.
 
 ## Errors
 
@@ -8,7 +8,7 @@ The team hears about errors in Discord. An error that is only shown to the perso
 
 - Every `catch` and `.catch()` calls `report(error, 'saving an answer')` from `@/lib/report`. The second part finishes the sentence "Error while ...". `npm run lint` checks this.
 - Supabase returns errors instead of throwing them, and lint can't see those. Check `error` after every call. Throw it, or `report` it.
-- In `apps/admin`, `await` the report. In `apps/mobile`, don't.
+- In `apps/admin` and `apps/web`, `await` the report. In `apps/mobile`, don't.
 - Edge functions call the `report_error` database function with `source: 'functions'`.
 - Leave out only what is part of normal use, such as a wrong code, no connection, or a file that is too big. In the app, add those to `isExpected` in `apps/mobile/src/lib/errors.ts`. If a `catch` is harmless, say why in an `eslint-disable-next-line` comment.
 - Never put a password, code, token, or the contents of an ID or paper in a report.

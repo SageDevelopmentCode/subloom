@@ -23,6 +23,7 @@ export async function fetchAccount(userId: string): Promise<Account | null> {
   if (sub.error) throw sub.error;
   if (!profile.data) return null;
 
+  const { places, credentials } = await fetchSubProfile(sub.data);
   const { documents: papers = [], ...schoolRow } = school.data ?? {};
   const { documents: photos = [], references = [], ...subRow } = sub.data ?? {};
   return {
@@ -30,8 +31,24 @@ export async function fetchAccount(userId: string): Promise<Account | null> {
     school: school.data && (schoolRow as School),
     sub: sub.data && (subRow as Sub),
     references,
+    places,
+    credentials,
     documents: profile.data.role === 'sub' ? photos : papers,
   };
+}
+
+/** What a sub adds once they are approved. Asked for apart from the rest, so a sign-up never waits for it. */
+async function fetchSubProfile(sub: Sub | null): Promise<Pick<Account, 'places' | 'credentials'>> {
+  if (sub?.status !== 'approved') return { places: [], credentials: [] };
+  const { data, error } = await supabase
+    .from('subs')
+    .select('places:sub_places(*, vouch:sub_vouches(*)), credentials:sub_credentials(*)')
+    .eq('id', sub.id)
+    .order('created_at', { referencedTable: 'places' })
+    .order('created_at', { referencedTable: 'credentials' })
+    .single();
+  if (error) throw error;
+  return data;
 }
 
 export async function saveProfile(userId: string, patch: TablesUpdate<'profiles'>) {

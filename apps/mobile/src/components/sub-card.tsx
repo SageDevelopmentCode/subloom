@@ -59,9 +59,9 @@ const HALVES = [
 ] as const;
 
 /** The same rows and checks as the grid they filled in, only smaller and not for tapping. */
-function FreeWeek({ week, reveal }: { week: Week; reveal: boolean }) {
+export function FreeWeek({ week, reveal, plain }: { week: Week; reveal: boolean; plain?: boolean }) {
   return (
-    <View style={styles.week} accessible accessibilityLabel={weekWords(week) ?? undefined}>
+    <View style={[styles.week, plain && styles.plainWeek]} accessible accessibilityLabel={weekWords(week) ?? undefined}>
       <View style={styles.row}>
         <View style={styles.rowName} />
         {DAYS.map(({ value, short }) => (
@@ -104,7 +104,7 @@ function Free({ delay }: { delay: number | null }) {
   );
 }
 
-function Fact({ icon, children }: { icon: IconName; children: string | null }) {
+export function Fact({ icon, children }: { icon: IconName; children: string | null }) {
   return (
     <View style={styles.fact}>
       <Icon name={icon} size={20} color={Colors.leaf} />
@@ -123,6 +123,8 @@ const styles = StyleSheet.create({
   // Baloo sits high in its line, so this brings the letter to the middle.
   initial: { paddingTop: 5 },
   week: { gap: 7, paddingVertical: 12, borderTopWidth: 1.5, borderBottomWidth: 1.5, borderColor: Colors.lineSoft },
+  // Inside something that already has edges.
+  plainWeek: { paddingVertical: 0, borderTopWidth: 0, borderBottomWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowName: { width: 84 },
   day: { flex: 1, textAlign: 'center' },

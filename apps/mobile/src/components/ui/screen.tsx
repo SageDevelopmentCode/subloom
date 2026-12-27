@@ -10,9 +10,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type RefreshControlProps } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import {
   KeyboardAwareScrollView,
+  KeyboardController,
   KeyboardStickyView,
   useKeyboardState,
   type KeyboardAwareScrollViewRef,
@@ -30,6 +31,7 @@ export type ScreenHandle = {
   /** Brings a field into view, puts the cursor in it if it has one, and reads out the problem. */
   reveal: (field: string, message?: string) => void;
   scrollToEnd: () => void;
+  scrollToTop: () => void;
 };
 
 export type ScreenProps = PropsWithChildren<{
@@ -53,6 +55,12 @@ export type ScreenProps = PropsWithChildren<{
 /** Time for a new message to take up its space, so a scroll makes room for it too. */
 const SETTLE = 220;
 
+/** Time for the keyboard to finish coming up. */
+const KEYBOARD_UP = 480;
+
+/** Kept clear under the line being typed: the rest of its box, and a gap before the footer. */
+const CARET_ROOM = 42;
+
 /** Scrolled this far, words reach the clock, so the status bar gets a plain back. */
 const HERO_GONE = 130;
 
@@ -62,6 +70,7 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
   const content = useRef<ComponentRef<typeof View>>(null);
   const [footerHeight, setFooterHeight] = useState(0);
   const [pastHero, setPastHero] = useState(false);
+  const offset = useRef(0);
   const typing = useKeyboardState((state) => state.isVisible);
   const bottom = Math.max(insets.bottom, 14);
 
@@ -80,8 +89,19 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
     reveal(name, message) {
       const target = fields.current.get(name);
       if (message) AccessibilityInfo.announceForAccessibility(message);
-      // A focused input scrolls itself clear of the keyboard.
-      if (target?.focus) return target.focus();
+      if (target?.focus) {
+        const wait = KeyboardController.isVisible() ? SETTLE : KEYBOARD_UP;
+        target.focus();
+        // The keyboard only makes room for the line being typed. What went wrong is under the box, so make room for that too.
+        setTimeout(() => {
+          target.view.current?.measureInWindow((_x, y, _width, height) => {
+            const clear = Dimensions.get('window').height - KeyboardController.state().height - footerHeight - 16;
+            const hidden = y + height - clear;
+            if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
+          });
+        }, wait);
+        return;
+      }
       setTimeout(() => {
         if (!content.current) return;
         target?.view.current?.measureLayout(content.current, (_x, y) =>
@@ -89,6 +109,7 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
         );
       }, SETTLE);
     },
+    scrollToTop: () => scroll.current?.scrollTo({ y: 0, animated: true }),
     scrollToEnd: () => void setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), SETTLE),
   }));
 
@@ -98,13 +119,16 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
         {header}
         <KeyboardAwareScrollView
           ref={scroll}
-          bottomOffset={footerHeight + 20}
+          bottomOffset={footerHeight + CARET_ROOM}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
           refreshControl={refreshControl}
           scrollEventThrottle={32}
-          onScroll={hero ? (e) => setPastHero(e.nativeEvent.contentOffset.y > HERO_GONE) : undefined}
+          onScroll={(e) => {
+            offset.current = e.nativeEvent.contentOffset.y;
+            if (hero) setPastHero(offset.current > HERO_GONE);
+          }}
           contentContainerStyle={styles.scroll}>
           {hero}
           <View ref={content} collapsable={false} style={[styles.content, { gap }]}>
@@ -155,13 +179,14 @@ export function Hero({ scene: Scene, ratio, height = 150, children }: HeroProps)
 }
 
 /** A back button and a heading on one line. */
-export function PlainHeader({ title, back }: { title: string; back: Href }) {
+export function PlainHeader({ title, back, children }: PropsWithChildren<{ title: string; back: Href }>) {
   return (
     <View style={styles.plainHeader}>
       <BackButton fallback={back} />
       <Text type="screenTitle" style={styles.plainTitle}>
         {title}
       </Text>
+      {children}
     </View>
   );
 }

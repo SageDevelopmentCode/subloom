@@ -18,15 +18,16 @@ export const metadata: Metadata = { title: 'To do today' };
 export default async function TodoPage() {
   await requireAdmin();
   const waiting = await listWaiting();
-  const late = waiting.filter((one) => isLate(one.since));
-  const onTime = waiting.filter((one) => !isLate(one.since));
+  const isFirst = (one: Waiting) => !!one.urgent || isLate(one.since);
+  const late = waiting.filter(isFirst);
+  const onTime = waiting.filter((one) => !isFirst(one));
 
   return (
     <>
       <header className={styles.hero}>
         <div className={styles.words}>
           <h1>To do today</h1>
-          <p>{waiting.length > 0 ? `${count(waiting.length, 'sign-up')} waiting for you` : 'All done. No one is waiting.'}</p>
+          <p>{waiting.length > 0 ? `${count(waiting.length, 'thing')} waiting for you` : 'All done. No one is waiting.'}</p>
         </div>
         <div className={styles.scene} aria-hidden="true">
           {/* The hills of the scene, carried on to the left edge. */}
@@ -42,16 +43,16 @@ export default async function TodoPage() {
       {waiting.length === 0 && (
         <div className={styles.empty}>
           <BenchScene />
-          <p>New sign-ups show up here.</p>
+          <p>New sign-ups and credentials show up here.</p>
         </div>
       )}
-      {late.length > 0 && <Group title="First" waiting={late} late />}
-      {onTime.length > 0 && <Group title={late.length > 0 ? 'Then' : 'Approve'} waiting={onTime} />}
+      {late.length > 0 && <Group title="First" waiting={late} />}
+      {onTime.length > 0 && <Group title={late.length > 0 ? 'Then' : 'Check'} waiting={onTime} />}
     </>
   );
 }
 
-function Group({ title, waiting, late }: { title: string; waiting: Waiting[]; late?: boolean }) {
+function Group({ title, waiting }: { title: string; waiting: Waiting[] }) {
   return (
     <section className={styles.group}>
       <h2>{title}</h2>
@@ -59,20 +60,21 @@ function Group({ title, waiting, late }: { title: string; waiting: Waiting[]; la
         {waiting.map((one, index) => {
           const tint = Tints[index % Tints.length];
           return (
-            <li key={one.id}>
+            <li key={one.key}>
               <Link href={one.href} className={styles.row}>
                 <span className={styles.icon} style={{ background: tint.bg, color: tint.ink }}>
-                  <Icon name={one.byVideo ? 'video' : one.side === 'sub' ? 'person' : 'school'} size={25} />
+                  <Icon name={one.icon} size={25} />
                 </span>
                 <span className={styles.who}>
                   <strong>{one.name}</strong>
                   <span className="muted">{one.about}</span>
                 </span>
                 <span className={styles.tags}>
+                  {one.urgent && <Badge tone="fix">{one.urgent}</Badge>}
                   {one.again && <Badge tone="idle">Sent again</Badge>}
                   {one.byVideo && <Badge tone="idle">Video call</Badge>}
-                  <Badge tone={late ? 'fix' : 'wait'}>
-                    {late ? 'Late · ' : 'Waiting '}
+                  <Badge tone={isLate(one.since) ? 'fix' : 'wait'}>
+                    {isLate(one.since) ? 'Late · ' : 'Waiting '}
                     {howLong(one.since)}
                   </Badge>
                 </span>

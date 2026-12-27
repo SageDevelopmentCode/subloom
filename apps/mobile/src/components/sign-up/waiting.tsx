@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type PropsWithChildren, type ReactNod
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { WateringScene } from '@/components/art/watering-scene';
-import { SentMoment } from '@/components/sign-up/sent-moment';
+import { FullBloom } from '@/components/full-bloom';
 import { TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { IconName } from '@/components/ui/icon';
@@ -103,7 +103,7 @@ export function WaitingScreen({ side, title, lead, checking, action, children }:
         <TextLink label="See my answers" onPress={() => router.push(`/${side}/checklist`)} />
       </Screen>
       {celebrating && (
-        <SentMoment
+        <FullBloom
           title={waitlisted ? 'You are on the list!' : 'Sent!'}
           line={waitlisted ? thanks : `${thanks} We take it from here.`}
           onEnd={celebrated}

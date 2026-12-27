@@ -1,9 +1,13 @@
-// Deletes the ID photos and papers whose time is up. Runs once a day from pg_cron.
+// Deletes the ID photos, papers and credential photos whose time is up. Runs once a day from pg_cron.
 // The rules for what is due live in the documents_to_purge() database function.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.121.0';
 
 /** Each bucket of files, and the table that says whose they are. */
-const TABLES = { 'school-documents': 'school_documents', 'sub-documents': 'sub_documents' } as const;
+const TABLES = {
+  'school-documents': 'school_documents',
+  'sub-documents': 'sub_documents',
+  'sub-credentials': 'sub_credentials',
+} as const;
 type Bucket = keyof typeof TABLES;
 
 type Due = { document_id: string | null; bucket: Bucket; path: string; forget: boolean };

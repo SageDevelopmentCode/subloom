@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { SchoolScene } from '@/components/art/school-scene';
-import { SubHome } from '@/components/sub-home';
+import { MyProfile } from '@/components/profile/my-profile';
 import { TextLink } from '@/components/ui/button';
 import { Hero, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
@@ -10,7 +10,7 @@ import { useSignOut } from '@/lib/use-sign-out';
 
 export default function HomeScreen() {
   const { account } = useSession();
-  return account?.profile.role === 'sub' && account.sub ? <SubHome account={account} /> : <SchoolHome name={account?.school?.name} />;
+  return account?.profile.role === 'sub' && account.sub ? <MyProfile account={account} /> : <SchoolHome name={account?.school?.name} />;
 }
 
 /** A placeholder until the school home is built. */

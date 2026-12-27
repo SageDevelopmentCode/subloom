@@ -5,6 +5,9 @@ export type SchoolDocument = Tables<'school_documents'>;
 export type Sub = Tables<'subs'>;
 export type SubDocument = Tables<'sub_documents'>;
 export type Reference = Tables<'sub_references'>;
+export type Vouch = Tables<'sub_vouches'>;
+export type Place = Tables<'sub_places'> & { vouch: Vouch | null };
+export type Credential = Tables<'sub_credentials'>;
 export type DocumentKind = 'proof' | 'id_front' | 'id_back' | 'selfie';
 
 /** Everything the server knows about the signed-in person. */
@@ -14,6 +17,10 @@ export type Account = {
   sub: Sub | null;
   /** The two people a sub names, in order. */
   references: Reference[];
+  /** Past jobs with kids, oldest first. Only an approved sub has any. */
+  places: Place[];
+  /** Certificates, cards and training they added, oldest first. Only an approved sub has any. */
+  credentials: Credential[];
   /** The papers and photos of the side they are on. */
   documents: (SchoolDocument | SubDocument)[];
 };
