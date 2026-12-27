@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
+import { report } from '@/lib/report';
 import { requireAdmin } from '@/lib/require-admin';
-import { isId } from '@/lib/schools';
+import { isId } from '@/lib/list';
 
 const LINK_SECONDS = 300;
 
@@ -11,10 +12,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isId(id)) return gone();
 
-  const { data } = await supabase.from('school_documents').select('path').eq('id', id).maybeSingle();
-  if (!data?.path) return gone();
-  const link = await supabase.storage.from('school-documents').createSignedUrl(data.path, LINK_SECONDS);
-  if (link.error) return gone();
+  const [school, sub] = await Promise.all([
+    supabase.from('school_documents').select('path').eq('id', id).maybeSingle(),
+    supabase.from('sub_documents').select('path').eq('id', id).maybeSingle(),
+  ]);
+  for (const { error } of [school, sub]) if (error) await report(error, 'finding a paper or photo');
+  const path = school.data?.path ?? sub.data?.path;
+  if (!path) return gone();
+  const link = await supabase.storage.from(school.data ? 'school-documents' : 'sub-documents').createSignedUrl(path, LINK_SECONDS);
+  if (link.error) {
+    await report(link.error, 'opening a paper or photo');
+    return gone();
+  }
 
   return NextResponse.redirect(link.data.signedUrl, { status: 302, headers: { 'Cache-Control': 'private, no-store' } });
 }

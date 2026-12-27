@@ -9,6 +9,7 @@ import type { ScreenHandle } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Fonts } from '@/constants/theme';
 import { explain } from '@/lib/errors';
+import { report } from '@/lib/report';
 import { useEmailCode } from '@/lib/use-email-code';
 
 type CodeEntryProps = {
@@ -37,6 +38,7 @@ export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onCha
     try {
       await onAccepted();
     } catch (error) {
+      report(error, 'opening their account after the code');
       setProblem(explain(error));
       setOpening(false);
     }
@@ -60,6 +62,7 @@ export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onCha
       onSentAgain?.();
       boxes.current?.focus();
     } catch (error) {
+      report(error, 'sending a sign-in code again', { typedEmail: email });
       setProblem(explain(error).replace('Your answers are safe. ', ''));
     }
   }

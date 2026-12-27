@@ -3,7 +3,7 @@
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-/** The app tells owners "Usually 1 day". */
+/** The app tells everyone "Usually 1 day". */
 export function isLate(since: string, now = Date.now()): boolean {
   return now - Date.parse(since) > DAY;
 }
@@ -49,11 +49,11 @@ type Tone = 'done' | 'wait' | 'idle' | 'fix';
 /** In the order the tabs show them. */
 export const STATUSES: { value: Status; label: string; tone: Tone; empty: string }[] = [
   { value: 'in_review', label: 'In review', tone: 'wait', empty: 'No one is waiting for you.' },
-  { value: 'needs_more', label: 'Needs them', tone: 'wait', empty: 'No school has something to fix.' },
+  { value: 'needs_more', label: 'Needs them', tone: 'wait', empty: 'No one has something to fix.' },
   { value: 'draft', label: 'Started', tone: 'idle', empty: 'No unfinished sign-ups.' },
   { value: 'waitlist', label: 'Waitlist', tone: 'idle', empty: 'No one is on the waitlist.' },
-  { value: 'approved', label: 'Approved', tone: 'done', empty: 'No approved schools yet.' },
-  { value: 'declined', label: 'Declined', tone: 'fix', empty: 'No declined schools.' },
+  { value: 'approved', label: 'Approved', tone: 'done', empty: 'No one is approved yet.' },
+  { value: 'declined', label: 'Declined', tone: 'fix', empty: 'No one was declined.' },
 ];
 
 export function statusOf(value: string) {

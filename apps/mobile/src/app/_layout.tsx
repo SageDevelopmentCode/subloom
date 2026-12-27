@@ -4,11 +4,16 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { CrashScreen } from '@/components/crash-screen';
 import { Colors } from '@/constants/theme';
+import { watchForErrors } from '@/lib/report';
 import { SessionProvider } from '@/lib/session';
 
 // The opening screen hides it once its own first frame is ready.
 SplashScreen.preventAutoHideAsync();
+watchForErrors();
+
+export { CrashScreen as ErrorBoundary };
 
 export default function RootLayout() {
   return (

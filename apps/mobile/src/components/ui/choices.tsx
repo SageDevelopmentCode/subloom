@@ -80,24 +80,26 @@ export function ChoiceTiles<T extends string>({
 
 type ChoiceRowsProps<T extends string> = {
   options: readonly (Option<T> & { icon?: IconName })[];
-  selected: T | null;
+  /** One value, or a list when several can be on at once. */
+  selected: T | null | readonly T[];
   onPress: (value: T) => void;
   wrong?: boolean;
 };
 
-/** One choice to a line, big enough to hit without looking. For questions with a single answer. */
+/** One choice to a line, big enough to hit without looking. */
 export function ChoiceRows<T extends string>({ options, selected, onPress, wrong }: ChoiceRowsProps<T>) {
+  const multiple = Array.isArray(selected);
   return (
-    <View style={styles.rows} accessibilityRole="radiogroup">
+    <View style={styles.rows} accessibilityRole={multiple ? undefined : 'radiogroup'}>
       {options.map(({ value, label, icon }, i) => {
-        const on = value === selected;
+        const on = multiple ? selected.includes(value) : value === selected;
         const tint = Tints[i % Tints.length];
         return (
           <Pressable
             key={value}
             onPressIn={haptics.select}
             onPress={() => onPress(value)}
-            accessibilityRole="radio"
+            accessibilityRole={multiple ? 'checkbox' : 'radio'}
             accessibilityLabel={label}
             accessibilityState={{ checked: on }}
             style={({ pressed }) => [
@@ -116,7 +118,7 @@ export function ChoiceRows<T extends string>({ options, selected, onPress, wrong
             <Text type="strong" style={styles.fill} maxFontSizeMultiplier={1.6}>
               {label}
             </Text>
-            <View style={[styles.ring, on && styles.ringOn]}>
+            <View style={[styles.ring, multiple && styles.square, on && styles.ringOn]}>
               {on && (
                 <Animated.View entering={ZoomIn.duration(180)}>
                   <Icon name="check" size={14} strokeWidth={3.5} color={Colors.white} />
@@ -222,6 +224,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.secondaryLine,
     borderRadius: 13,
   },
+  /** The usual sign that more than one can be picked. */
+  square: { borderRadius: 8 },
   ringOn: { borderColor: Colors.leaf, backgroundColor: Colors.leaf },
   segments: {
     padding: 3,

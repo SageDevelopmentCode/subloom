@@ -1,26 +1,37 @@
-import type { Account, DocumentKind, School } from '@/lib/account';
+import type { Account, School, Sub } from '@/lib/account';
 import { supabase } from '@/lib/supabase';
 import type { TablesInsert, TablesUpdate } from '@/types/database.types';
 
-export const BUCKET = 'school-documents';
-
 /** Null when the person no longer has an account. */
 export async function fetchAccount(userId: string): Promise<Account | null> {
-  const [profile, school] = await Promise.all([
+  const [profile, school, sub] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
     supabase
       .from('schools')
       .select('*, documents:school_documents(*)')
       .eq('owner_id', userId)
       .maybeSingle(),
+    supabase
+      .from('subs')
+      .select('*, documents:sub_documents(*), references:sub_references(*)')
+      .eq('user_id', userId)
+      .order('position', { referencedTable: 'references' })
+      .maybeSingle(),
   ]);
   if (profile.error) throw profile.error;
   if (school.error) throw school.error;
+  if (sub.error) throw sub.error;
   if (!profile.data) return null;
 
-  if (!school.data) return { profile: profile.data, school: null, documents: [] };
-  const { documents, ...rest } = school.data;
-  return { profile: profile.data, school: rest, documents };
+  const { documents: papers = [], ...schoolRow } = school.data ?? {};
+  const { documents: photos = [], references = [], ...subRow } = sub.data ?? {};
+  return {
+    profile: profile.data,
+    school: school.data && (schoolRow as School),
+    sub: sub.data && (subRow as Sub),
+    references,
+    documents: profile.data.role === 'sub' ? photos : papers,
+  };
 }
 
 export async function saveProfile(userId: string, patch: TablesUpdate<'profiles'>) {
@@ -42,18 +53,4 @@ export async function saveSchool(account: Account, answers: SchoolAnswers) {
 export async function moveSchool(school: School, status: 'in_review' | 'draft') {
   const { error } = await supabase.from('schools').update({ status }).eq('id', school.id);
   if (error) throw error;
-}
-
-/** Forgets a paper or photo. The row goes first, because a file in use can't be deleted. */
-export async function removeDocument(school: School, kind: DocumentKind) {
-  const { data, error } = await supabase
-    .from('school_documents')
-    .delete()
-    .eq('school_id', school.id)
-    .eq('kind', kind)
-    .select('path');
-  if (error) throw error;
-  const paths = data.flatMap((row) => row.path ?? []);
-  // If this fails the daily clean-up finds the file, since nothing points to it any more.
-  if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }

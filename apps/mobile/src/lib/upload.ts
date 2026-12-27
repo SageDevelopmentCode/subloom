@@ -1,8 +1,8 @@
 import { File, UploadType } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-import type { DocumentKind, School } from '@/lib/account';
-import { BUCKET, removeDocument } from '@/lib/school-api';
+import type { DocumentKind } from '@/lib/account';
+import type { FileStore } from '@/lib/files';
 import { supabase } from '@/lib/supabase';
 
 /** Something picked or photographed, not sent yet. */
@@ -30,7 +30,7 @@ async function prepare(picked: Picked) {
 
 /** Sends one file and records it, replacing any earlier one of the same kind. */
 export async function uploadDocument(
-  school: School,
+  store: FileStore,
   kind: DocumentKind,
   picked: Picked,
   options: { onProgress: (fraction: number) => void; signal: AbortSignal }
@@ -47,7 +47,7 @@ export async function uploadDocument(
   const random = Math.random().toString(36).slice(2, 10);
   const path = `${data.session.user.id}/${kind}-${Date.now()}-${random}.${extension}`;
   // supabase-js can't report progress, so this calls the same address it would.
-  const result = await file.upload(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
+  const result = await file.upload(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/${store.bucket}/${path}`, {
     httpMethod: 'POST',
     uploadType: UploadType.BINARY_CONTENT,
     // The iOS default waits silently for a connection. This one fails, so the screen can offer a retry.
@@ -64,25 +64,24 @@ export async function uploadDocument(
     signal: options.signal,
   });
   if (result.status < 200 || result.status >= 300) {
-    throw new Error(`Upload failed with ${result.status}: ${result.body}`);
+    throw Object.assign(new Error(`Upload failed with ${result.status}: ${result.body}`), { status: result.status });
   }
 
-  await removeDocument(school, kind);
-  const { error } = await supabase.from('school_documents').insert({
-    school_id: school.id,
+  await store.remove(kind);
+  await store.add({
     kind,
     path,
     file_name: picked.name.slice(0, 200),
     content_type: contentType,
     size_bytes: size,
   });
-  if (error) throw error;
 
   // The phone keeps no copy of an ID photo once it has been sent.
   if (picked.type === 'image') {
     for (const temporary of new Set([uri, picked.uri])) {
       try {
         if (temporary !== picked.uri || kind !== 'proof') new File(temporary).delete();
+        // eslint-disable-next-line no-restricted-syntax -- There is nothing left to delete.
       } catch {
         // Already gone, or a file the phone's photo library owns.
       }

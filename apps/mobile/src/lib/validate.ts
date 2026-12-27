@@ -13,6 +13,16 @@ export function checkEmail(value: string): Check {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? null : 'Check the part after the @, like example.com.';
 }
 
+/** For a reference. It has to be someone else, and not the same person twice. */
+export function checkReferenceEmail(value: string, own: string | null | undefined, other: string | null | undefined): Check {
+  const email = value.trim().toLowerCase();
+  if (!email) return 'Enter their email.';
+  const wrong = checkEmail(email);
+  if (wrong) return wrong;
+  if (email === own?.toLowerCase()) return 'That is your own email. Enter theirs.';
+  return email === other?.toLowerCase() ? 'You already added them. Pick someone else.' : null;
+}
+
 /** The ten digits of a US number, without a leading 1. */
 export function phoneDigits(value: string): string {
   const digits = value.replace(/\D/g, '');

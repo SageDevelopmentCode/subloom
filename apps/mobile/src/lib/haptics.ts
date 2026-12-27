@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
 // Haptics are a bonus. A device without them, or with them turned off, must never cause an error.
+// eslint-disable-next-line no-restricted-syntax -- See above.
 const quietly = (work: Promise<void>) => void work.catch(() => {});
 
 export const haptics = {

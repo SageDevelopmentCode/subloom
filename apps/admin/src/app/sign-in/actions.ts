@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 
+import { report } from '@/lib/report';
 import { getAccess } from '@/lib/require-admin';
 import { createClient } from '@/lib/supabase/server';
 
@@ -10,9 +11,9 @@ export type SignInState = { step: 'email' | 'code'; email: string; problem: stri
 const LATER = 'That was a lot of tries. Wait a minute, then try again.';
 const BROKEN = 'Something went wrong on our side. Try again.';
 
-function explain(error: { status?: number; code?: string; message: string }): string {
+async function explain(error: { status?: number; code?: string; message: string }): Promise<string> {
   if (error.status === 429) return LATER;
-  console.error('Sign-in failed', error.code, error.message);
+  await report(error, 'signing in to the team website');
   return BROKEN;
 }
 
@@ -27,18 +28,19 @@ export async function signIn(before: SignInState, form: FormData): Promise<SignI
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { step: 'email', email, problem: 'Enter your email.' };
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     // An email without an account gets the same answer, so this page can't be used to find out who has one.
-    if (error && error.code !== 'otp_disabled') return { ...before, email, problem: explain(error) };
+    if (error && error.code !== 'otp_disabled') return { ...before, email, problem: await explain(error) };
     return { step: 'code', email, problem: null };
   }
 
   const { data, error } = await supabase.auth.verifyOtp({ email: before.email, token: digits(form), type: 'email' });
   if (error) {
     const wrong = error.code === 'otp_expired' || error.status === 403 || error.status === 400;
-    return { ...before, problem: wrong ? 'That code did not work. Check the newest email, or send a new code.' : explain(error) };
+    return { ...before, problem: wrong ? 'That code did not work. Check the newest email, or send a new code.' : await explain(error) };
   }
 
   const { data: row, error: failed } = await supabase.from('admins').select('user_id').eq('user_id', data.user!.id).maybeSingle();
   if (failed || !row) {
+    if (failed) await report(failed, 'checking who is on the team');
     // Only this browser. Their phone stays signed in to the app.
     await supabase.auth.signOut({ scope: 'local' });
     return { step: 'email', email: before.email, problem: failed ? BROKEN : 'This email is not on the Subloom team.' };
@@ -55,13 +57,13 @@ export async function startSetup(): Promise<Setup> {
   const { mfa } = access.supabase.auth;
 
   const factors = await mfa.listFactors();
-  if (factors.error) return { problem: explain(factors.error) };
+  if (factors.error) return { problem: await explain(factors.error) };
   if (factors.data.totp.length > 0) redirect('/sign-in/authenticator');
   // Left over from an earlier try that was never finished.
   for (const factor of factors.data.all) await mfa.unenroll({ factorId: factor.id });
 
   const { data, error } = await mfa.enroll({ factorType: 'totp', issuer: 'Subloom team' });
-  if (error) return { problem: explain(error) };
+  if (error) return { problem: await explain(error) };
   return { qr: data.totp.qr_code, secret: data.totp.secret };
 }
 

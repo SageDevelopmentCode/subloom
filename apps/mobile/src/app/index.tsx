@@ -38,6 +38,7 @@ export default function OpeningScreen() {
 
   async function retry() {
     setRetrying(true);
+    // eslint-disable-next-line no-restricted-syntax -- refresh reports it, and loadError shows it.
     await refresh().catch(() => {});
     setRetrying(false);
   }

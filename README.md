@@ -9,19 +9,22 @@ apps/
   mobile/          The iOS and Android app
     src/app/              Screens (each file is a route, via Expo Router)
     src/app/school/       A school's sign-up, one question per screen, then review
-    src/lib/questions.ts  The order of those questions, and when each one is answered
-    src/app/(app)/        Screens for people whose school is approved
+    src/app/sub/          A sub's sign-up, built the same way
+    src/components/sign-up/  The screens both sign-ups share
+    src/lib/questions.ts  The order of a school's questions, and when each one is answered
+    src/lib/sub-questions.ts  The same for a sub
+    src/app/(app)/        Screens for schools and subs who are approved
     src/components/ui/    Shared buttons, fields, sheets and screen layouts
     src/components/art/   Drawings from the V3 Garden art design
     src/constants/        Colors, fonts and spacing
     src/lib/              Supabase client, login session, saving and uploads
     tests/                Tests for the logic in src/lib
     app.json              App name, IDs, icons and native settings
-  admin/           The team's website, for reviewing schools
-    src/app/(console)/    To do today, the list of schools, and the review page
+  admin/           The team's website, for reviewing schools and subs
+    src/app/(console)/    To do today, the lists of schools and subs, and their review pages
     src/app/sign-in/      Email code, then the authenticator code
     src/components/       Web versions of the mobile buttons, cards and drawings
-    src/lib/              Who is an admin, reading schools, and emails to owners
+    src/lib/              Who is an admin, reading sign-ups, and the emails about a decision
     tests/                Tests for the logic in src/lib
 supabase/                 Local settings, migrations, functions and database tests
 ```
@@ -70,7 +73,7 @@ npx supabase logs --remote --service auth --level error --since 1h --output-form
 
 `Sender is not allowed to relay emails` comes from the email service, not Supabase. With ZeptoMail, check that your domain is connected to the same Mail Agent whose SMTP password is saved in Supabase.
 
-Then turn on file deletion. The app promises that ID photos go within 7 days of a result, and papers 30 days after approval. Until this is set up, nothing is deleted.
+Then turn on file deletion. The app promises that ID photos go within 7 days of a result, and school papers 30 days after approval. Until this is set up, nothing is deleted.
 
 1. Pick a long random secret and store it: `npx supabase secrets set PURGE_SECRET=<secret>`
 2. `npx supabase functions deploy purge-documents`
@@ -81,26 +84,68 @@ Then turn on file deletion. The app promises that ID photos go within 7 days of 
    select vault.create_secret('<secret>', 'purge_documents_secret');
    ```
 
+Deploy the function again whenever `supabase/functions/purge-documents` changes. The version that deletes subs' photos needs the `sub_joins` migration, so run `npm run db:push` first.
+
 The database calls the function once a day. Check `cron.job_run_details` and the function's logs to see that it ran.
 
-## Reviewing a school
+## Alerts in Discord
+
+The database posts to two Discord channels:
+
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state.
+- **Errors:** when something breaks for someone in the app, on the team's website, or in the daily file deletion.
+
+Both show the person's name, email and phone. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
+
+To turn them on, save each channel's webhook URL in the SQL editor. Keep them out of the `.env.local` files. Anyone who has one can post to the channel.
+
+```sql
+select vault.create_secret('<sign-ups webhook URL>', 'DISCORD_SIGNUPS_WEBHOOK_URL');
+select vault.create_secret('<errors webhook URL>', 'DISCORD_ERRORS_WEBHOOK_URL');
+```
+
+Links in a post open `http://localhost:3000`. When the team's website has a real address, save it the same way under the name `admin_url`.
+
+The same error for the same person posts once every 15 minutes, and there are at most 20 error posts every 10 minutes. The log has everything, for 90 days:
+
+```sql
+select last_seen_at, seen_count, source, place, code, message, user_id
+from private.app_errors order by last_seen_at desc limit 50;
+```
+
+If nothing arrives, check what Discord answered in the last few hours. `204` means it worked:
+
+```sql
+select created, status_code, error_msg, content from net._http_response order by created desc limit 20;
+```
+
+A post that fails is not tried again. Errors that crash the app outside its JavaScript are not caught.
+
+## Reviewing schools and subs
 
 `npm run admin` opens the team's website at http://localhost:3000. It only runs on your computer for now.
 
-**To do today** lists who is waiting, longest first. Open a school, compare the papers and ID with what they typed, and tick each thing that matches. Then pick an answer:
+**To do today** lists everyone who is waiting, longest first. Open one, compare the photos with what they typed, and tick each thing that matches. Then pick an answer:
 
-| Answer | What the owner gets |
+| Answer | What they get |
 |---|---|
-| Approve | An email, and their school opens in the app. Needs every tick. |
+| Approve | An email, and the app opens for them. Needs every tick. |
 | Ask for more | Your message by email and in the app, and a way to change their answers |
 | Decline | Your message by email and in the app |
 
-- Schools that asked for a video call have no files. Their number is on the page.
-- A declined school can't change anything until you pick **Let them try again**.
-- If the owner changes their answers while you are looking, the page asks you to reload instead of saving.
+- People who asked for a video call have no photos. Their number is on the page.
+- Someone you declined can't change anything until you pick **Let them try again**.
+- If they change their answers while you are looking, the page asks you to reload instead of saving.
 - If an email doesn't go, the answer is still saved, and the page offers **Send again**.
-- **Owner emails are off** in the menu means `SMTP_HOST` is empty or still the test inbox. Set it before you answer real schools.
+- **Emails are off** in the menu means `SMTP_HOST` is empty or still the test inbox. Set it before you answer real people.
 - Don't change `status` by hand in the dashboard. That skips the email and the history.
+
+### What is different for subs
+
+- **The offender list.** Search the [national list](https://www.nsopw.gov/) for the name on their ID, then tick it. Many people share a name, so compare the photo and age first. If you pick **On offender list**, your message asks them to reply if it is someone else, so `EMAIL_FROM` has to be an inbox someone reads.
+- **References.** The page shows both people, with an email ready to send. Write down what each one says. The sub sees that an answer came in, never what it was. You can approve before they answer.
+- **The waitlist.** Subs outside Texas go there by themselves, without references or an ID. There is nothing to review until their state opens.
+- **Taking someone off.** Open an approved sub and pick **Take off Subloom**. They get an email, and the app closes for them.
 
 ### Setting it up
 

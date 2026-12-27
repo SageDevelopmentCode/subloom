@@ -2,7 +2,11 @@ import 'expo-sqlite/localStorage/install';
 
 import { useRef, useState } from 'react';
 
-import type { QuestionId } from '@/lib/questions';
+import type { QuestionId as SchoolQuestionId } from '@/lib/questions';
+import type { SubQuestionId } from '@/lib/sub-questions';
+
+/** The two sign-ups share their first questions, so a name typed in one is there in the other. */
+type QuestionId = SchoolQuestionId | SubQuestionId;
 
 const PREFIX = 'school-draft:';
 const HOUR = 60 * 60 * 1000;
@@ -10,6 +14,7 @@ const HOUR = 60 * 60 * 1000;
 function read<T>(question: QuestionId): Partial<T> {
   try {
     return JSON.parse(globalThis.localStorage?.getItem(PREFIX + question) ?? '{}');
+    // eslint-disable-next-line no-restricted-syntax -- A damaged draft just means typing one answer again.
   } catch {
     return {};
   }

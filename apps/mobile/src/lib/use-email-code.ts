@@ -4,6 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 import type { CodeInputHandle } from '@/components/ui/code-input';
 import { explain, markCodeNotSent } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
+import { report } from '@/lib/report';
 import { supabase } from '@/lib/supabase';
 
 /** Supabase accepts one email a minute for each person. */
@@ -62,6 +63,7 @@ export function useEmailCode(boxes: RefObject<CodeInputHandle | null>, sentAt?: 
       }
       setStatus('idle');
       const wrong = failure.code === 'otp_expired' || failure.status === 403;
+      if (!wrong) report(failure, 'checking a sign-in code', { typedEmail: email });
       const message = wrong
         ? 'That code did not work. Check the newest email, or send a new code.'
         : explain(failure).replace('Your answers are safe. ', '');

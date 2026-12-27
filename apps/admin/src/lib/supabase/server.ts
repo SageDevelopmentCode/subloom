@@ -17,6 +17,7 @@ export async function createClient() {
       setAll(changed) {
         try {
           for (const { name, value, options } of changed) store.set(name, value, options);
+          // eslint-disable-next-line no-restricted-syntax -- This happens on every page.
         } catch {
           // Pages can't write cookies. proxy.ts already refreshed the session, so nothing is lost.
         }

@@ -1,0 +1,176 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { Facts } from '@/components/review/facts';
+import { History } from '@/components/review/history';
+import { Result } from '@/components/review/result';
+import styles from '@/components/review/review.module.css';
+import { Badge, Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
+import { formatDay, formatTime, howLong, PAPERS, statusOf } from '@/lib/format';
+import { requireAdmin } from '@/lib/require-admin';
+import { getSub, type SubDetail } from '@/lib/subs';
+import { nextWaiting } from '@/lib/todo';
+import { AGE_GROUPS, EXPERIENCE, labelsOf, RELATIONSHIPS, TRAINING } from '@mobile/lib/sub-options';
+import { stateName } from '@mobile/lib/us-states';
+import { formatPhone } from '@mobile/lib/validate';
+import { weekWords, type Day } from '@mobile/lib/week';
+
+import { sendAgain } from './actions';
+import { ReferenceCard } from './references';
+import { ReviewForm } from './review-form';
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> };
+
+export const metadata: Metadata = { title: 'Sub' };
+
+export default async function SubPage({ params, searchParams }: Props) {
+  await requireAdmin();
+  const sub = await getSub((await params).id);
+  if (!sub) notFound();
+
+  const status = statusOf(sub.status);
+  const justDone = !!(await searchParams).done && sub.reviews[0]?.decision === sub.status;
+  const next = justDone ? await nextWaiting(sub.id) : null;
+  const toDo = justDone || sub.status === 'in_review';
+  const answered = sub.status === 'in_review' || sub.status === 'approved' || sub.status === 'declined';
+
+  return (
+    <>
+      <Link href={toDo ? '/' : `/subs?status=${sub.status}`} className={styles.back}>
+        <Icon name="back" size={20} /> {toDo ? 'To do' : 'Subs'}
+      </Link>
+      <header className={styles.head}>
+        <h1>{sub.person?.full_name ?? 'No name yet'}</h1>
+        <Badge tone={status.tone}>{status.label}</Badge>
+        {sub.status === 'in_review' && <span className="muted">Waiting {howLong(sub.submitted_at!)}</span>}
+      </header>
+
+      <Result signUp={sub} justDone={justDone} next={next} sendAgain={sendAgain} />
+
+      {answered ? (
+        // A new submission starts with nothing ticked.
+        <ReviewForm key={`${sub.status}-${sub.submitted_at}`} sub={forReview(sub)}>
+          <References sub={sub} editable />
+        </ReviewForm>
+      ) : (
+        sub.references.length > 0 && (
+          <div className={styles.review}>
+            <References sub={sub} editable={false} />
+          </div>
+        )
+      )}
+
+      <div className={styles.facts}>
+        <Card>
+          <h2>Work</h2>
+          <Facts
+            rows={[
+              ['With kids', labelsOf(EXPERIENCE, sub.experience).join(', ')],
+              ['Ages', labelsOf(AGE_GROUPS, sub.age_groups).join(', ')],
+              ['Training', labelsOf(TRAINING, sub.training).join(', ')],
+              ['Free', weekWords({ mornings: sub.free_mornings as Day[], afternoons: sub.free_afternoons as Day[] })],
+              ['Will go', sub.miles && `${sub.miles} miles`],
+              ['Rate', sub.hourly_rate && `$${sub.hourly_rate} an hour`],
+              ['Early alerts', sub.early_alerts === null ? null : sub.early_alerts ? 'Yes' : 'No'],
+            ]}
+          />
+        </Card>
+        <Card>
+          <h2>Person</h2>
+          <Facts
+            rows={[
+              ['Name', sub.person?.full_name],
+              ['Mobile', sub.person?.phone && <a href={`tel:${sub.person.phone}`}>{formatPhone(sub.person.phone)}</a>],
+              ['Email', sub.email && <a href={`mailto:${sub.email}`}>{sub.email}</a>],
+              ['ZIP code', [sub.zip, stateName(sub.state)].filter(Boolean).join(', ')],
+              ['Joined', sub.person && formatDay(sub.person.created_at)],
+              ['Sent', sub.submitted_at && formatTime(sub.submitted_at)],
+            ]}
+          />
+        </Card>
+        <Photos sub={sub} />
+        <History reviews={sub.reviews} />
+      </div>
+    </>
+  );
+}
+
+/** Only what the form needs. Everything passed to it ends up in the browser. */
+function forReview(sub: SubDetail) {
+  return {
+    id: sub.id,
+    status: sub.status,
+    submittedAt: sub.submitted_at!,
+    id_by_video: sub.id_by_video,
+    name: sub.person?.full_name ?? '',
+    firstName: sub.person?.full_name?.split(' ')[0] ?? 'them',
+    zip: sub.zip ?? '',
+    phone: sub.person?.phone ? { href: `tel:${sub.person.phone}`, text: formatPhone(sub.person.phone) } : null,
+    today: formatDay(new Date()),
+    files: sub.documents.filter((file) => file.path).map((file) => ({ id: file.id, kind: file.kind, isPdf: false })),
+  };
+}
+export type ReviewSub = ReturnType<typeof forReview>;
+
+function References({ sub, editable }: { sub: SubDetail; editable: boolean }) {
+  return (
+    <Card className={styles.section}>
+      <div>
+        <h2>What do their references say?</h2>
+        <p className="muted">You can approve before they answer. The sub only sees that an answer came in.</p>
+      </div>
+      <div className={styles.people}>
+        {sub.references.map((one) => (
+          <ReferenceCard
+            // Someone new in the same place starts empty.
+            key={`${one.id}-${one.email}`}
+            reference={{
+              id: one.id,
+              name: one.name,
+              email: one.email,
+              relationship: labelsOf(RELATIONSHIPS, [one.relationship])[0] ?? one.relationship,
+              answer: one.answer && { outcome: one.answer.outcome, note: one.answer.note, recorded_at: one.answer.recorded_at },
+            }}
+            subName={sub.person?.full_name ?? 'This sub'}
+            editable={editable}
+          />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Photos({ sub }: { sub: SubDetail }) {
+  const waiting = sub.status === 'draft' || sub.status === 'needs_more';
+  return (
+    <Card>
+      <h2>Photos</h2>
+      {waiting ? (
+        <p className={`muted ${styles.line}`}>
+          {sub.status === 'needs_more' ? 'Photos show here again once they send it back.' : 'Photos show here once they are sent for review.'}
+        </p>
+      ) : sub.documents.length === 0 ? (
+        <p className={`muted ${styles.line}`}>Nothing was uploaded.</p>
+      ) : (
+        <Facts
+          rows={sub.documents.map((file) => [
+            PAPERS[file.kind],
+            <span key={file.id}>
+              {file.path ? (
+                <a href={`/files/${file.id}`} target="_blank" rel="noreferrer">
+                  Open
+                </a>
+              ) : (
+                'Deleted'
+              )}
+              <span className="muted"> · Sent {formatDay(file.uploaded_at)}</span>
+              {file.path && file.delete_after && <span className="muted"> · Will be deleted {formatDay(file.delete_after)}</span>}
+            </span>,
+          ])}
+        />
+      )}
+    </Card>
+  );
+}

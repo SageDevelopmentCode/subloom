@@ -3,7 +3,9 @@ import { AccessibilityInfo } from 'react-native';
 
 import { hasDocument, type DocumentKind } from '@/lib/account';
 import { explain } from '@/lib/errors';
+import { filesOf } from '@/lib/files';
 import { haptics } from '@/lib/haptics';
+import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
 import { uploadDocument, UploadError, type Picked } from '@/lib/upload';
 
@@ -39,11 +41,11 @@ export function UploadsProvider({ children }: PropsWithChildren) {
   const { account, refresh } = useSession();
   const [entries, setEntries] = useState<Partial<Record<DocumentKind, Entry>>>({});
   const running = useRef(new Map<DocumentKind, { abort: AbortController; done: Promise<boolean> }>());
-  const school = account?.school ?? null;
+  const store = useMemo(() => account && filesOf(account), [account]);
 
   const send = useCallback(
     (kind: DocumentKind, picked: Picked) => {
-      if (!school) return;
+      if (!store) return;
       const before = running.current.get(kind);
       before?.abort.abort();
 
@@ -62,11 +64,12 @@ export function UploadsProvider({ children }: PropsWithChildren) {
         await before?.done;
         if (abort.signal.aborted) return false;
         try {
-          await uploadDocument(school, kind, picked, {
+          await uploadDocument(store, kind, picked, {
             signal: abort.signal,
             onProgress: (progress) => update({ progress }),
           });
           if (abort.signal.aborted) return false;
+          // eslint-disable-next-line no-restricted-syntax -- The file arrived, and refresh reports it.
           await refresh().catch(() => {});
           update({ status: 'done', progress: 1 });
           haptics.success();
@@ -74,6 +77,8 @@ export function UploadsProvider({ children }: PropsWithChildren) {
           return true;
         } catch (error) {
           if (abort.signal.aborted) return false;
+          // Those say what is wrong with the file, such as its size.
+          if (!(error instanceof UploadError)) report(error, `uploading a file (${kind})`);
           const message = error instanceof UploadError ? error.message : explain(error);
           update({ status: 'failed', message });
           haptics.error();
@@ -85,7 +90,7 @@ export function UploadsProvider({ children }: PropsWithChildren) {
       };
       running.current.set(kind, { abort, done: run() });
     },
-    [school, refresh]
+    [store, refresh]
   );
 
   const value = useMemo<UploadsState>(

@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 
 import type { Account } from '@/lib/account';
+import { report } from '@/lib/report';
 import { fetchAccount } from '@/lib/school-api';
 import { clearDrafts } from '@/lib/school-draft';
 import { supabase } from '@/lib/supabase';
@@ -58,6 +59,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       if (!account) await supabase.auth.signOut({ scope: 'local' });
       return account;
     } catch (error) {
+      report(error, 'opening their account');
       setFailed({ userId, error });
       throw error;
     }
@@ -68,6 +70,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (!userId) return;
     // Supabase must finish its own sign-in work before it is asked for anything else.
     // A failure is kept in state for the screen to show.
+    // eslint-disable-next-line no-restricted-syntax -- refresh reports it.
     const timer = setTimeout(() => refresh().catch(() => {}));
     return () => clearTimeout(timer);
   }, [userId, refresh]);

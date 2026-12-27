@@ -11,6 +11,7 @@ import { QuestionScreen } from '@/components/ui/question';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { markSent } from '@/lib/just-sent';
 import { land } from '@/lib/land';
 import { firstUnfinished, type QuestionRoute } from '@/lib/questions';
 import { moveSchool, saveSchool } from '@/lib/school-api';
@@ -58,7 +59,7 @@ export default function SendQuestion() {
       await moveSchool(current.school!, 'in_review');
     });
     if (!sent) return;
-    haptics.success();
+    markSent();
     land(['/school/review']);
   }
 

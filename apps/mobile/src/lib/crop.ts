@@ -11,6 +11,7 @@ export async function cropToViewfinder(uri: string, viewfinder: { width: number;
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
   try {
     new File(uri).delete();
+    // eslint-disable-next-line no-restricted-syntax -- The file is already gone.
   } catch {
     // Already gone.
   }

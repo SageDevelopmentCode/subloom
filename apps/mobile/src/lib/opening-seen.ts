@@ -11,3 +11,12 @@ export function openingSeen() {
 export function markOpeningSeen() {
   globalThis.localStorage?.setItem(KEY, 'yes');
 }
+
+/** Whether this sub has already seen their week fill in on "You are in". */
+export function welcomed(userId: string) {
+  return globalThis.localStorage?.getItem(`welcomed:${userId}`) === 'yes';
+}
+
+export function markWelcomed(userId: string) {
+  globalThis.localStorage?.setItem(`welcomed:${userId}`, 'yes');
+}

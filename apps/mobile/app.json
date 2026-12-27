@@ -51,7 +51,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Subloom uses the camera to photograph your school papers and your ID.",
+          "cameraPermission": "Subloom uses the camera to photograph your ID and any papers you send us.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
@@ -61,7 +61,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Subloom lets you choose photos of your school papers.",
-          "cameraPermission": "Subloom uses the camera to photograph your school papers and your ID.",
+          "cameraPermission": "Subloom uses the camera to photograph your ID and any papers you send us.",
           "microphonePermission": false
         }
       ]

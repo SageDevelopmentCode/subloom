@@ -3,6 +3,8 @@ import type { IconName } from '@mobile/components/ui/icon-paths';
 
 export type Decision = 'approved' | 'needs_more' | 'declined';
 
+export type Side = 'school' | 'sub';
+
 export type Check = { id: string; label: string };
 
 type ByVideo = { proof_by_video: boolean; id_by_video: boolean };
@@ -20,12 +22,20 @@ const PHOTO_CHECKS: Check[] = [
   { id: 'id_date', label: 'ID has not expired' },
 ];
 const CALL_CHECKS: Check[] = [{ id: 'id_call', label: 'I checked their ID and face on a video call' }];
+/** Subs work with kids, so these two are about the person and not only the ID. */
+const SAFETY_CHECKS: Check[] = [
+  { id: 'adult', label: '18 or older on their ID' },
+  { id: 'offender', label: 'Not on the national offender list' },
+];
+
+/** Where to search for the last one. */
+export const OFFENDER_SEARCH = 'https://www.nsopw.gov/';
 
 export function paperChecks(school: ByVideo): Check[] {
   return school.proof_by_video ? TOUR_CHECKS : PAPER_CHECKS;
 }
 
-export function personChecks(school: ByVideo): Check[] {
+export function personChecks(school: Pick<ByVideo, 'id_by_video'>): Check[] {
   return school.id_by_video ? CALL_CHECKS : PHOTO_CHECKS;
 }
 
@@ -34,15 +44,22 @@ export function missingChecks(school: ByVideo, ticked: readonly string[]): Check
   return [...paperChecks(school), ...personChecks(school)].filter((check) => !ticked.includes(check.id));
 }
 
-export function checkLabel(id: string): string {
-  return [...PAPER_CHECKS, ...TOUR_CHECKS, ...PHOTO_CHECKS, ...CALL_CHECKS].find((check) => check.id === id)?.label ?? id;
+/** The same for a sub. References are not here: a sub can start while we wait for them. */
+export function missingSubChecks(sub: Pick<ByVideo, 'id_by_video'>, ticked: readonly string[]): Check[] {
+  return [...personChecks(sub), ...SAFETY_CHECKS].filter((check) => !ticked.includes(check.id));
 }
 
-type Reason = {
+export const [ADULT_CHECK, OFFENDER_CHECK] = SAFETY_CHECKS;
+
+export function checkLabel(id: string): string {
+  return [...PAPER_CHECKS, ...TOUR_CHECKS, ...PHOTO_CHECKS, ...CALL_CHECKS, ...SAFETY_CHECKS].find((check) => check.id === id)?.label ?? id;
+}
+
+export type Reason = {
   id: string;
   label: string;
   icon: IconName;
-  /** Only offered when it can apply to how this school signed up. */
+  /** Only offered when it can apply to how they signed up. */
   when: (school: ByVideo) => boolean;
   /** What to do about it, when they can try again. */
   fix: string;
@@ -136,18 +153,65 @@ export const REASONS: readonly Reason[] = [
   },
 ];
 
-export function reasonLabel(id: string): string {
-  return REASONS.find((reason) => reason.id === id)?.label ?? id;
+const ABOUT_THE_ID = REASONS.filter((reason) => reason.when === photos);
+
+export const SUB_REASONS: readonly Reason[] = [
+  ...ABOUT_THE_ID,
+  {
+    id: 'under_18',
+    label: 'Under 18',
+    icon: 'calendar',
+    when: () => true,
+    fix: 'Your ID says you are under 18. If that is wrong, send photos of a different ID.',
+    wrong: 'You have to be 18 or older to sub.',
+  },
+  {
+    id: 'offender',
+    label: 'On offender list',
+    icon: 'shield',
+    when: () => true,
+    fix: 'Your name came up in a search we do for everyone who works with kids. If it is someone else with your name, reply to our email, then send this again.',
+    wrong: 'Your name came up in a search we do for everyone who works with kids. If it is someone else with your name, reply to our email and we will look again.',
+  },
+  {
+    id: 'references',
+    label: 'References',
+    icon: 'chat',
+    when: () => true,
+    fix: 'We need a different reference. Name someone else who has seen you with kids.',
+    wrong: 'We could not get the references we need.',
+  },
+  {
+    ...REASONS.find((reason) => reason.id === 'no_answer')!,
+    when: (sub) => sub.id_by_video,
+  },
+];
+
+/** The reasons that can apply to this sign-up. */
+export function reasonsFor(side: Side, signUp: Partial<ByVideo>): readonly Reason[] {
+  const how = { proof_by_video: false, id_by_video: false, ...signUp };
+  return (side === 'sub' ? SUB_REASONS : REASONS).filter((reason) => reason.when(how));
 }
 
-/** A first draft of the message to the owner. The reviewer can change every word. */
-export function draftMessage(decision: Decision, picked: readonly string[]): string {
-  const reasons = REASONS.filter((reason) => picked.includes(reason.id));
+export function reasonLabel(id: string): string {
+  return [...REASONS, ...SUB_REASONS].find((reason) => reason.id === id)?.label ?? id;
+}
+
+/** What a decline starts with. The email leaves it out when its title already says it. */
+const DECLINED: Record<Side, string> = {
+  school: 'We could not approve your school.',
+  sub: 'We could not approve you.',
+};
+const TAKEN_OFF = 'We took you off Subloom.';
+
+/** A first draft of the message to them. The reviewer can change every word. */
+export function draftMessage(decision: Decision, picked: readonly string[], side: Side = 'school', wasApproved = false): string {
+  const reasons = (side === 'sub' ? SUB_REASONS : REASONS).filter((reason) => picked.includes(reason.id));
   if (decision === 'approved' || reasons.length === 0) return '';
   if (decision === 'needs_more') return reasons.map((reason) => reason.fix).join(' ');
-  return ['We could not approve your school.', ...reasons.map((reason) => reason.wrong)].join(' ');
+  return [wasApproved ? TAKEN_OFF : DECLINED[side], ...reasons.map((reason) => reason.wrong)].join(' ');
 }
 
-export const EMAILS_OFF = 'Saved, but owner emails are not set up. Add your email service to .env.local, restart, then send again.';
+export const EMAILS_OFF = 'Saved, but emails are not set up. Add your email service to .env.local, restart, then send again.';
 export const MESSAGE_MAX = 1000;
 export const NOTE_MAX = 2000;

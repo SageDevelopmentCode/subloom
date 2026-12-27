@@ -12,16 +12,11 @@ export async function pickPhoto(name = 'Your photo'): Promise<Picked | null> {
     : null;
 }
 
-/** Throws 'denied' when camera access is off, and 'unavailable' when there is no camera. */
+/** Throws 'denied' when camera access is off, and the phone's own error when there is no camera. */
 export async function takePhoto(name = 'Your photo'): Promise<Picked | null> {
   const { granted } = await ImagePicker.requestCameraPermissionsAsync();
   if (!granted) throw new Error('denied');
-  let result: ImagePicker.ImagePickerResult;
-  try {
-    result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
-  } catch {
-    throw new Error('unavailable');
-  }
+  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
   const asset = result.assets?.[0];
   return asset ? { uri: asset.uri, name, type: 'image', width: asset.width, height: asset.height } : null;
 }

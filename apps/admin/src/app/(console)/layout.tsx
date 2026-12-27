@@ -7,7 +7,7 @@ import { NavLink } from '@/components/nav-link';
 import { SubmitButton } from '@/components/ui/button';
 import { emailsOff, env, isLocal } from '@/lib/env';
 import { requireAdmin } from '@/lib/require-admin';
-import { listWaiting } from '@/lib/schools';
+import { listWaiting } from '@/lib/todo';
 
 import styles from './console.module.css';
 
@@ -29,10 +29,13 @@ export default async function ConsoleLayout({ children }: PropsWithChildren) {
           <NavLink href="/schools" icon="school">
             Schools
           </NavLink>
+          <NavLink href="/subs" icon="person">
+            Subs
+          </NavLink>
         </nav>
         <div className={styles.me}>
           {isLocal(new URL(env.supabaseUrl).hostname) && <p className={styles.local}>Test data on this computer</p>}
-          {emailsOff() && <p className={styles.off}>Owner emails are off</p>}
+          {emailsOff() && <p className={styles.off}>Emails are off</p>}
           <p className="muted">{email}</p>
           <form action={signOut}>
             <SubmitButton kind="quiet" busyLabel="Signing out">

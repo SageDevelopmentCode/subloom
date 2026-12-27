@@ -5,10 +5,10 @@ import nodemailer from 'nodemailer';
 import { buildEmail, type Letter } from '@/lib/email-text';
 import { emailsOff, env, isLocal } from '@/lib/env';
 
-/** Tells an owner what the team decided. Throws when it could not be handed to the email service. */
+/** Tells an owner or a sub what the team decided. Throws when it could not be handed to the email service. */
 export async function sendDecision(to: string, letter: Letter) {
-  // The test inbox takes anything, so without this the page would say a real owner was emailed.
-  if (emailsOff()) throw new Error('SMTP_HOST in apps/admin/.env.local is the test inbox or empty, so real owners can not be emailed.');
+  // The test inbox takes anything, so without this the page would say a real person was emailed.
+  if (emailsOff()) throw new Error('SMTP_HOST in apps/admin/.env.local is the test inbox or empty, so real people can not be emailed.');
   const { host, port, user, password, from } = env.smtp;
   const transport = nodemailer.createTransport({
     host,

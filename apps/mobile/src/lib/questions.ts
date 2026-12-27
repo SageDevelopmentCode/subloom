@@ -1,16 +1,5 @@
 import { hasDocument, type Account } from '@/lib/account';
-
-export type Step = 1 | 2 | 3 | 4 | 5;
-export const STEPS: readonly Step[] = [1, 2, 3, 4, 5];
-
-type Question = {
-  id: string;
-  step: Step;
-  route: `/school/${string}`;
-  /** False when an earlier answer makes this one pointless. */
-  asks?: (account: Account) => boolean;
-  done: (account: Account) => boolean;
-};
+import { createFlow, type Question } from '@/lib/flow';
 
 const byPhotos = (account: Account) => !account.school?.id_by_video;
 const inTexas = (account: Account) => account.school?.state === 'TX';
@@ -25,7 +14,7 @@ export const QUESTIONS = [
   // Having an account at all means the email was proved.
   { id: 'email', step: 1, route: '/school/account/email', done: () => true },
   { id: 'code', step: 1, route: '/school/account/code', done: () => true },
-  { id: 'name', step: 1, route: '/school/account/name', done: (a) => !!a.profile.full_name },
+  { id: 'name', step: 1, route: '/school/account/name', done: (a) => a.profile.role === 'school' && !!a.profile.full_name },
   {
     id: 'mobile',
     step: 1,
@@ -89,49 +78,6 @@ export const QUESTIONS = [
 
 export type QuestionId = (typeof QUESTIONS)[number]['id'];
 export type QuestionRoute = (typeof QUESTIONS)[number]['route'];
-const ALL: readonly (Question & { id: QuestionId; route: QuestionRoute })[] = QUESTIONS;
 
-/** The questions this person gets asked in a step. */
-function asked(account: Account | null, step: Step) {
-  return ALL.filter((q) => q.step === step && (!account || !q.asks || q.asks(account)));
-}
-
-export function isStepDone(account: Account, step: Step): boolean {
-  return asked(account, step).every((q) => q.done(account));
-}
-
-export function firstUnfinished(account: Account | null) {
-  if (!account) return ALL[0];
-  return STEPS.flatMap((step) => asked(account, step)).find((q) => !q.done(account)) ?? null;
-}
-
-export function lastQuestion() {
-  return ALL[ALL.length - 1];
-}
-
-/** Where tapping a step on the checklist goes. The email can't change, so step 1 starts at the name. */
-export function stepStart(account: Account, step: Step): QuestionRoute {
-  return asked(account, step).find((q) => q.id !== 'email' && q.id !== 'code')!.route;
-}
-
-/**
- * After an answer: the next question in the same step, even if it already has an answer, so a step
- * always reads the same way. At the end of a step, whatever is still missing. Null when nothing is.
- */
-export function questionAfter(account: Account, id: QuestionId) {
-  const { step } = ALL.find((q) => q.id === id)!;
-  const rest = asked(account, step);
-  // An answer can take its own question off the list, so look for what comes later in the full order.
-  const order = ALL.findIndex((q) => q.id === id);
-  return rest.find((q) => ALL.indexOf(q) > order) ?? firstUnfinished(account);
-}
-
-/** How far along a screen is: its step, and how much of that step is behind it, from 0 to 1. */
-export function progressAt(account: Account | null, path: string): { step: Step; part: number } | null {
-  // The camera belongs with the photos it takes.
-  const route = path === '/school/person/camera' ? '/school/person/photos' : path;
-  const at = ALL.find((q) => q.route === route);
-  if (!at) return null;
-  const inStep = asked(account, at.step);
-  return { step: at.step, part: Math.max(inStep.indexOf(at), 0) / inStep.length };
-}
+export const schoolFlow = createFlow<Question & { id: QuestionId; route: QuestionRoute }>(QUESTIONS, '/school/person/camera');
+export const { isStepDone, firstUnfinished, lastQuestion, stepStart, questionAfter, progressAt } = schoolFlow;

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 
 import type { Account } from '@/lib/account';
 import { explain } from '@/lib/errors';
+import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
 
 /** Saving during sign-up: one save at a time, and a message when it fails. */
@@ -31,6 +32,7 @@ export function useStep() {
       if (latest) then?.(latest);
       return true;
     } catch (error) {
+      report(error, 'saving an answer');
       setProblem(explain(error));
       return false;
     } finally {

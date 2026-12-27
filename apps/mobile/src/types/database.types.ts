@@ -131,6 +131,106 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"sub_documents": {
+                  Row: {
+                    "content_type": string | null,"delete_after": string | null,"file_name": string | null,"id": string,"kind": string,"path": string | null,"size_bytes": number | null,"sub_id": string,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_type"?: string | null,"delete_after"?: string | null,"file_name"?: string | null,"id"?: string,"kind": string,"path"?: string | null,"size_bytes"?: number | null,"sub_id": string,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "content_type"?: string | null,"delete_after"?: string | null,"file_name"?: string | null,"id"?: string,"kind"?: string,"path"?: string | null,"size_bytes"?: number | null,"sub_id"?: string,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_documents_sub_id_fkey"
+      columns: ["sub_id"]
+isOneToOne: false
+      referencedRelation: "subs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sub_reference_notes": {
+                  Row: {
+                    "note": string | null,"outcome": string,"recorded_at": string,"recorded_by": string | null,"reference_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "note"?: string | null,"outcome": string,"recorded_at"?: string,"recorded_by"?: string | null,"reference_id": string
+                  }
+                  Update: {
+                    "note"?: string | null,"outcome"?: string,"recorded_at"?: string,"recorded_by"?: string | null,"reference_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_reference_notes_reference_id_fkey"
+      columns: ["reference_id"]
+isOneToOne: true
+      referencedRelation: "sub_references"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sub_references": {
+                  Row: {
+                    "created_at": string,"email": string,"heard_at": string | null,"id": string,"name": string,"position": number,"relationship": string,"sub_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"heard_at"?: string | null,"id"?: string,"name": string,"position": number,"relationship": string,"sub_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"heard_at"?: string | null,"id"?: string,"name"?: string,"position"?: number,"relationship"?: string,"sub_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_references_sub_id_fkey"
+      columns: ["sub_id"]
+isOneToOne: false
+      referencedRelation: "subs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sub_reviews": {
+                  Row: {
+                    "checks": (string)[],"created_at": string,"decision": string,"emailed_at": string | null,"id": string,"message": string | null,"private_note": string | null,"reasons": (string)[],"reviewer_id": string | null,"sub_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checks"?: (string)[],"created_at"?: string,"decision": string,"emailed_at"?: string | null,"id"?: string,"message"?: string | null,"private_note"?: string | null,"reasons"?: (string)[],"reviewer_id"?: string | null,"sub_id": string
+                  }
+                  Update: {
+                    "checks"?: (string)[],"created_at"?: string,"decision"?: string,"emailed_at"?: string | null,"id"?: string,"message"?: string | null,"private_note"?: string | null,"reasons"?: (string)[],"reviewer_id"?: string | null,"sub_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sub_reviews_sub_id_fkey"
+      columns: ["sub_id"]
+isOneToOne: false
+      referencedRelation: "subs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subs": {
+                  Row: {
+                    "adult_confirmed_at": string | null,"age_groups": (string)[],"created_at": string,"early_alerts": boolean | null,"experience": (string)[],"free_afternoons": (string)[],"free_mornings": (string)[],"hourly_rate": number | null,"id": string,"id_by_video": boolean,"id_has_back": boolean,"id_photo_consent_at": string | null,"miles": number | null,"reviewed_at": string | null,"state": string | null,"status": string,"status_note": string | null,"submitted_at": string | null,"terms_accepted_at": string | null,"training": (string)[],"updated_at": string,"user_id": string,"zip": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "adult_confirmed_at"?: string | null,"age_groups"?: (string)[],"created_at"?: string,"early_alerts"?: boolean | null,"experience"?: (string)[],"free_afternoons"?: (string)[],"free_mornings"?: (string)[],"hourly_rate"?: number | null,"id"?: string,"id_by_video"?: boolean,"id_has_back"?: boolean,"id_photo_consent_at"?: string | null,"miles"?: number | null,"reviewed_at"?: string | null,"state"?: string | null,"status"?: string,"status_note"?: string | null,"submitted_at"?: string | null,"terms_accepted_at"?: string | null,"training"?: (string)[],"updated_at"?: string,"user_id"?: string,"zip"?: string | null
+                  }
+                  Update: {
+                    "adult_confirmed_at"?: string | null,"age_groups"?: (string)[],"created_at"?: string,"early_alerts"?: boolean | null,"experience"?: (string)[],"free_afternoons"?: (string)[],"free_mornings"?: (string)[],"hourly_rate"?: number | null,"id"?: string,"id_by_video"?: boolean,"id_has_back"?: boolean,"id_photo_consent_at"?: string | null,"miles"?: number | null,"reviewed_at"?: string | null,"state"?: string | null,"status"?: string,"status_note"?: string | null,"submitted_at"?: string | null,"terms_accepted_at"?: string | null,"training"?: (string)[],"updated_at"?: string,"user_id"?: string,"zip"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -139,14 +239,26 @@ isOneToOne: true
           Functions: {
             "documents_to_purge":
 { Args: Record<PropertyKey, never>; Returns: {
-              "document_id": string,"forget": boolean,"path": string
+              "bucket": string,"document_id": string,"forget": boolean,"path": string
             }[]
+                           },
+"record_reference":
+{ Args: { "note"?: string,"outcome"?: string,"reference": string,"seen_email": string }; Returns: undefined
+                           },
+"report_error":
+{ Args: { "app_version"?: string,"code"?: string,"message": string,"place": string,"platform"?: string,"source": string,"test_build"?: boolean,"typed_email"?: string }; Returns: undefined
                            },
 "review_school":
 { Args: { "checks"?: (string)[],"decision": string,"message"?: string,"private_note"?: string,"reasons"?: (string)[],"school": string,"seen_submitted_at": string }; Returns: string
                            },
+"review_sub":
+{ Args: { "checks"?: (string)[],"decision": string,"message"?: string,"private_note"?: string,"reasons"?: (string)[],"seen_submitted_at": string,"sub": string }; Returns: string
+                           },
 "school_owner_email":
 { Args: { "school": string }; Returns: string
+                           },
+"sub_email":
+{ Args: { "sub": string }; Returns: string
                            }
           }
           Enums: {

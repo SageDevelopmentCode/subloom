@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { buildEmail } from '../src/lib/email-text.ts';
 import { emailsOff } from '../src/lib/env.ts';
 import { addressLines, howLong, isLate } from '../src/lib/format.ts';
-import { draftMessage, missingChecks, REASONS } from '../src/lib/review.ts';
+import { draftMessage, missingChecks, missingSubChecks, REASONS, reasonsFor, SUB_REASONS } from '../src/lib/review.ts';
 
 const papers = { proof_by_video: false, id_by_video: false };
 const calls = { proof_by_video: true, id_by_video: true };
@@ -28,6 +28,32 @@ test('picked reasons become a message', () => {
   assert.ok(draftMessage('needs_more', REASONS.map((r) => r.id)).length <= 1000, 'all of them still fit');
 });
 
+test('a sub needs the safety checks as well as the ID', () => {
+  assert.deepEqual(missingSubChecks({ id_by_video: false }, ['id_name', 'id_face', 'id_date']).map((c) => c.id), ['adult', 'offender']);
+  assert.deepEqual(missingSubChecks({ id_by_video: true }, ['id_call']).map((c) => c.id), ['adult', 'offender'], 'a call does not stand in for them');
+  assert.deepEqual(missingSubChecks({ id_by_video: false }, ['id_name', 'id_face', 'id_date', 'adult', 'offender']), []);
+});
+
+test('reasons fit how the sub signed up', () => {
+  const byPhoto = reasonsFor('sub', { id_by_video: false }).map((r) => r.id);
+  const byCall = reasonsFor('sub', { id_by_video: true }).map((r) => r.id);
+  assert.ok(byPhoto.includes('id_blurry') && !byPhoto.includes('no_answer'));
+  assert.ok(!byCall.includes('id_blurry') && byCall.includes('no_answer'));
+  for (const always of ['under_18', 'offender', 'references']) assert.ok(byPhoto.includes(always) && byCall.includes(always));
+  assert.ok(!byPhoto.includes('address'), 'subs have no school papers');
+});
+
+test('messages to subs talk about them, not a school', () => {
+  assert.equal(draftMessage('needs_more', ['id_old'], 'sub'), 'Your ID has expired. Send one that is still valid.');
+  assert.equal(draftMessage('declined', ['under_18'], 'sub'), 'We could not approve you. You have to be 18 or older to sub.');
+  assert.match(draftMessage('declined', ['references'], 'sub', true), /^We took you off Subloom\. /);
+  for (const decision of ['needs_more', 'declined'] as const) {
+    const all = draftMessage(decision, SUB_REASONS.map((r) => r.id), 'sub');
+    assert.ok(all.length <= 1000, 'all of them still fit');
+    assert.ok(!/school/i.test(all));
+  }
+});
+
 test('waiting times', () => {
   const now = Date.parse('2026-01-03T12:00:00Z');
   assert.equal(howLong('2026-01-03T11:59:50Z', now), '1 minute');
@@ -44,9 +70,10 @@ test('addresses skip what is missing', () => {
 
 test('emails cannot be broken by what someone typed', () => {
   const mail = buildEmail({
+    side: 'school',
     decision: 'needs_more',
     school: 'Oak\r\nBcc: x@example.com <b>School</b>',
-    owner: '<img src=x> Kim',
+    to: '<img src=x> Kim',
     message: '<script>alert(1)</script> & "more"',
   });
   assert.ok(!/[\r\n]/.test(mail.subject));
@@ -55,9 +82,23 @@ test('emails cannot be broken by what someone typed', () => {
 });
 
 test('a decline says it once', () => {
-  const mail = buildEmail({ decision: 'declined', school: 'Oak', owner: null, message: draftMessage('declined', ['old']) });
+  const mail = buildEmail({ side: 'school', decision: 'declined', school: 'Oak', to: null, message: draftMessage('declined', ['old']) });
   assert.equal(mail.text.match(/could not approve/g)?.length, 1);
   assert.ok(mail.text.startsWith('Hi,'));
+});
+
+test('each answer to a sub has its own email', () => {
+  const send = (decision: 'approved' | 'needs_more' | 'declined', message: string | null, wasApproved = false) =>
+    buildEmail({ side: 'sub', decision, to: 'Sam Lee', message, wasApproved });
+  assert.equal(send('approved', null).subject, 'You are in on Subloom');
+  assert.ok(send('approved', null).text.startsWith('Hi Sam,'));
+  assert.ok(send('needs_more', 'Send a new ID.').text.includes('Send a new ID.'));
+
+  const no = send('declined', draftMessage('declined', ['under_18'], 'sub'));
+  assert.equal(no.text.match(/could not approve/g)?.length, 1);
+  const off = send('declined', draftMessage('declined', ['references'], 'sub', true), true);
+  assert.equal(off.text.match(/took you off/g)?.length, 1);
+  assert.ok(!off.text.includes('could not approve'));
 });
 
 test('real schools are never answered through the test inbox', () => {

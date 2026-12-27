@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Gutter } from '@/constants/theme';
 import { explain } from '@/lib/errors';
 import { useErrors } from '@/lib/form';
+import { report } from '@/lib/report';
 import { requestCode } from '@/lib/use-email-code';
 import { checkEmail } from '@/lib/validate';
 
@@ -36,6 +37,7 @@ export default function SignInScreen() {
       await requestCode(email);
       router.push({ pathname: '/code', params: { email: email.trim(), sentAt: Date.now() } });
     } catch (error) {
+      report(error, 'sending a sign-in code', { typedEmail: email });
       setProblem(explain(error).replace('Your answers are safe. ', ''));
     } finally {
       sending.current = false;

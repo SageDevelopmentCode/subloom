@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SvgProps } from 'react-native-svg';
@@ -9,30 +9,29 @@ import { FlowerLogo } from '@/components/art/flower-logo';
 import { SchoolScene } from '@/components/art/school-scene';
 import { TextLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { NotReadySheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter, MaxFormWidth, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { firstUnfinished } from '@/lib/questions';
 import { waitingCode } from '@/lib/school-draft';
 import { useSession } from '@/lib/session';
+import { subFlow } from '@/lib/sub-questions';
 import { useSignOut } from '@/lib/use-sign-out';
-
-const SUB_TOPIC = {
-  title: 'Subs join soon',
-  body: 'We are starting with schools. Sign-up for subs is not ready yet, so check back in a little while.',
-};
 
 export default function StartScreen() {
   const { session, account } = useSession();
   const { leaving, leave } = useSignOut();
   const insets = useSafeAreaInsets();
-  const [topic, setTopic] = useState<typeof SUB_TOPIC | null>(null);
 
   function joinAsSchool() {
     if (session) return router.push(firstUnfinished(account)?.route ?? '/school/checklist');
     // They may have left to read the email with their code.
     router.push(waitingCode() ? '/school/account/code' : '/school/account/email');
+  }
+
+  function joinAsSub() {
+    if (session) return router.push(subFlow.firstUnfinished(account)?.route ?? '/sub/checklist');
+    router.push(waitingCode() ? '/sub/account/code' : '/sub/account/email');
   }
 
   return (
@@ -53,7 +52,7 @@ export default function StartScreen() {
         scene={BenchScene}
         color={Colors.sunSoft}
         edge={Colors.sunSoftEdge}
-        onPress={() => setTopic(SUB_TOPIC)}
+        onPress={joinAsSub}
       />
       {session ? (
         <View style={styles.signedIn}>
@@ -65,7 +64,6 @@ export default function StartScreen() {
       ) : (
         <TextLink label="Sign in" onPress={() => router.push('/sign-in')} />
       )}
-      <NotReadySheet topic={topic} onClose={() => setTopic(null)} />
     </View>
   );
 }
