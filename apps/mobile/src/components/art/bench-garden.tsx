@@ -33,12 +33,15 @@ const WILD: { flower: Art; x: number; foot: number; tall: number; head: number }
   { flower: Cornflower, x: 336, foot: 207, tall: 27, head: 17 },
 ];
 
+/** Over the red flower on the left, well away from the bench. */
+const PERCH = WILD.slice(0, 1).map(({ x, foot, tall, head }) => ({ x: x + 2, y: foot - tall - head / 2 - 2 }));
+
 /** How much of it shows under what is written on it. */
 const HEIGHT = 178;
 
 /**
- * The top of the bench page. Each sub on the bench has a flower growing in a pot, the other pots hold a
- * sprout, and the butterfly waits at the one to fill next.
+ * The top of the bench page. Each sub on the bench has a flower growing in a pot. The next pot holds a
+ * sapling, and the ones after it are empty. The butterfly keeps to the grass, so it never points at a pot.
  */
 export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: number }>) {
   const insets = useSafeAreaInsets();
@@ -47,10 +50,6 @@ export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: number
   const clock = useBreeze();
   const near = useAnimatedStyle(() => ({ transform: [{ translateX: 18 * wave(clock.get(), 2) }] }));
   const far = useAnimatedStyle(() => ({ transform: [{ translateX: -13 * wave(clock.get(), 3, 0.2) }] }));
-  const tops = POTS.map(({ x, tall }, i) => ({
-    x: (x + 3) * scale,
-    y: (SEAT - POT.height - (i < subs ? tall + HEAD / 2 : 17)) * scale,
-  }));
 
   return (
     <View style={[styles.sky, { paddingTop: insets.top }]}>
@@ -65,14 +64,14 @@ export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: number
           <Bench width={width} height={DRAWN.height * scale} style={styles.piece} />
           {POTS.map((pot, i) => (
             <Fragment key={pot.x}>
-              <Plant {...pot} foot={SEAT - POT.height + 3} head={HEAD} open={i < subs} order={i} scale={scale} clock={clock} />
+              <Plant {...pot} foot={SEAT - POT.height + 3} head={HEAD} grows={i < subs ? 'flower' : i === subs ? 'sapling' : 'nothing'} order={i} scale={scale} clock={clock} />
               <Pot {...pot} scale={scale} />
             </Fragment>
           ))}
           {WILD.map((plant, i) => (
-            <Plant key={plant.x} {...plant} open order={i + 1} scale={scale} clock={clock} leafy />
+            <Plant key={plant.x} {...plant} grows="flower" order={i + 1} scale={scale} clock={clock} leafy />
           ))}
-          <Butterfly clock={clock} tops={tops} at={subs < POTS.length ? subs : null} />
+          <Butterfly clock={clock} tops={PERCH.map((spot) => ({ x: spot.x * scale, y: spot.y * scale }))} at={0} />
         </View>
       </View>
       {children}
@@ -96,8 +95,8 @@ type PlantProps = {
   foot: number;
   tall: number;
   head: number;
-  /** A flower. Otherwise a sprout. */
-  open: boolean;
+  /** What stands in it now. When that changes, it grows. */
+  grows: 'flower' | 'sapling' | 'nothing';
   order: number;
   scale: number;
   clock: SharedValue<number>;
@@ -105,15 +104,22 @@ type PlantProps = {
 };
 
 /** It sways in the breeze. A new flower waits until someone is looking, then grows out of its sprout. */
-function Plant({ flower: Flower, x, foot, tall, head, open, order, scale, clock, leafy = false }: PlantProps) {
+function Plant({ flower: Flower, x, foot, tall, head, grows, order, scale, clock, leafy = false }: PlantProps) {
   const still = useReducedMotion();
-  const grown = useSharedValue(open ? 1 : 0);
+  const open = grows === 'flower' ? 1 : 0;
+  const up = grows === 'nothing' ? 0 : 1;
+  const grown = useSharedValue(open);
+  const leafed = useSharedValue(up);
   useFocusEffect(
     useCallback(() => {
-      const target = open ? 1 : 0;
-      if (grown.get() === target) return;
-      grown.set(still ? target : withDelay(450, withTiming(target, { duration: 900, easing: Easing.out(Easing.back(1.4)) })));
-    }, [grown, open, still])
+      const grow = (value: SharedValue<number>, target: number, wait: number) => {
+        if (value.get() === target) return;
+        value.set(still ? target : withDelay(wait, withTiming(target, { duration: 900, easing: Easing.out(Easing.back(1.4)) })));
+      };
+      grow(grown, open, 450);
+      // The next sapling comes up once the flower before it is out.
+      grow(leafed, up, 1300);
+    }, [grown, leafed, open, up, still])
   );
   const sway = useAnimatedStyle(() => {
     const t = clock.get();
@@ -121,6 +127,7 @@ function Plant({ flower: Flower, x, foot, tall, head, open, order, scale, clock,
     return { transform: [{ rotate: `${3.4 * wave(t, 10, -order * 0.13) * (0.8 + 0.2 * wave(t, 3, -order * 0.04))}deg` }] };
   });
   const flower = useAnimatedStyle(() => ({ opacity: grown.get() < 0.02 ? 0 : 1, transform: [{ scale: Math.max(grown.get(), 0.01) }] }));
+  const sprout = useAnimatedStyle(() => ({ opacity: leafed.get() < 0.02 ? 0 : 1, transform: [{ scale: Math.max(leafed.get(), 0.01) }] }));
 
   const box = (head + 8) * scale;
   const size = head * scale;
@@ -135,7 +142,9 @@ function Plant({ flower: Flower, x, foot, tall, head, open, order, scale, clock,
           <Flower width={size} height={size} />
         </View>
       </Animated.View>
-      <Sprout width={leaves} height={leaves} />
+      <Animated.View style={[styles.sprout, sprout]}>
+        <Sprout width={leaves} height={leaves} />
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -187,5 +196,6 @@ const styles = StyleSheet.create({
   piece: { position: 'absolute' },
   scene: { position: 'absolute', left: 0, bottom: 0 },
   plant: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end', transformOrigin: 'bottom' },
+  sprout: { transformOrigin: 'bottom' },
   stand: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', transformOrigin: 'bottom' },
 });

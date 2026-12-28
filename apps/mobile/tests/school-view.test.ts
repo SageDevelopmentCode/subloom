@@ -7,7 +7,7 @@ import { checkedOf, dayStates, resultLine, resultTags, viewOf, type ViewCredenti
 const TODAY = '2026-12-27';
 const card = (kind: string, changes: object = {}) => ({ id: kind, kind, title: null, status: 'checked', good_until: null, ...changes }) as ViewCredential;
 const place = (vouched = false, changes: object = {}) =>
-  ({ id: 'p', title: 'Camp leader', years: '1_3', created_at: '2026-01-01', vouched, ...changes }) as ViewPlace;
+  ({ id: 'p', kind: 'camp', title: 'Camp leader', years: '1_3', age_groups: ['6-7'], created_at: '2026-01-01', vouched, place_name: null, ...changes }) as ViewPlace;
 const tags = (credentials: ViewCredential[], places: ViewPlace[] = []) => resultTags(credentials, places, TODAY).map(({ label }) => label);
 
 test('search shows three tags at most, the strongest first', () => {
@@ -50,12 +50,14 @@ test('a sub sees the same as a school does, and never what we could not confirm'
   const account = {
     profile: { full_name: 'Sam Rivera' },
     sub: { id: 's', hourly_rate: 25, free_mornings: ['mon'], free_afternoons: [], age_groups: ['6-7'], experience: ['teacher'], training: ['cpr'], great_at: [], hello: null },
-    places: [{ id: 'p', title: 'Teacher', place_name: 'Hidden Oak', years: '8_plus', created_at: '2026-01-01', vouch: { vouched_at: 'now', name: 'Pat Boss' } }],
+    places: [{ id: 'p', kind: 'classroom', age_groups: ['6-7'], title: 'Teacher', place_name: 'Hidden Oak', years: '8_plus', created_at: '2026-01-01', vouch: { vouched_at: 'now', name: 'Pat Boss' } }],
     credentials: [card('cpr', { number: 'SECRET' }), card('degree', { status: 'waiting' }), card('certificate', { status: 'not_confirmed' }), card('first_aid', { good_until: '2026-01-31' })],
   } as unknown as Account;
   const view = viewOf(account, TODAY)!;
   assert.equal(view.name, 'Sam R.');
   assert.deepEqual(view.credentials.map(({ kind, status }) => [kind, status]), [['cpr', 'checked'], ['degree', 'added']]);
-  assert.equal(view.places[0].vouched, true);
+  assert.deepEqual(view.places, [
+    { id: 'p', kind: 'classroom', title: 'Teacher', years: '8_plus', age_groups: ['6-7'], created_at: '2026-01-01', vouched: true, place_name: null },
+  ]);
   assert.doesNotMatch(JSON.stringify(view), /Rivera|Hidden Oak|Pat Boss|SECRET/);
 });

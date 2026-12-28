@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Hero, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { freeCounts } from '@/lib/bench';
+import { freeCounts, onBench } from '@/lib/bench';
 import { haptics } from '@/lib/haptics';
 import { addressOf, profileOf, type Match } from '@/lib/match';
 import { BENCH_KEYS, benchKey, benchMoment, type BenchMoment } from '@/lib/match-moments';
@@ -40,7 +40,7 @@ function Joined({ match }: { match: Match }) {
   const userId = account?.profile.id ?? '';
   const sub = profileOf(match);
   const school = match.school;
-  const benches = (matches ?? []).filter(({ status }) => status === 'bench');
+  const benches = onBench(matches ?? []);
 
   const counts = sub ? freeCounts(benches.flatMap((one) => profileOf(one) ?? [])).map(({ count }) => count) : undefined;
   const days = sub ? DAYS.map(({ value }) => value).filter((day) => sub.mornings.includes(day) || sub.afternoons.includes(day)) : match.days;

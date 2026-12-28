@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { benchWords, biggestGap, findButton, freeCounts, greeting, onTheirWay } from '@/lib/bench';
+import { benchWords, biggestGap, findButton, freeCounts, greeting, onBench, onTheirWay } from '@/lib/bench';
 import { hasContact } from '@/lib/contact';
 import { filterWords, foundWords, looser, searchArgs, startFilters, type Filters } from '@/lib/find';
 import {
@@ -49,8 +49,8 @@ test('results say how many, and for which days', () => {
 test('the bench counts half days and points at the thinnest day', () => {
   const bench = [sub('Sam', ['mon', 'thu'], ['mon']), sub('Dana', ['mon', 'tue', 'wed'])];
   assert.deepEqual(freeCounts(bench).map(({ count }) => count), [2, 1, 1, 1, 0]);
-  assert.deepEqual(biggestGap(bench), { day: 'fri', label: 'Find a Friday sub', line: 'No one is free on Fridays yet.' });
-  assert.equal(biggestGap([sub('Sam', ['mon', 'tue', 'wed', 'thu', 'fri'])])?.line, 'Only one person is free on any day.');
+  assert.deepEqual(biggestGap(bench), { day: 'fri', label: 'Find a Friday sub' });
+  assert.equal(biggestGap([sub('Sam', ['mon', 'tue', 'wed', 'thu', 'fri'])])?.day, 'mon');
   assert.equal(biggestGap([sub('A', ['mon', 'tue', 'wed', 'thu', 'fri']), sub('B', ['mon', 'tue', 'wed', 'thu', 'fri'])]), null);
 });
 
@@ -124,8 +124,8 @@ test('the bench says where it stands and offers the one thing that fits', () => 
   const all: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri'];
   assert.equal(benchWords([], false).title, 'No subs on your bench yet');
   assert.equal(benchWords([], true).line, null);
-  assert.deepEqual(benchWords([sub('Sam', ['mon', 'tue', 'wed', 'fri'])], true), { title: '1 sub on your bench', line: 'No one is free on Thursdays yet.' });
-  assert.deepEqual(benchWords([sub('A', all), sub('B', all)], false), { title: '2 subs on your bench', line: 'At least two people are free every day.' });
+  assert.deepEqual(benchWords([sub('Sam', ['mon', 'tue', 'wed', 'fri'])], true), { title: '1 sub on your bench', line: null });
+  assert.deepEqual(benchWords([sub('A', all), sub('B', all)], false), { title: '2 subs on your bench', line: null });
 
   assert.deepEqual(findButton([], false), { label: 'Find your first sub', quiet: false });
   assert.deepEqual(findButton([], true), { label: 'Find more subs', quiet: true });
@@ -146,4 +146,14 @@ test('on the way: whoever needs the school first, then whoever is closest', () =
     match({ id: 'no', status: 'declined' }),
   ];
   assert.deepEqual(onTheirWay(list, NOW).map(({ id }) => id), ['check', 'start', 'waiting', 'invited']);
+});
+
+test('everyone keeps their own flower when another sub joins', () => {
+  // The newest invite comes first from the server.
+  const list = [
+    match({ id: 'theo', status: 'bench', benched_at: '2026-12-27T11:00:00Z' }),
+    match({ id: 'june' }),
+    match({ id: 'omar', status: 'bench', benched_at: '2026-12-26T11:00:00Z' }),
+  ];
+  assert.deepEqual(onBench(list).map(({ id }) => id), ['omar', 'theo']);
 });

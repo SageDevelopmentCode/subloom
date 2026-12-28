@@ -6,10 +6,12 @@ import { CardGarden } from '@/components/art/card-garden';
 import { BadgeShelf } from '@/components/profile/badge-shelf';
 import { PanelTitle } from '@/components/profile/panel';
 import { FreeWeek } from '@/components/sub-card';
+import { Badge } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
-import { credentialName, credentialState, GREAT_AT, yearsWords } from '@/lib/profile-options';
-import { checkedOf, resultLine, type SubView } from '@/lib/school-view';
+import { credentialName, credentialState, GREAT_AT, optionOf, PLACE_KINDS, yearsWords } from '@/lib/profile-options';
+import { checkedOf, resultLine, type SubView, type ViewPlace } from '@/lib/school-view';
 import { agesWords, inLine, labelsOf, TRAINING } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 import { weekWords } from '@/lib/week';
@@ -42,8 +44,8 @@ export function SubHero({ name }: { name: string }) {
 type SubPageProps = { sub: SubView; today: string };
 
 /**
- * A whole profile the way a school sees it before the two are connected, right on the page. It leaves out the
- * last name, ZIP code, names of past places, credential numbers and photos, and anything we could not confirm.
+ * A whole profile the way a school sees it, right on the page. It leaves out the ZIP code, credential numbers
+ * and photos, and anything we could not confirm. Names of past places come after a yes, the last name on the bench.
  */
 export function SubPage({ sub, today }: SubPageProps) {
   const largeText = useLargeText();
@@ -117,6 +119,16 @@ export function SubPage({ sub, today }: SubPageProps) {
         )}
       </Section>
 
+      <Section title="Experience">
+        {places.length === 0 ? (
+          <Text type="body" color="muted">
+            No past jobs added yet.
+          </Text>
+        ) : (
+          places.map((place) => <PastJob key={place.id} place={place} />)
+        )}
+      </Section>
+
       <Section title="Checked by Subloom">
         <BadgeShelf badges={checked} checked left />
         {said.length > 0 && (
@@ -131,24 +143,30 @@ export function SubPage({ sub, today }: SubPageProps) {
           <BadgeShelf badges={strengths.map(({ value, label, icon }) => ({ key: value, label, icon }))} left />
         </Section>
       )}
+    </View>
+  );
+}
 
-      {/* One place is already the line under their name. */}
-      {places.length > 1 && (
-        <Section title="Experience">
-          <View style={styles.places}>
-            {places.map((place) => (
-              <View key={place.id} style={!largeText && styles.place} accessible>
-                <Text type="bodyBold" style={!largeText && styles.fill}>
-                  {place.title}
-                </Text>
-                <Text type="body" color="muted">
-                  {yearsWords(place.years)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Section>
-      )}
+/** One job. Where it was only comes with it once they said yes to this school. */
+function PastJob({ place: { kind, title, years, age_groups, vouched, place_name } }: { place: ViewPlace }) {
+  const option = optionOf(PLACE_KINDS, kind);
+  return (
+    <View style={styles.job} accessible>
+      <View style={styles.jobIcon}>
+        <Icon name={option?.icon ?? 'book'} size={22} color={Colors.leaf} />
+      </View>
+      <View style={styles.fill}>
+        <View style={styles.jobTop}>
+          <Text type="strong" style={styles.jobTitle}>
+            {title}
+          </Text>
+          {vouched && <Badge label="Vouched" tone="done" />}
+        </View>
+        {place_name && <Text type="bodyBold">{place_name}</Text>}
+        <Text type="body" color="muted">
+          {[option?.label, yearsWords(years), agesWords(age_groups)].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -198,6 +216,8 @@ const styles = StyleSheet.create({
   value: { fontSize: 25, lineHeight: 32, color: Colors.leaf, textAlign: 'center' },
   longValue: { fontSize: 16, lineHeight: 20, color: Colors.leaf, textAlign: 'center' },
   section: { gap: 14, paddingTop: 16, paddingBottom: 20 },
-  places: { gap: 10 },
-  place: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  job: { flexDirection: 'row', gap: 13 },
+  jobIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: Colors.selected },
+  jobTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 2 },
+  jobTitle: { flexShrink: 1 },
 });

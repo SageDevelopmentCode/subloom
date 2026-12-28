@@ -128,7 +128,7 @@ function Invite({ match, school }: SubMatchProps) {
           </View>
         ))}
         <Text type="body" color="muted">
-          You can stop at any step. The school hires and pays you, and they don&apos;t see your last name, number or address yet.
+          The school sees where you worked, but not your last name, number or address yet. They hire and pay you, and you can stop at any step.
         </Text>
       </Card>
       {largeText && answerBy}

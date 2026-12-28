@@ -27,7 +27,8 @@ export default function SubProfile() {
   const match = openMatchWith(matches ?? [], id);
   // The bench knows more than search does, such as the last name.
   const fromMatch = match && profileOf(match);
-  const sub = match?.status === 'bench' ? fromMatch : (found ?? fromMatch);
+  // A yes opens the names of past places. What search found may be from before that.
+  const sub = match?.status === 'bench' ? fromMatch : found && fromMatch ? { ...found, places: fromMatch.places } : (found ?? fromMatch);
   if (!sub) {
     return (
       <Screen header={<PlainHeader title={gone ? 'Not here anymore' : 'Opening'} back="/find" />}>
@@ -80,7 +81,7 @@ export default function SubProfile() {
       {saveProblem && <Problem>{saveProblem}</Problem>}
       <SubPage sub={sub} today={dayOf(now)} />
       {match?.status !== 'bench' && (
-        <Note icon="shield">Our team matched their ID and searched the national offender list. You see their last name and phone once they are on your bench.</Note>
+        <Note icon="shield">Our team matched their ID and searched the national offender list. You see where they worked once they say yes, and their last name and phone once they are on your bench.</Note>
       )}
     </Screen>
   );

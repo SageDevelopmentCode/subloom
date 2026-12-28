@@ -10,6 +10,9 @@ export const PLACE_KINDS = [
   { value: 'coaching', label: 'Coaching', icon: 'globe' },
 ] as const;
 
+/** Places that often carry a family's own name. The database never shows those to a school. */
+export const isFamilyKind = (kind: string | null) => kind === 'childcare' || kind === 'homeschool';
+
 /** `label` sits under "How many years?". `words` stands on its own. */
 export const YEARS = [
   { value: 'under_1', label: 'Under 1', words: 'Under 1 year' },

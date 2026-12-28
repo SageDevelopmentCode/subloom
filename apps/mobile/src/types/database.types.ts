@@ -206,6 +206,7 @@ export type Database = {
           invite_emailed_at: string | null
           invited_at: string
           message: string
+          places_open: boolean
           reasons: string[]
           school_id: string
           school_news: string | null
@@ -241,6 +242,7 @@ export type Database = {
           invite_emailed_at?: string | null
           invited_at?: string
           message: string
+          places_open?: boolean
           reasons: string[]
           school_id: string
           school_news?: string | null
@@ -275,6 +277,7 @@ export type Database = {
           invite_emailed_at?: string | null
           invited_at?: string
           message?: string
+          places_open?: boolean
           reasons?: string[]
           school_id?: string
           school_news?: string | null

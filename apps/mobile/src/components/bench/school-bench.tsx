@@ -16,7 +16,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter } from '@/constants/theme';
 import type { Account } from '@/lib/account';
-import { benchWords, findButton, greeting, onTheirWay } from '@/lib/bench';
+import { benchWords, findButton, greeting, onBench, onTheirWay } from '@/lib/bench';
 import { explainBriefly } from '@/lib/errors';
 import { useFinding } from '@/lib/finding';
 import { haptics } from '@/lib/haptics';
@@ -40,7 +40,7 @@ export function SchoolBench({ account }: { account: Account }) {
   const now = useNow();
   const name = firstName(account.profile.full_name);
 
-  const bench = (matches ?? []).filter(({ status }) => status === 'bench').flatMap((match) => profileOf(match) ?? []);
+  const bench = onBench(matches ?? []).flatMap((match) => profileOf(match) ?? []);
   const coming = onTheirWay(matches ?? [], now);
   // Whoever is in the news above is not here a second time.
   const rows = coming.filter(({ id }) => !news.some(({ href }) => href === `/chat/${id}`));
@@ -109,8 +109,12 @@ export function SchoolBench({ account }: { account: Account }) {
               )}
             </View>
             {rows.length > 0 && <OnTheirWay matches={rows} now={now} />}
-            <BenchGrid bench={bench} onOpen={(sub) => router.push({ pathname: '/find/sub/[id]', params: { id: sub.id } })} onDay={find} />
-            <Button kind={button.quiet ? 'secondary' : 'primary'} label={button.label} onPress={() => find(button.day)} />
+            <BenchGrid
+              bench={bench}
+              onOpen={(sub) => router.push({ pathname: '/find/sub/[id]', params: { id: sub.id } })}
+              onDay={find}
+              footer={<Button kind={button.quiet ? 'secondary' : 'primary'} label={button.label} onPress={() => find(button.day)} />}
+            />
           </>
         )}
 

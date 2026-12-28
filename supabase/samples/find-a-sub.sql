@@ -18,18 +18,18 @@ delete from auth.users where email like '%@find.test';
 
 create temp table people (
   name text, full_name text, zip text, experience text[], ages text[], training text[], mornings text[], afternoons text[],
-  miles int, rate int, great_at text[], hello text, title text, years text, checked text[]
+  miles int, rate int, great_at text[], hello text, checked text[]
 ) on commit drop;
 insert into people values
-  ('sam', 'Sam Rivera', '78704', '{teacher,tutor}', '{6-7,8-10}', '{cpr,first_aid}', '{mon,thu,fri}', '{mon,thu,fri}', 20, 25, '{reading,art}', 'Books, paint and a calm room.', '2nd grade teacher', '8_plus', '{certificate,cpr}'),
-  ('dana', 'Dana Cole', '78702', '{tutor}', '{3-5,6-7}', '{cpr}', '{thu,fri}', '{thu}', 10, 22, '{music}', 'I bring my ukulele.', 'Preschool sub', '1_3', '{cpr}'),
-  ('omar', 'Omar Haddad', '78745', '{teacher}', '{8-10,11-14}', '{first_aid}', '{mon,tue}', '{mon,tue,wed}', 20, 28, '{math,science}', null, 'Middle school science', '4_7', '{degree}'),
-  ('june', 'June Park', '78751', '{homeschool}', '{6-7,8-10}', '{none}', '{wed,thu}', '{}', 10, 20, '{outdoors}', 'Happiest outside.', 'Homeschool co-op lead', '4_7', '{}'),
-  ('theo', 'Theo Grant', '78757', '{other}', '{8-10,11-14}', '{cpr,first_aid}', '{tue,wed,thu}', '{tue,wed,thu}', 10, 24, '{outdoors,feelings}', null, 'Camp counselor', '1_3', '{first_aid}'),
-  ('ruth', 'Ruth Bennett', '78664', '{teacher}', '{11-14,15+}', '{cpr}', '{mon,tue,wed,thu,fri}', '{}', 20, 32, '{reading,math}', 'Thirty years in a classroom.', 'High school English teacher', '8_plus', '{certificate,degree,cpr}'),
-  ('ines', 'Inés Morales', '78613', '{teacher}', '{3-5,6-7}', '{none}', '{thu,fri}', '{thu,fri}', 20, 30, '{languages}', 'Hablo español con los niños.', 'Bilingual kindergarten teacher', '4_7', '{certificate,special_needs}'),
-  ('walt', 'Walt Young', '78620', '{homeschool}', '{8-10}', '{none}', '{fri}', '{fri}', 20, 18, '{science}', null, 'Woodshop helper', 'under_1', '{}'),
-  ('bea', 'Bea Lindqvist-Montgomery', '78701', '{tutor}', '{15+}', '{none}', '{tue}', '{}', 5, 40, '{}', null, 'High school sub', '1_3', '{}');
+  ('sam', 'Sam Rivera', '78704', '{teacher,tutor}', '{6-7,8-10}', '{cpr,first_aid}', '{mon,thu,fri}', '{mon,thu,fri}', 20, 25, '{reading,art}', 'Books, paint and a calm room.', '{certificate,cpr}'),
+  ('dana', 'Dana Cole', '78702', '{tutor}', '{3-5,6-7}', '{cpr}', '{thu,fri}', '{thu}', 10, 22, '{music}', 'I bring my ukulele.', '{cpr}'),
+  ('omar', 'Omar Haddad', '78745', '{teacher}', '{8-10,11-14}', '{first_aid}', '{mon,tue}', '{mon,tue,wed}', 20, 28, '{math,science}', null, '{degree}'),
+  ('june', 'June Park', '78751', '{homeschool}', '{6-7,8-10}', '{none}', '{wed,thu}', '{}', 10, 20, '{outdoors}', 'Happiest outside.', '{}'),
+  ('theo', 'Theo Grant', '78757', '{other}', '{8-10,11-14}', '{cpr,first_aid}', '{tue,wed,thu}', '{tue,wed,thu}', 10, 24, '{outdoors,feelings}', null, '{first_aid}'),
+  ('ruth', 'Ruth Bennett', '78664', '{teacher}', '{11-14,15+}', '{cpr}', '{mon,tue,wed,thu,fri}', '{}', 20, 32, '{reading,math}', 'Thirty years in a classroom.', '{certificate,degree,cpr}'),
+  ('ines', 'Inés Morales', '78613', '{teacher}', '{3-5,6-7}', '{none}', '{thu,fri}', '{thu,fri}', 20, 30, '{languages}', 'Hablo español con los niños.', '{certificate,special_needs}'),
+  ('walt', 'Walt Young', '78620', '{homeschool}', '{8-10}', '{none}', '{fri}', '{fri}', 20, 18, '{science}', null, '{}'),
+  ('bea', 'Bea Lindqvist-Montgomery', '78701', '{tutor}', '{15+}', '{none}', '{tue}', '{}', 5, 40, '{}', null, '{}');
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new, raw_app_meta_data, raw_user_meta_data)
 select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', name || '@find.test', now(), now(), now(), '', '', '', '',
@@ -50,9 +50,25 @@ from auth.users where email in ('school@find.test', 'new@find.test');
 insert into public.subs (user_id, zip, experience, age_groups, training, free_mornings, free_afternoons, miles, hourly_rate, early_alerts, great_at, hello, status, submitted_at)
 select u.id, p.zip, p.experience, p.ages, p.training, p.mornings, p.afternoons, p.miles, p.rate, false, p.great_at, p.hello, 'approved', now()
 from people p join auth.users u on u.email = p.name || '@find.test';
-insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups)
-select s.id, 'classroom', p.title, 'A school', p.years, p.ages
-from people p join auth.users u on u.email = p.name || '@find.test' join public.subs s on s.user_id = u.id;
+-- Sam has three jobs, one of them with a family. Bea has none yet.
+insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups, created_at)
+select s.id, job.kind, job.title, job.place, job.years, job.ages::text[], now() - make_interval(mins => job.ago)
+from (values
+  ('sam', 'classroom', '2nd grade teacher', 'Maple Grove Elementary', '8_plus', '{6-7,8-10}', 3),
+  ('sam', 'camp', 'Art camp leader', 'Barton Creek Art Camp', '1_3', '{8-10}', 2),
+  ('sam', 'childcare', 'After-school sitter', 'The Nguyen family', '1_3', '{3-5,6-7}', 1),
+  ('dana', 'classroom', 'Preschool sub', 'Little Acorns Preschool', '1_3', '{3-5,6-7}', 1),
+  ('omar', 'classroom', 'Middle school science', 'Riverbend Middle School', '4_7', '{8-10,11-14}', 1),
+  ('june', 'homeschool', 'Homeschool co-op lead', 'Park family co-op', '4_7', '{6-7,8-10}', 1),
+  ('theo', 'camp', 'Camp counselor', 'Camp Tall Pines', '1_3', '{8-10,11-14}', 1),
+  ('ruth', 'classroom', 'High school English teacher', 'Round Rock East High', '8_plus', '{11-14,15+}', 1),
+  ('ines', 'classroom', 'Bilingual kindergarten teacher', 'Escuela Sol', '4_7', '{3-5,6-7}', 1),
+  ('walt', 'tutoring', 'Woodshop helper', 'Hill Country Makers', 'under_1', '{8-10}', 1)
+) as job (name, kind, title, place, years, ages, ago)
+join auth.users u on u.email = job.name || '@find.test' join public.subs s on s.user_id = u.id;
+-- Someone from Omar's school vouched.
+insert into public.sub_vouches (place_id, name, email, sent_at, vouched_at)
+select j.id, 'Pat Lowe', 'pat@find.test', now(), now() from public.sub_places j where j.place_name = 'Riverbend Middle School';
 insert into public.sub_credentials (sub_id, kind, title, number, status)
 select s.id, kind, case when kind = 'degree' then 'Education' end, case when kind = 'certificate' then '1' end, 'added'
 from people p join auth.users u on u.email = p.name || '@find.test' join public.subs s on s.user_id = u.id, unnest(p.checked) kind;

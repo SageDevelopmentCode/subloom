@@ -18,7 +18,7 @@ import { useErrors } from '@/lib/form';
 import { haptics } from '@/lib/haptics';
 import { shortDay } from '@/lib/month';
 import { askToVouch, remindToVouch, removePlace, savePlace } from '@/lib/profile-api';
-import { PLACE_KINDS, YEARS, type PlaceKind, type Years } from '@/lib/profile-options';
+import { isFamilyKind, PLACE_KINDS, YEARS, type PlaceKind, type Years } from '@/lib/profile-options';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
 import { AGE_GROUPS, firstName, toggle, type AgeGroup } from '@/lib/sub-options';
@@ -57,7 +57,7 @@ export function PlaceForm({ id }: { id: string | null }) {
   const errors = useErrors({
     kind: values.kind ? null : 'Pick the kind of place.',
     title: checkPublicWords(values.title, 'Say what you did, like 2nd grade teacher.'),
-    where: values.where.trim() ? null : 'Enter the name of the place.',
+    where: checkPublicWords(values.where, 'Enter the name of the place.'),
     years: values.years ? null : 'Pick how long you were there.',
     ages: values.ages.length > 0 ? null : 'Pick at least one age.',
     name: values.ask && checkName(values.name) ? 'Enter their name.' : null,
@@ -136,10 +136,11 @@ export function PlaceForm({ id }: { id: string | null }) {
         ref={where}
         name="where"
         label="Where?"
-        aside="Schools don't see this"
-        placeholder="Name of the school, camp or family"
+        aside={isFamilyKind(values.kind) ? 'Only our team sees this' : 'Schools see this after you say yes'}
+        placeholder={isFamilyKind(values.kind) ? 'Name of the family or place' : 'Name of the school or camp'}
         value={values.where}
         onChangeText={(text) => change({ where: text })}
+        onBlur={() => errors.leave('where', values.where)}
         error={errors.error('where')}
         maxLength={120}
         autoCapitalize="words"

@@ -18,7 +18,7 @@ export default function FullProfile() {
     <Screen hero={<SubHero name={sub.name} />} bar={{ title: sub.name, back: '/profile/view' }}>
       <SubPage sub={sub} today={today} />
       {partsDone(account).length < PARTS.length && <Callout icon="leaf">Everything you add to your profile fills this out.</Callout>}
-      <Note icon="hidden">Your score is only for you. Your last name, ZIP code and the names of past places stay hidden until you connect.</Note>
+      <Note icon="hidden">Schools see where you worked after you say yes to them, but never the name of a family. Your last name and number open once you join their bench. Your ZIP code and score never do.</Note>
     </Screen>
   );
 }

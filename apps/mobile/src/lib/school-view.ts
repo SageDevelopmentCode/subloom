@@ -30,7 +30,17 @@ export type SubView = Week & {
   /** When this school may invite them again. Null means now. */
   ask_again_at: string | null;
 };
-export type ViewPlace = { id: string; title: string; years: string; created_at: string; vouched: boolean };
+export type ViewPlace = {
+  id: string;
+  kind: string;
+  title: string;
+  years: string;
+  age_groups: string[];
+  created_at: string;
+  vouched: boolean;
+  /** Only once they said yes to this school, and never for a family. */
+  place_name: string | null;
+};
 export type ViewCredential = { id: string; kind: string; title: string | null; status: string; good_until: string | null };
 
 /** What a sub's own answers look like to a school. It follows the same rules as the database. */
@@ -49,7 +59,16 @@ export function viewOf({ profile, sub, places, credentials }: Account, today: st
     training: sub.training,
     great_at: sub.great_at,
     hello: sub.hello,
-    places: places.map(({ id, title, years, created_at, vouch }) => ({ id, title, years, created_at, vouched: !!vouch?.vouched_at })),
+    places: places.map(({ id, kind, title, years, age_groups, created_at, vouch }) => ({
+      id,
+      kind,
+      title,
+      years,
+      age_groups,
+      created_at,
+      vouched: !!vouch?.vouched_at,
+      place_name: null,
+    })),
     credentials: credentials
       .filter((one) => !['not_confirmed', 'expired'].includes(credentialState(one, today)))
       .map(({ id, kind, title, status, good_until }) => ({ id, kind, title, good_until, status: status === 'checked' ? 'checked' : 'added' })),

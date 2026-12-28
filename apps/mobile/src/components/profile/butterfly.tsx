@@ -54,8 +54,9 @@ export function Butterfly({ clock, tops, at }: ButterflyProps) {
     );
   }, [at, goal.x, goal.y, x, y, lift, roam]);
 
-  const xs = [0, 1, 2, 3].map((i) => tops[i].x);
-  const ys = [0, 1, 2, 3].map((i) => tops[i].y);
+  // With fewer plants than stops, it waits longer at the last one.
+  const xs = [0, 1, 2, 3].map((i) => tops[Math.min(i, tops.length - 1)].x);
+  const ys = [0, 1, 2, 3].map((i) => tops[Math.min(i, tops.length - 1)].y);
   const place = useAnimatedStyle(() => {
     const t = clock.get();
     const away = roam.get();

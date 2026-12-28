@@ -26,12 +26,18 @@ select id, case name when 'lee' then '78664' else '78701' end, '{teacher}', case
   case name when 'lee' then '{thu}'::text[] else '{mon,thu}' end, case name when 'lee' then '{}'::text[] else '{mon}' end,
   20, case name when 'lee' then 22 else 25 end, false, case name when 'ray' then 'in_review' else 'approved' end, now()
 from who where name in ('sam', 'lee', 'ray');
+create function pg_temp.past(found jsonb) returns text language sql as $$
+  select string_agg(place ->> 'place_name', ', ') from jsonb_array_elements(found -> 'places') place;
+$$;
 create temp table ids as select
   (select s.id from public.subs s join who on who.id = s.user_id where who.name = 'sam') as sam,
   (select s.id from public.subs s join who on who.id = s.user_id where who.name = 'lee') as lee,
   (select s.id from public.subs s join who on who.id = s.user_id where who.name = 'ray') as ray,
   (select s.id from public.schools s join who on who.id = s.owner_id where who.name = 'kim') as kim;
 insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups) select sam, 'classroom', '2nd grade teacher', 'Hidden Oak School', '8_plus', '{6-7}' from ids;
+insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups)
+select sam, kind, 'Another job', place, '1_3', '{8-10}' from ids,
+  (values ('childcare', 'The Privatefamily home'), ('homeschool', 'The Quietfamily home'), ('camp', 'Camp Sneaky 512 555 0142')) as more (kind, place);
 insert into public.sub_credentials (sub_id, kind, number, status) select sam, 'cpr', 'SECRET-77', 'checked' from ids;
 update public.sub_credentials set status = 'checked';
 insert into public.sub_credentials (sub_id, kind, title) select sam, 'other', 'Doubtful thing' from ids;
@@ -102,6 +108,9 @@ set local role authenticated;
 -- One at a time
 select is(public.see_sub((select sam from ids)) ->> 'name', 'Sam L.', 'a school can look at one sub again');
 select unalike(public.see_sub((select sam from ids))::text, '%Lastname%', 'with nothing more than search shows');
+select is(public.see_sub((select sam from ids)) -> 'places' -> 0 ->> 'kind', 'classroom', 'the kind of place shows');
+select is(public.see_sub((select sam from ids)) -> 'places' -> 0 -> 'age_groups', '["6-7"]', 'and the ages');
+select is(pg_temp.past(public.see_sub((select sam from ids))), null, 'but no name of a past place');
 select is(public.see_sub((select ray from ids)), null, 'but not at someone still being checked');
 select pg_temp.sign_in('sam');
 select is(public.see_sub((select lee from ids)), null, 'and a sub can not look at another');
@@ -129,6 +138,7 @@ select throws_ok($$select pg_temp.invite((select sam from ids))$$, 'P0001', 'You
 select is(public.my_matches() -> 0 ->> 'status', 'invited', 'the school sees it');
 select is((public.my_matches() -> 0 ->> 'unseen')::boolean, false, 'with nothing new');
 select is(public.search_subs() -> 'subs' -> 0 -> 'match' ->> 'status', 'invited', 'and search says so too');
+select is(pg_temp.past(public.my_matches() -> 0 -> 'sub'), null, 'an invite alone opens no past place');
 create temp table made as select (public.my_matches() -> 0 ->> 'id')::uuid as id;
 
 select pg_temp.sign_in('ned');
@@ -166,6 +176,18 @@ select pg_temp.sign_in('kim');
 select is(public.my_matches() -> 0 ->> 'status', 'talking', 'the school sees the yes');
 select is((public.my_matches() -> 0 ->> 'unseen')::boolean, true, 'as something new');
 select unalike(public.my_matches()::text, '%Lastname%', 'and still no last name');
+select is(pg_temp.past(public.my_matches() -> 0 -> 'sub'), 'Hidden Oak School', 'but where they worked, without a family or a phone number');
+select is(pg_temp.past(public.see_sub((select sam from ids))), 'Hidden Oak School', 'on their profile too');
+select pg_temp.sign_in('ned');
+select is(pg_temp.past(public.see_sub((select sam from ids))), null, 'a yes to one school opens nothing for another');
+reset role;
+update public.matches set places_open = false;
+set local role authenticated;
+select pg_temp.sign_in('kim');
+select is(pg_temp.past(public.my_matches() -> 0 -> 'sub'), null, 'a yes from before they were told opens nothing');
+reset role;
+update public.matches set places_open = true;
+set local role authenticated;
 reset role;
 select results_eq($$select to_email, said_yes from public.prepare_match_email((select id from who where name = 'sam'), (select id from made), 'answer')$$,
   $$values ('kim@pgtap.test', true)$$, 'the answer email goes to the school');
@@ -176,6 +198,7 @@ update public.matches set status = 'bench', benched_at = now(), check_company = 
 set local role authenticated;
 select alike(public.my_matches()::text, '%Sam Lastname%', 'the bench opens the last name');
 select alike(public.my_matches()::text, '%5550100102%', 'and the phone');
+select is(pg_temp.past(public.my_matches() -> 0 -> 'sub'), 'Hidden Oak School', 'and still no family among the past places');
 select is(pg_temp.names(public.search_subs() -> 'subs'), 'Lee L.', 'and search leaves them out');
 select pg_temp.sign_in('sam');
 select alike(public.my_matches()::text, '%Secret Street%', 'the sub sees where to go');
@@ -185,6 +208,8 @@ select lives_ok($$select public.end_match((select id from made))$$, 'a sub can l
 select pg_temp.sign_in('kim');
 select is(public.my_matches() -> 0 ->> 'ended_by', 'sub', 'the school sees that');
 select unalike(public.my_matches()::text, '%Lastname%', 'and the last name closes again');
+select is(pg_temp.past(public.see_sub((select sam from ids))), null, 'with the past places');
+select unalike(public.my_matches()::text, '%Hidden Oak%', 'everywhere');
 select throws_ok($$select pg_temp.invite((select sam from ids))$$, 'P0001', 'You asked this sub not long ago.', 'and can not ask again right away');
 select is(pg_temp.names(public.search_subs() -> 'subs'), 'Lee L.', 'so search does not offer them');
 reset role;

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Bud } from '@/components/art/bud';
@@ -31,13 +31,15 @@ type BenchGridProps = {
   onOpen: (sub: SubView) => void;
   /** Looks for someone who is free that day. */
   onDay: (day: Day) => void;
+  /** The button for the week as a whole. */
+  footer: ReactNode;
 };
 
 /**
  * Who can cover each day: a flower for a whole day, a bud for half of one, and how many there are. Under
  * each day is a button to find someone for it, which is all there is while the bench is empty.
  */
-export function BenchGrid({ bench, onOpen, onDay }: BenchGridProps) {
+export function BenchGrid({ bench, onOpen, onDay, footer }: BenchGridProps) {
   const largeText = useLargeText();
   const counts = freeCounts(bench);
 
@@ -125,6 +127,7 @@ export function BenchGrid({ bench, onOpen, onDay }: BenchGridProps) {
           );
         })}
       </View>
+      <View style={styles.footer}>{footer}</View>
     </Card>
   );
 }
@@ -132,7 +135,7 @@ export function BenchGrid({ bench, onOpen, onDay }: BenchGridProps) {
 const NAME = 68;
 
 const styles = StyleSheet.create({
-  card: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: 14 },
+  card: { paddingTop: 14, paddingBottom: 16, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center' },
   stacked: { gap: 1, paddingVertical: 10 },
   sub: { minHeight: 50, borderTopWidth: 1, borderTopColor: Colors.lineSoft },
@@ -142,6 +145,7 @@ const styles = StyleSheet.create({
   dash: { width: 10, height: 3, borderRadius: 2, backgroundColor: Colors.secondaryLine },
   counts: { paddingTop: 7, borderTopWidth: 1.5, borderTopColor: Colors.line },
   heading: { gap: 1, paddingBottom: 12 },
+  footer: { paddingTop: 12 },
   tap: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 3 },
   count: { minWidth: 42, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: Colors.done },
   gap: { backgroundColor: Colors.sun },
