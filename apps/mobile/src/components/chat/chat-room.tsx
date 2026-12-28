@@ -1,14 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useMemo, useState, type ReactElement } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bubble } from '@/components/chat/bubble';
 import { ChatMenu } from '@/components/chat/chat-menu';
 import { Composer } from '@/components/chat/composer';
-import { NextCard } from '@/components/chat/next-card';
+import { NextBar, StepsLine } from '@/components/chat/next-bar';
+import { NextSheet } from '@/components/chat/next-sheet';
 import { Message } from '@/components/match/invite-facts';
 import { BackButton, Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -18,9 +18,10 @@ import { Colors, Gutter, MaxFormWidth } from '@/constants/theme';
 import { linesOf } from '@/lib/chat';
 import { explainBriefly } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
-import { dayNames, isOpen, otherName, profileOf, whereItStands, type Match } from '@/lib/match';
+import { dayNames, isOpen, otherName, profileOf, STEPS, whereItStands, type Match } from '@/lib/match';
 import { shortDay } from '@/lib/month';
 import { report } from '@/lib/report';
+import { stepsDone } from '@/lib/steps';
 import { firstName } from '@/lib/sub-options';
 import { useChat, useDraft } from '@/lib/use-chat';
 import { useLargeText } from '@/lib/use-large-text';
@@ -28,13 +29,11 @@ import { useNow } from '@/lib/use-now';
 
 type ChatRoomProps = { match: Match; userId: string };
 
-/** The two of them, from a yes on: the next step on top, what they wrote under it. */
+/** The two of them, from a yes on: how far they are and the next step in the bar, and what they wrote under it. */
 export function ChatRoom({ match, userId }: ChatRoomProps) {
   const insets = useSafeAreaInsets();
   const now = useNow();
-  // With large text the card can be taller than the phone. It scrolls then, so the chat keeps its half.
   const largeText = useLargeText();
-  const { height } = useWindowDimensions();
   const keyboard = useKeyboardState((state) => state.isVisible);
   const [writing, setWriting] = useState(false);
   // Only for the box here. A keyboard that is still closing behind another screen doesn't count.
@@ -42,6 +41,8 @@ export function ChatRoom({ match, userId }: ChatRoomProps) {
   const { messages, unsent, loaded, loadError, atStart, load, loadOlder, send, retry } = useChat(match);
   const { draft, setDraft, pickUp } = useDraft(match.id);
   const [asking, setAsking] = useState(false);
+  const [explaining, setExplaining] = useState(false);
+  const explain = () => setExplaining(true);
   const [opened] = useState(() => Date.now());
   const lines = useMemo(() => linesOf(messages, unsent, now), [messages, unsent, now]);
   const open = isOpen(match);
@@ -59,29 +60,35 @@ export function ChatRoom({ match, userId }: ChatRoomProps) {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <BackButton fallback="/chat" />
-        <View style={styles.fill}>
-          <Text type="screenTitle" numberOfLines={1} style={styles.name}>
-            {name}
-          </Text>
-          {match.status === 'bench' && <Text type="note" style={styles.where}>{match.sub ? 'On your bench' : 'You are on their bench'}</Text>}
-        </View>
+        {match.status === 'talking' ? (
+          <Pressable
+            onPressIn={haptics.select}
+            onPress={explain}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}, ${stepsDone(match)} of ${STEPS.length} steps done`}
+            accessibilityHint="Shows every step"
+            style={({ pressed }) => [styles.fill, pressed && { opacity: 0.6 }]}>
+            <Text type="screenTitle" numberOfLines={1} style={styles.name}>
+              {name}
+            </Text>
+            <StepsLine match={match} userId={userId} />
+          </Pressable>
+        ) : (
+          <View style={styles.fill}>
+            <Text type="screenTitle" numberOfLines={1} style={styles.name}>
+              {name}
+            </Text>
+            {match.status === 'bench' && <Text type="note" style={styles.where}>{match.sub ? 'On your bench' : 'You are on their bench'}</Text>}
+          </View>
+        )}
         {phone && <Round icon="phone" label={`Call ${first}`} onPress={call} />}
         <Round icon="dots" label="More" onPress={() => setAsking(true)} />
       </View>
+      {/* With large text the keyboard needs the room. */}
+      {!(largeText && typing) && <NextBar match={match} now={now} onMore={explain} />}
+      <View style={styles.edge} />
 
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={8 - bottom} style={styles.fill}>
-        {/* The keyboard needs the room, and they are busy writing. */}
-        {match.status === 'talking' && !typing && (
-          <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(100)} style={styles.next}>
-            {largeText ? (
-              <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.nextTall} alwaysBounceVertical={false} persistentScrollbar ref={(view) => view?.flashScrollIndicators()}>
-                <NextCard match={match} userId={userId} now={now} />
-              </ScrollView>
-            ) : (
-              <NextCard match={match} userId={userId} now={now} />
-            )}
-          </Animated.View>
-        )}
         <View style={styles.fill}>
           <FlatList
             data={lines}
@@ -115,6 +122,7 @@ export function ChatRoom({ match, userId }: ChatRoomProps) {
           </View>
         )}
       </KeyboardAvoidingView>
+      <NextSheet match={match} now={now} open={explaining} onClose={() => setExplaining(false)} />
       <ChatMenu match={match} open={asking} onClose={() => setAsking(false)} />
     </View>
   );
@@ -168,8 +176,7 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     backgroundColor: Colors.white,
   },
-  next: { width: '100%', maxWidth: MaxFormWidth, alignSelf: 'center', paddingHorizontal: Gutter - 4, paddingBottom: 6, zIndex: 1 },
-  nextTall: { paddingBottom: 6 },
+  edge: { height: 1.5, backgroundColor: Colors.line },
   list: { width: '100%', maxWidth: MaxFormWidth, alignSelf: 'center', paddingHorizontal: Gutter, paddingVertical: 8 },
   problem: { gap: 10, paddingTop: 12 },
   beginning: { gap: 10, paddingTop: 12, paddingBottom: 4 },

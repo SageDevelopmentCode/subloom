@@ -14,17 +14,19 @@ type BadgeShelfProps = {
   badges: readonly ShelfBadge[];
   /** Our team stands behind these, so they get a seal with a check. */
   checked?: boolean;
+  /** Lined up with a heading on the left, not in the middle. */
+  left?: boolean;
 };
 
 const SIZE = 60;
 
 /** What they have earned, side by side. The rows stay even however many there are. */
-export function BadgeShelf({ badges, checked = false }: BadgeShelfProps) {
+export function BadgeShelf({ badges, checked = false, left = false }: BadgeShelfProps) {
   const most = useLargeText() ? 2 : 3;
   return (
     <View style={styles.shelf}>
       {evenRows(badges, most).map((row, r) => (
-        <View key={row[0].key} style={styles.row}>
+        <View key={row[0].key} style={[styles.row, left && styles.left]}>
           {row.map(({ key, icon, label, note }, i) => (
             <View
               key={key}
@@ -78,6 +80,7 @@ function Seal() {
 const styles = StyleSheet.create({
   shelf: { gap: 16 },
   row: { flexDirection: 'row', justifyContent: 'center' },
+  left: { justifyContent: 'flex-start' },
   badge: { alignItems: 'center', paddingHorizontal: 4 },
   mark: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   round: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: Colors.sunSoft },

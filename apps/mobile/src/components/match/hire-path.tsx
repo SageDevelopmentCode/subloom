@@ -52,6 +52,21 @@ export function HirePath({ steps = STEPS, done, opening = false, label }: HirePa
   );
 }
 
+type SmallPathProps = Pick<HirePathProps, 'done' | 'opening'> & { size?: number };
+
+/** The same path with no words, small enough to sit beside a name. Whatever holds it says how far they are. */
+export function SmallPath({ done, opening = false, size = 20 }: SmallPathProps) {
+  return (
+    <View style={styles.small} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {FLOWERS.map((art, i) => (
+        <View key={i} style={[styles.mark, { width: size, height: size }]}>
+          {i < done ? <Opened art={art} move={opening && i === done - 1} size={size} /> : i === done ? <Sprout width={size} height={size} /> : <View style={styles.speck} />}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 type OpenedProps = { art: ComponentType<{ width: number; height: number }>; move: boolean; size?: number };
 
 /** A flower that turns as it opens, with a few petals. Without `move` it is simply there. */
@@ -87,5 +102,7 @@ const styles = StyleSheet.create({
   grown: { backgroundColor: Colors.leafSoft },
   step: { flex: 1, alignItems: 'center', gap: 5 },
   mark: { width: HEAD, height: HEAD, alignItems: 'center', justifyContent: 'center' },
+  small: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  speck: { width: 9, height: 9, borderWidth: 2, borderColor: Colors.secondaryLine, borderRadius: 5, backgroundColor: Colors.white },
   dot: { width: 16, height: 16, borderWidth: 3, borderColor: Colors.secondaryLine, borderRadius: 8, backgroundColor: Colors.white },
 });

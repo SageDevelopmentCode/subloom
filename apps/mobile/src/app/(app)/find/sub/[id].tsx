@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Heart } from '@/components/find/heart';
-import { SchoolCard } from '@/components/profile/school-card';
+import { SubHero, SubPage } from '@/components/profile/sub-page';
 import { EmptyResult } from '@/components/sub-result';
 import { Button } from '@/components/ui/button';
 import { Callout, Note, Problem } from '@/components/ui/notice';
 import { PlainHeader, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { Colors } from '@/constants/theme';
 import { explainBriefly } from '@/lib/errors';
 import { useFinding, useSub } from '@/lib/finding';
 import { openMatchWith, profileOf, timeLeft } from '@/lib/match';
@@ -50,13 +51,16 @@ export default function SubProfile() {
 
   return (
     <Screen
-      header={
-        <PlainHeader title={`Meet ${name}`} back="/find">
+      hero={<SubHero name={sub.name} />}
+      bar={{
+        title: sub.name,
+        back: '/find',
+        buttons: (
           <View style={styles.heart}>
             <Heart on={sub.saved} name={sub.name} onPress={() => toggleSaved(sub)} />
           </View>
-        </PlainHeader>
-      }
+        ),
+      }}
       footer={
         match?.status === 'invited' ? (
           <>
@@ -74,7 +78,7 @@ export default function SubProfile() {
         )
       }>
       {saveProblem && <Problem>{saveProblem}</Problem>}
-      <SchoolCard sub={sub} today={dayOf(now)} />
+      <SubPage sub={sub} today={dayOf(now)} />
       {match?.status !== 'bench' && (
         <Note icon="shield">Our team matched their ID and searched the national offender list. You see their last name and phone once they are on your bench.</Note>
       )}
@@ -82,4 +86,17 @@ export default function SubProfile() {
   );
 }
 
-const styles = StyleSheet.create({ heart: { marginVertical: -6, marginRight: -8 } });
+const styles = StyleSheet.create({
+  // The same shape as the back button across from it.
+  heart: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: Colors.line,
+    borderRadius: 23,
+    backgroundColor: Colors.white,
+    boxShadow: `0 2px 0 ${Colors.line}`,
+  },
+});

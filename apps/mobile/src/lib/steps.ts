@@ -69,6 +69,32 @@ export function nextOf(match: Match, now: number): Next | null {
     : { kind: 'hire', yours: false, title: 'Almost there', line: `${them} is finishing the papers. You may need to fill some in.`, short: 'They are finishing the papers' };
 }
 
+/** What the button beside the next thing does. `more` opens the sheet that explains it. */
+export type NextButton = { label: string; to: 'times' | 'check' | 'hire' | 'join' | 'more' };
+
+/** The one button in the bar over a chat. Null while there is nothing to do but wait. */
+export function buttonOf(match: Match, now: number): NextButton | null {
+  const next = nextOf(match, now);
+  if (!next) return null;
+  const asSchool = !!match.sub;
+  switch (next.kind) {
+    case 'offer':
+      return asSchool ? { label: 'Pick times', to: 'times' } : null;
+    case 'pick':
+      return asSchool ? null : { label: 'See times', to: 'more' };
+    case 'set':
+      return next.meeting === 'interview' && canJoin(match.interview, now) ? { label: 'Join', to: 'join' } : null;
+    case 'over':
+      return asSchool ? { label: 'Answer', to: 'more' } : null;
+    case 'order':
+      return asSchool ? { label: 'Start', to: 'check' } : null;
+    case 'running':
+      return asSchool ? { label: 'Save result', to: 'check' } : { label: 'See how', to: 'check' };
+    case 'hire':
+      return asSchool ? { label: 'Finish up', to: 'hire' } : null;
+  }
+}
+
 const WORDS = {
   interview: {
     plan: 'Pick interview times',

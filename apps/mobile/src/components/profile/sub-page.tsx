@@ -1,11 +1,11 @@
 import { Fragment, type PropsWithChildren } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CardGarden } from '@/components/art/card-garden';
 import { BadgeShelf } from '@/components/profile/badge-shelf';
-import { Hairline, PanelTitle } from '@/components/profile/panel';
+import { PanelTitle } from '@/components/profile/panel';
 import { FreeWeek } from '@/components/sub-card';
-import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { credentialName, credentialState, GREAT_AT, yearsWords } from '@/lib/profile-options';
@@ -14,15 +14,38 @@ import { agesWords, inLine, labelsOf, TRAINING } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 import { weekWords } from '@/lib/week';
 
-type SchoolCardProps = { sub: SubView; today: string };
+const FACE = 104;
+/** How much of the garden shows under the clock. */
+const GARDEN = 152;
 
-const FACE = 92;
+/** The top of the page: the garden behind the clock, with their face on its edge. */
+export function SubHero({ name }: { name: string }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const height = insets.top + GARDEN;
+  // The garden keeps its size, and what is over it is more sky.
+  const tall = (height * 360) / width;
+  return (
+    <View style={styles.hero}>
+      <View style={[styles.garden, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <CardGarden viewBox={`0 ${124 - tall} 360 ${tall}`} width={width} height={height} />
+      </View>
+      <View style={styles.face} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text type="big" style={styles.initial} maxFontSizeMultiplier={1}>
+          {name.charAt(0).toUpperCase()}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+type SubPageProps = { sub: SubView; today: string };
 
 /**
- * A whole profile the way a school sees it before the two are connected. It leaves out the last name,
- * ZIP code, names of past places, credential numbers and photos, and anything we could not confirm.
+ * A whole profile the way a school sees it before the two are connected, right on the page. It leaves out the
+ * last name, ZIP code, names of past places, credential numbers and photos, and anything we could not confirm.
  */
-export function SchoolCard({ sub, today }: SchoolCardProps) {
+export function SubPage({ sub, today }: SubPageProps) {
   const largeText = useLargeText();
   const { name, places, credentials } = sub;
   const top = resultLine(places, sub.experience);
@@ -44,21 +67,7 @@ export function SchoolCard({ sub, today }: SchoolCardProps) {
   ];
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.banner}>
-        <CardGarden width="100%" height="100%" />
-        <View style={styles.new}>
-          <Text type="smallHeavy" maxFontSizeMultiplier={1.4}>
-            New
-          </Text>
-        </View>
-      </View>
-      <View style={styles.face}>
-        <Text type="big" style={styles.initial} maxFontSizeMultiplier={1}>
-          {name.charAt(0).toUpperCase()}
-        </Text>
-      </View>
-
+    <View>
       <View style={styles.who}>
         <Text type="title" style={styles.name} numberOfLines={largeText ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {name}
@@ -68,6 +77,11 @@ export function SchoolCard({ sub, today }: SchoolCardProps) {
             {top}
           </Text>
         )}
+        <View style={styles.new}>
+          <Text type="smallHeavy" style={{ color: Colors.waitInk }} maxFontSizeMultiplier={1.4}>
+            New to Subloom
+          </Text>
+        </View>
         {sub.hello && (
           <Text type="lead" style={styles.hello}>
             {`“${sub.hello}”`}
@@ -93,10 +107,20 @@ export function SchoolCard({ sub, today }: SchoolCardProps) {
         ))}
       </View>
 
+      <Section title="Free times">
+        {largeText ? (
+          <Text type="lead">
+            {weekWords(sub)}
+          </Text>
+        ) : (
+          <FreeWeek week={sub} reveal={false} plain />
+        )}
+      </Section>
+
       <Section title="Checked by Subloom">
-        <BadgeShelf badges={checked} checked />
+        <BadgeShelf badges={checked} checked left />
         {said.length > 0 && (
-          <Text type="small" style={styles.middle}>
+          <Text type="small">
             Also listed, not checked by us: {inLine(said)}
           </Text>
         )}
@@ -104,7 +128,7 @@ export function SchoolCard({ sub, today }: SchoolCardProps) {
 
       {strengths.length > 0 && (
         <Section title="Great at">
-          <BadgeShelf badges={strengths.map(({ value, label, icon }) => ({ key: value, label, icon }))} />
+          <BadgeShelf badges={strengths.map(({ value, label, icon }) => ({ key: value, label, icon }))} left />
         </Section>
       )}
 
@@ -125,18 +149,12 @@ export function SchoolCard({ sub, today }: SchoolCardProps) {
           </View>
         </Section>
       )}
-
-      <Section title="Free times">
-        {largeText ? (
-          <Text type="lead" style={styles.middle}>
-            {weekWords(sub)}
-          </Text>
-        ) : (
-          <FreeWeek week={sub} reveal={false} plain />
-        )}
-      </Section>
-    </Card>
+    </View>
   );
+}
+
+function Hairline({ upright = false }: { upright?: boolean }) {
+  return <View style={upright ? styles.upright : styles.across} />;
 }
 
 function Section({ title, children }: PropsWithChildren<{ title: string }>) {
@@ -144,9 +162,7 @@ function Section({ title, children }: PropsWithChildren<{ title: string }>) {
     <>
       <Hairline />
       <View style={styles.section}>
-        <View style={styles.sectionTitle}>
-          <PanelTitle>{title}</PanelTitle>
-        </View>
+        <PanelTitle>{title}</PanelTitle>
         {children}
       </View>
     </>
@@ -156,40 +172,32 @@ function Section({ title, children }: PropsWithChildren<{ title: string }>) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   middle: { textAlign: 'center' },
-  card: { paddingVertical: 0, paddingHorizontal: 6, paddingBottom: 8 },
-  // Its own corners, a little tighter than the card's, so the card can keep its shadow.
-  banner: {
-    height: 124,
-    marginHorizontal: -6,
-    overflow: 'hidden',
-    borderTopLeftRadius: Radius.card - 1.5,
-    borderTopRightRadius: Radius.card - 1.5,
-    backgroundColor: '#C3E4F6',
-  },
-  new: { position: 'absolute', top: 12, right: 12, paddingVertical: 4, paddingHorizontal: 12, borderRadius: Radius.pill, backgroundColor: Colors.white },
+  hero: { alignItems: 'center', marginBottom: 10 },
+  garden: { alignSelf: 'stretch', overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, backgroundColor: '#C3E4F6' },
+  new: { marginTop: 9, paddingVertical: 4, paddingHorizontal: 12, borderRadius: Radius.pill, backgroundColor: Colors.sunSoft },
   face: {
     width: FACE,
     height: FACE,
-    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -FACE * 0.62,
+    marginTop: -FACE * 0.6,
     borderWidth: 5,
-    borderColor: Colors.white,
+    borderColor: Colors.cream,
     borderRadius: FACE / 2,
     backgroundColor: Colors.sun,
   },
   // Baloo sits high in its line, so this brings the letter to the middle.
-  initial: { paddingTop: 11, fontSize: 40, lineHeight: 48 },
-  who: { alignItems: 'center', paddingTop: 8, paddingBottom: 18, paddingHorizontal: 14 },
+  initial: { paddingTop: 12, fontSize: 44, lineHeight: 52 },
+  who: { alignItems: 'center', paddingBottom: 18 },
   name: { alignSelf: 'stretch', fontSize: 30, lineHeight: 38, textAlign: 'center' },
   hello: { paddingTop: 12, fontSize: 17, lineHeight: 25, textAlign: 'center' },
+  across: { height: 1.5, backgroundColor: Colors.line },
+  upright: { width: 1.5, marginVertical: 12, backgroundColor: Colors.line },
   figures: { flexDirection: 'row' },
   figure: { alignItems: 'center', justifyContent: 'center', paddingVertical: 13, paddingHorizontal: 4 },
   value: { fontSize: 25, lineHeight: 32, color: Colors.leaf, textAlign: 'center' },
   longValue: { fontSize: 16, lineHeight: 20, color: Colors.leaf, textAlign: 'center' },
-  section: { gap: 14, paddingTop: 14, paddingBottom: 18, paddingHorizontal: 10 },
-  sectionTitle: { alignItems: 'center' },
+  section: { gap: 14, paddingTop: 16, paddingBottom: 20 },
   places: { gap: 10 },
   place: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
 });

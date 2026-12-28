@@ -46,6 +46,8 @@ export type ScreenProps = PropsWithChildren<{
   gap?: number;
   /** A picture that starts behind the status bar and scrolls with the page. */
   hero?: ReactNode;
+  /** Buttons that stay over the hero. Once `title` has scrolled past, they and it get a plain back. */
+  bar?: { title: string; back: Href; buttons?: ReactNode };
   /** False when something above this screen already clears the status bar. */
   topInset?: boolean;
   refreshControl?: ReactElement<RefreshControlProps>;
@@ -63,8 +65,11 @@ const CARET_ROOM = 42;
 
 /** Scrolled this far, words reach the clock, so the status bar gets a plain back. */
 const HERO_GONE = 130;
+/** With a bar it waits a little longer, until the name in the hero is under it. */
+const NAME_GONE = 178;
+const BAR = 58;
 
-export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero, topInset = true, refreshControl, ref, children }: ScreenProps) {
+export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero, bar, topInset = true, refreshControl, ref, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<KeyboardAwareScrollViewRef>(null);
   const content = useRef<ComponentRef<typeof View>>(null);
@@ -134,7 +139,7 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
           }}
           onScroll={(e) => {
             offset.current = e.nativeEvent.contentOffset.y;
-            if (hero) setPastHero(offset.current > HERO_GONE);
+            if (hero) setPastHero(offset.current > (bar ? NAME_GONE : HERO_GONE));
           }}
           contentContainerStyle={styles.scroll}>
           {hero}
@@ -147,8 +152,19 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
             entering={FadeIn.duration(140)}
             exiting={FadeOut.duration(140)}
             pointerEvents="none"
-            style={[styles.statusBar, { height: insets.top }]}
-          />
+            style={[styles.statusBar, { height: insets.top + (bar ? BAR : 0) }, bar && styles.barBack]}>
+            {bar && (
+              <Text type="strong" numberOfLines={1} style={styles.barTitle} maxFontSizeMultiplier={1.4}>
+                {bar.title}
+              </Text>
+            )}
+          </Animated.View>
+        )}
+        {bar && (
+          <View style={[styles.bar, { top: insets.top + 4 }]} pointerEvents="box-none">
+            <BackButton fallback={bar.back} />
+            {bar.buttons}
+          </View>
         )}
         {footer && (
           <KeyboardStickyView offset={{ closed: 0, opened: bottom - 6 }}>
@@ -227,6 +243,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.sky,
   },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: Colors.cream },
+  barBack: { justifyContent: 'flex-end', borderBottomWidth: 1.5, borderBottomColor: Colors.line },
+  // As high as the buttons on both sides of it.
+  barTitle: { marginHorizontal: Gutter + 56, marginBottom: 19, textAlign: 'center' },
+  bar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Gutter },
   heroScene: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   plainHeader: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 4, paddingHorizontal: Gutter, paddingBottom: 14 },
   plainTitle: { flex: 1 },

@@ -1,27 +1,28 @@
-import { router } from 'expo-router';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { TimeChoice } from '@/components/chat/time-choice';
 import { HirePath } from '@/components/match/hire-path';
 import { Button, TextLink } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Problem } from '@/components/ui/notice';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { addressOf, type Match } from '@/lib/match';
 import { emailMatch, finishTime, pickTime, refuseTimes } from '@/lib/match-api';
 import { report } from '@/lib/report';
 import { canJoin, nextOf, offersLeft, stepsDone, videoName } from '@/lib/steps';
+import { useLargeText } from '@/lib/use-large-text';
 import { useMatchAction } from '@/lib/use-match-action';
-import { useStepMoment } from '@/lib/use-step-moment';
 
 const MAPS = Platform.OS === 'ios' ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=';
 
-type NextCardProps = { match: Match; userId: string; now: number };
+type NextSheetProps = { match: Match; now: number; open: boolean; onClose: () => void };
 
-/** Always over the messages: how far they are, the one next thing, and a way to do it right here. */
-export function NextCard({ match, userId, now }: NextCardProps) {
+/** The whole path, what the next step is about, and every way to go on with it. It slides up from the bar over the chat. */
+export function NextSheet({ match, now, open: isOpen, onClose }: NextSheetProps) {
+  const { height } = useWindowDimensions();
+  const largeText = useLargeText();
   const { doing, problem, run } = useMatchAction();
-  const { shown, opening } = useStepMoment(userId, match.id, stepsDone(match));
   const next = nextOf(match, now);
   if (!next) return null;
   const { kind, meeting } = next;
@@ -30,29 +31,30 @@ export function NextCard({ match, userId, now }: NextCardProps) {
   const started = !!time?.picked && Date.parse(time.picked) <= now;
   const params = { id: match.id };
 
-  /** Saves it, and tells the other side. */
-  const act = (name: string, place: string, work: () => Promise<void>) =>
-    run(name, place, async () => {
+  /** Saves it, tells the other side, and gets out of the way. */
+  async function act(name: string, place: string, work: () => Promise<void>) {
+    const worked = await run(name, place, async () => {
       await work();
       emailMatch(match.id, 'news').catch((error) => report(error, 'emailing about a step'));
     });
-  const plan = () => router.push({ pathname: '/chat/[id]/times', params: { ...params, kind: meeting! } });
+    if (worked) onClose();
+  }
+  function go(to: Href) {
+    onClose();
+    router.push(to);
+  }
+  const plan = () => go({ pathname: '/chat/[id]/times', params: { ...params, kind: meeting! } });
+  const check = () => go({ pathname: '/chat/[id]/check', params });
   const finish = () => act('done', `saying the ${meeting} happened`, () => finishTime(match.id, meeting!));
   const open = (link: string, place: string) => void Linking.openURL(link).catch((error) => report(error, place));
   const address = match.school && addressOf(match.school);
 
-  return (
-    <Card style={styles.card}>
-      <HirePath key={shown} done={shown} opening={opening} />
-      <View style={styles.words} accessibilityLiveRegion="polite">
-        <Text type="strong" style={styles.center}>
-          {next.title}
-        </Text>
-        <Text type="body" color="muted" style={styles.center}>
-          {kind === 'set' && meeting === 'visit' && address ? address : next.line}
-        </Text>
-      </View>
-
+  const content = (
+    <>
+      <HirePath done={stepsDone(match)} />
+      <Text type="lead" style={styles.center}>
+        {kind === 'set' && meeting === 'visit' && address ? address : next.line}
+      </Text>
       {kind === 'pick' && !asSchool && (
         <TimeChoice
           times={offersLeft(time, now)}
@@ -92,9 +94,9 @@ export function NextCard({ match, userId, now }: NextCardProps) {
               />
             </View>
           )}
-          {kind === 'order' && <Button label="Start the check" style={styles.button} onPress={() => router.push({ pathname: '/chat/[id]/check', params })} />}
-          {kind === 'running' && <Button label="Save the result" style={styles.button} onPress={() => router.push({ pathname: '/chat/[id]/check', params })} />}
-          {kind === 'hire' && <Button label="Finish up" style={styles.button} onPress={() => router.push({ pathname: '/chat/[id]/hire', params })} />}
+          {kind === 'order' && <Button label="Start the check" style={styles.button} onPress={check} />}
+          {kind === 'running' && <Button label="Save the result" style={styles.button} onPress={check} />}
+          {kind === 'hire' && <Button label="Finish up" style={styles.button} onPress={() => go({ pathname: '/chat/[id]/hire', params })} />}
         </>
       ) : (
         <>
@@ -106,17 +108,28 @@ export function NextCard({ match, userId, now }: NextCardProps) {
             </View>
           )}
           {(kind === 'order' || kind === 'running') && (
-            <Button kind={kind === 'running' ? 'primary' : 'secondary'} label="See how it works" style={styles.button} onPress={() => router.push({ pathname: '/chat/[id]/check', params })} />
+            <Button kind={kind === 'running' ? 'primary' : 'secondary'} label="See how it works" style={styles.button} onPress={check} />
           )}
         </>
       )}
-    </Card>
+    </>
+  );
+  return (
+    <Sheet open={isOpen} title={next.title} onClose={onClose}>
+      {largeText ? (
+        <ScrollView style={[styles.tall, { maxHeight: height * 0.6 }]} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+          {content}
+        </ScrollView>
+      ) : (
+        content
+      )}
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10, paddingVertical: 12 },
-  words: { gap: 2 },
+  tall: { flexGrow: 0 },
+  content: { gap: 14, paddingBottom: 6 },
   center: { textAlign: 'center' },
   button: { minHeight: 50 },
   two: { flexDirection: 'row', gap: 10 },

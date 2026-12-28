@@ -6,7 +6,7 @@ import { addressOf, hasChat, isYourTurn, type Match, type Meeting } from '@/lib/
 import { benchMoment, matchNews } from '@/lib/match-moments';
 import { newId } from '@/lib/new-id';
 import type { SubView } from '@/lib/school-view';
-import { canJoin, checkVideoLink, nextOf, stepsDone, videoLink } from '@/lib/steps';
+import { buttonOf, canJoin, checkVideoLink, nextOf, stepsDone, videoLink } from '@/lib/steps';
 import { checkFinished, dateOf, dateWords, daysAhead, formatDate, slotsOf, whenWords } from '@/lib/when';
 
 /** A Tuesday at noon, on this computer's clock. */
@@ -49,6 +49,28 @@ test('every step has one next thing, and it waits for one of the two', () => {
   assert.equal(nextOf(talking({ interview: meeting({ refused_at: at(-1) }) }), NOW)!.title, 'Sam needs another time');
   assert.equal(nextOf(talking({ interview: meeting() }), NOW)!.line, 'You offered today at 4:00 PM or tomorrow at 4:00 PM.');
   assert.ok(isYourTurn(talking({ status: 'invited', ...asSub }), NOW));
+});
+
+test('the bar over a chat has a button only when there is something to do', () => {
+  const steps: [Partial<Match>, string | null, string | null][] = [
+    [{}, 'Pick times', null],
+    [{ interview: meeting() }, null, 'See times'],
+    [{ interview: meeting({ picked: at(4) }) }, null, null],
+    [{ interview: meeting({ picked: at(0.1) }) }, 'Join', 'Join'],
+    [{ interview: meeting({ picked: at(-1) }) }, 'Answer', null],
+    [talked, 'Start', null],
+    [{ ...talked, check: { ordered_at: at(-1), company: null, finished_on: null, saved_at: null } }, 'Save result', 'See how'],
+    [checked, 'Pick times', null],
+    [{ ...checked, visit: meeting({ link: null }) }, null, 'See times'],
+    // A visit has no link, however close it is.
+    [{ ...checked, visit: meeting({ link: null, picked: at(0.1) }) }, null, null],
+    [{ ...checked, visit: meeting({ offered: [], skipped_at: at(-1) }) }, 'Finish up', null],
+  ];
+  for (const [change, forSchool, forSub] of steps) {
+    const labels = [talking(change), talking({ ...change, ...asSub })].map((one) => buttonOf(one, NOW)?.label ?? null);
+    assert.deepEqual(labels, [forSchool, forSub], JSON.stringify(change));
+  }
+  assert.equal(buttonOf(talking({ status: 'bench' }), NOW), null);
 });
 
 test('the link opens a little early and not all day', () => {

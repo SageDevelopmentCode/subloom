@@ -12,37 +12,38 @@ import { Aster, Cornflower, Poppy, Sprout, Sunflower } from '@/components/art/st
 import { Colors } from '@/constants/theme';
 
 const FLOWERS = [Sunflower, Aster, Poppy, Cornflower];
-const STEPS = 5;
 
 type GardenProgressProps = {
   step: number;
   /** How much of this step is behind them, from 0 to 1. */
   part?: number;
+  /** How many there are in all. No more than five. */
+  steps?: number;
 };
 
 /**
  * A path that grows as you go: a flower for each finished step and a sprout for this one. With every
  * answer the path reaches further and the sprout gets a little taller.
  */
-export function GardenProgress({ step, part = 0 }: GardenProgressProps) {
+export function GardenProgress({ step, part = 0, steps = 5 }: GardenProgressProps) {
   // Starts one step back, so arriving on a screen shows the path growing to meet you.
   const reached = useSharedValue(Math.max(step - 2, 0));
   useEffect(() => {
-    const target = Math.min(step - 1 + part, STEPS - 1);
+    const target = Math.min(step - 1 + part, steps - 1);
     reached.value = withDelay(180, withTiming(target, { duration: 520, easing: Easing.out(Easing.cubic) }));
-  }, [reached, step, part]);
-  const grown = useAnimatedStyle(() => ({ width: `${(reached.value / (STEPS - 1)) * 100}%` }));
+  }, [reached, step, part, steps]);
+  const grown = useAnimatedStyle(() => ({ width: `${(reached.value / (steps - 1)) * 100}%` }));
 
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${step} of ${STEPS}`}
+      accessibilityLabel={`Step ${step} of ${steps}`}
       style={styles.path}>
       <View style={styles.rail} />
       <Animated.View style={[styles.rail, styles.grown, grown]} />
-      {Array.from({ length: STEPS }, (_, i) => {
-        const position = { left: `${(i / (STEPS - 1)) * 100}%` } as const;
+      {Array.from({ length: steps }, (_, i) => {
+        const position = { left: `${(i / (steps - 1)) * 100}%` } as const;
         if (i + 1 > step) return <View key={i} style={[styles.dot, position]} />;
         const current = i + 1 === step;
         return (

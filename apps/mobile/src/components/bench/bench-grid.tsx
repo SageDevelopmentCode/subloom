@@ -1,19 +1,18 @@
 import type { ComponentType } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { Bud } from '@/components/art/bud';
-import { Aster, Cornflower, Poppy, Sprout, Sunflower } from '@/components/art/step-marks';
+import { Aster, Cornflower, Poppy, Sunflower } from '@/components/art/step-marks';
 import { Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { freeCounts } from '@/lib/bench';
-import { useBreeze, wave } from '@/lib/breeze';
 import { haptics } from '@/lib/haptics';
 import { dayStates, type SubView } from '@/lib/school-view';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
-import { DAYS, weekWords } from '@/lib/week';
+import { DAYS, weekWords, type Day } from '@/lib/week';
 
 /** Each sub has a flower of their own, so a row is easy to follow. `tip` and `shade` color its bud. */
 const FLOWERS: { art: ComponentType<{ width: number; height: number }>; tip: string; shade: string }[] = [
@@ -27,18 +26,34 @@ const HEAD = 34;
 /** The flower of the sub in this place on the bench. */
 export const flowerOf = (place: number) => FLOWERS[Math.max(place, 0) % FLOWERS.length].art;
 
-type BenchGridProps = { bench: readonly SubView[]; onOpen: (sub: SubView) => void };
+type BenchGridProps = {
+  bench: readonly SubView[];
+  onOpen: (sub: SubView) => void;
+  /** Looks for someone who is free that day. */
+  onDay: (day: Day) => void;
+};
 
-/** Who is free when: a flower for a whole day, a bud for half of one, and how many there are each day. */
-export function BenchGrid({ bench, onOpen }: BenchGridProps) {
+/**
+ * Who can cover each day: a flower for a whole day, a bud for half of one, and how many there are. Under
+ * each day is a button to find someone for it, which is all there is while the bench is empty.
+ */
+export function BenchGrid({ bench, onOpen, onDay }: BenchGridProps) {
   const largeText = useLargeText();
   const counts = freeCounts(bench);
 
   return (
     <Card style={styles.card}>
+      <View style={styles.heading}>
+        <Text type="strong" accessibilityRole="header">
+          Who can cover each day
+        </Text>
+        <Text type="body" color="muted">
+          {bench.length === 0 ? 'Nobody yet. Tap a day to find someone.' : 'Tap a day to find one more.'}
+        </Text>
+      </View>
       {!largeText && (
         <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={styles.name} />
+          {bench.length > 0 && <View style={styles.name} />}
           {DAYS.map(({ value, short }) => (
             <Text key={value} type="smallHeavy" style={styles.day}>
               {short}
@@ -75,61 +90,49 @@ export function BenchGrid({ bench, onOpen }: BenchGridProps) {
           </Pressable>
         );
       })}
-      <View
-        style={[styles.row, styles.counts]}
-        accessible
-        accessibilityLabel={counts.map(({ day, count }) => `${DAYS.find(({ value }) => value === day)!.name}, ${count} free`).join('. ')}>
-        {!largeText && (
-          <Text type="note" style={styles.name}>
+      <View style={[styles.row, bench.length > 0 && styles.counts]}>
+        {!largeText && bench.length > 0 && (
+          <Text type="note" style={styles.name} accessible={false}>
             Free
           </Text>
         )}
-        {counts.map(({ day, short, count }) => (
-          <View key={day} style={styles.slot}>
-            {largeText && <Text type="small">{short}</Text>}
-            <View style={[styles.count, count === 0 && styles.gap]}>
-              <Text type="label" style={{ color: count === 0 ? Colors.waitInk : Colors.doneInk }} maxFontSizeMultiplier={1.3}>
-                {count}
-              </Text>
-            </View>
-          </View>
-        ))}
+        {counts.map(({ day, short, count }) => {
+          const name = DAYS.find(({ value }) => value === day)!.name;
+          return (
+            <Pressable
+              key={day}
+              onPressIn={haptics.press}
+              onPress={() => onDay(day)}
+              accessibilityRole="button"
+              accessibilityLabel={`${name}, ${count === 0 ? 'nobody' : count} free`}
+              accessibilityHint={`Finds subs who are free on ${name}s`}
+              style={styles.tap}>
+              {({ pressed }) => (
+                <>
+                  {largeText && <Text type="small">{short}</Text>}
+                  <View style={[styles.count, count === 0 && styles.gap, pressed ? styles.down : { boxShadow: `0 3px 0 ${count === 0 ? Colors.sunEdge : Colors.mintEdge}` }]}>
+                    {count === 0 ? (
+                      <Icon name="plus" size={19} strokeWidth={3} color={Colors.waitInk} />
+                    ) : (
+                      <Text type="label" style={{ color: Colors.doneInk }} maxFontSizeMultiplier={1.3}>
+                        {count}
+                      </Text>
+                    )}
+                  </View>
+                </>
+              )}
+            </Pressable>
+          );
+        })}
       </View>
     </Card>
-  );
-}
-
-/** A bench with nobody on it yet: one sprout for each day, waiting. */
-export function EmptyBed() {
-  const breeze = useBreeze();
-  return (
-    <Card style={styles.bed} accessible accessibilityLabel="Nobody is on your bench yet">
-      {DAYS.map(({ value, short }, i) => (
-        <View key={value} style={styles.plot}>
-          <Text type="smallHeavy" color="muted" maxFontSizeMultiplier={1.3}>
-            {short}
-          </Text>
-          <Seedling breeze={breeze} order={i} />
-          <View style={styles.soil} />
-        </View>
-      ))}
-    </Card>
-  );
-}
-
-function Seedling({ breeze, order }: { breeze: SharedValue<number>; order: number }) {
-  const sway = useAnimatedStyle(() => ({ transform: [{ rotate: `${4 * wave(breeze.get(), 14, order * 0.17)}deg` }] }));
-  return (
-    <Animated.View style={[styles.seedling, sway]}>
-      <Sprout width={40} height={40} />
-    </Animated.View>
   );
 }
 
 const NAME = 68;
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 14, paddingHorizontal: 14 },
+  card: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center' },
   stacked: { gap: 1, paddingVertical: 10 },
   sub: { minHeight: 50, borderTopWidth: 1, borderTopColor: Colors.lineSoft },
@@ -137,11 +140,10 @@ const styles = StyleSheet.create({
   day: { flex: 1, textAlign: 'center', paddingBottom: 8 },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
   dash: { width: 10, height: 3, borderRadius: 2, backgroundColor: Colors.secondaryLine },
-  counts: { paddingTop: 11, borderTopWidth: 1.5, borderTopColor: Colors.line },
-  count: { minWidth: 34, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: Colors.done },
+  counts: { paddingTop: 7, borderTopWidth: 1.5, borderTopColor: Colors.line },
+  heading: { gap: 1, paddingBottom: 12 },
+  tap: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  count: { minWidth: 42, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: Colors.done },
   gap: { backgroundColor: Colors.sun },
-  bed: { flexDirection: 'row', paddingTop: 14, paddingBottom: 18, paddingHorizontal: 10 },
-  plot: { flex: 1, alignItems: 'center', gap: 6 },
-  seedling: { transformOrigin: 'bottom', marginBottom: -9, zIndex: 1 },
-  soil: { width: 44, height: 12, borderRadius: 6, backgroundColor: '#C99A66' },
+  down: { transform: [{ translateY: 2 }] },
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { biggestGap, freeCounts, greeting } from '@/lib/bench';
+import { benchWords, biggestGap, findButton, freeCounts, greeting, onTheirWay } from '@/lib/bench';
 import { hasContact } from '@/lib/contact';
 import { filterWords, foundWords, looser, searchArgs, startFilters, type Filters } from '@/lib/find';
 import {
@@ -118,4 +118,32 @@ test('a yes and an open invite are news, and a no is not', () => {
   ]);
   assert.equal(matchNews([match({ ...asSub })])[0].title, 'Oak Street School wants you');
   assert.deepEqual(matchNews([match(), match({ status: 'declined', unseen: true }), match({ status: 'talking' })]), []);
+});
+
+test('the bench says where it stands and offers the one thing that fits', () => {
+  const all: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  assert.equal(benchWords([], false).title, 'No subs on your bench yet');
+  assert.equal(benchWords([], true).line, null);
+  assert.deepEqual(benchWords([sub('Sam', ['mon', 'tue', 'wed', 'fri'])], true), { title: '1 sub on your bench', line: 'No one is free on Thursdays yet.' });
+  assert.deepEqual(benchWords([sub('A', all), sub('B', all)], false), { title: '2 subs on your bench', line: 'At least two people are free every day.' });
+
+  assert.deepEqual(findButton([], false), { label: 'Find your first sub', quiet: false });
+  assert.deepEqual(findButton([], true), { label: 'Find more subs', quiet: true });
+  assert.deepEqual(findButton([sub('Sam', ['mon', 'tue', 'wed', 'fri'])], true), { label: 'Find a Thursday sub', day: 'thu', quiet: false });
+  assert.deepEqual(findButton([sub('A', all), sub('B', all)], false), { label: 'Find more subs', quiet: true });
+});
+
+test('on the way: whoever needs the school first, then whoever is closest', () => {
+  const past = '2026-12-26T12:00:00Z';
+  const talked = { offered: [past], link: null, picked: past, refused_at: null, done_at: past, skipped_at: null };
+  const going = { status: 'talking', answered_at: past } as const;
+  const list = [
+    match({ id: 'invited' }),
+    match({ id: 'waiting', ...going, interview: { ...talked, offered: ['2026-12-28T12:00:00Z'], picked: null, done_at: null } }),
+    match({ id: 'bench', status: 'bench' }),
+    match({ id: 'start', ...going }),
+    match({ id: 'check', ...going, interview: talked }),
+    match({ id: 'no', status: 'declined' }),
+  ];
+  assert.deepEqual(onTheirWay(list, NOW).map(({ id }) => id), ['check', 'start', 'waiting', 'invited']);
 });
