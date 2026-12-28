@@ -3,14 +3,14 @@ import { useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { CheckFields, useCheckAnswers } from '@/components/match/check-fields';
 import { StepRows, type StepRow } from '@/components/match/step-rows';
 import { Button, TextLink } from '@/components/ui/button';
 import { ChoiceRows } from '@/components/ui/choices';
 import { Field } from '@/components/ui/field';
-import { Callout, Note, Problem } from '@/components/ui/notice';
+import { Callout, Problem } from '@/components/ui/notice';
 import { PlainHeader, Screen, type ScreenHandle } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { TextField, type TextInputRef } from '@/components/ui/text-field';
 import { askForCheck } from '@/lib/chat';
 import { haptics } from '@/lib/haptics';
 import type { Match } from '@/lib/match';
@@ -19,8 +19,7 @@ import { report } from '@/lib/report';
 import { firstName } from '@/lib/sub-options';
 import { addToDraft } from '@/lib/use-chat';
 import { useMatchAction } from '@/lib/use-match-action';
-import { useNow } from '@/lib/use-now';
-import { checkFinished, dateOf, dateWords, formatDate } from '@/lib/when';
+import { dateWords } from '@/lib/when';
 
 const DECISIONS = [
   { value: 'go', label: 'Go ahead', icon: 'thumb' },
@@ -28,12 +27,12 @@ const DECISIONS = [
 ] as const;
 
 /** From the canvas. Someone who knows hiring rules in Texas should read these before release. */
-const steps = (name: string): StepRow[] => [
+export const steps = (name: string): StepRow[] => [
   { icon: 'search', title: 'Order from a screening company', line: 'ID, county criminal and sex-offender. You pay them.' },
   { icon: 'sign', title: `${name} signs consent`, line: `The company emails ${name} the form.` },
   { icon: 'paper', title: 'Read the report', line: 'It goes to you. We never see it.' },
 ];
-const notice = (name: string): StepRow[] => [
+export const notice = (name: string): StepRow[] => [
   { icon: 'mail', title: `Send ${name} a copy and their rights`, line: 'Before you decide. The company can help.' },
   { icon: 'clock', title: `Give ${name} time to reply`, line: 'Reports can hold mistakes.' },
   { icon: 'chat', title: 'Decide, then send a final notice' },
@@ -42,20 +41,15 @@ const notice = (name: string): StepRow[] => [
 /** The school runs the check outside the app. We keep who ran it and when it finished. */
 export function SchoolCheck({ match }: { match: Match }) {
   const screen = useRef<ScreenHandle>(null);
-  const second = useRef<TextInputRef>(null);
   const { doing, problem, run } = useMatchAction();
   const { check } = match;
-  const now = useNow();
   const [decision, setDecision] = useState<'go' | 'no' | null>(check?.saved_at ? 'go' : null);
-  const [company, setCompany] = useState(check?.company ?? '');
-  const [finished, setFinished] = useState(check?.finished_on ? formatDate(check.finished_on.replace(/(\d+)-(\d+)-(\d+)/, '$2$3$1')) : '');
-  const [tried, setTried] = useState(false);
+  const answers = useCheckAnswers({ company: check?.company, finishedOn: check?.finished_on });
+  // Someone they knew before can have a report already.
+  const [have, setHave] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const name = firstName(match.sub?.name);
   const back = { pathname: '/chat/[id]', params: { id: match.id } } as const;
-
-  const wrongCompany = company.trim().length < 2 ? 'Enter who ran the check.' : null;
-  const wrongDate = checkFinished(finished, now);
 
   const tell = () => void emailMatch(match.id, 'news').catch((error) => report(error, 'emailing about the background check'));
 
@@ -71,12 +65,12 @@ export function SchoolCheck({ match }: { match: Match }) {
   }
 
   async function save() {
-    setTried(true);
-    if (wrongCompany) return screen.current?.reveal('company', wrongCompany);
-    if (wrongDate) return screen.current?.reveal('finished', wrongDate);
+    const wrong = answers.submit();
+    if (wrong) return screen.current?.reveal(wrong.name, wrong.message);
     Keyboard.dismiss();
     const worked = await run('save', 'saving a background check', async () => {
-      await saveCheck(match.id, company, dateOf(finished)!);
+      const { company, finishedOn } = answers.value();
+      await saveCheck(match.id, company, finishedOn);
       tell();
     });
     if (!worked) return;
@@ -87,7 +81,7 @@ export function SchoolCheck({ match }: { match: Match }) {
 
   if (match.status !== 'talking') return <Passed name={name} match={match} />;
 
-  const ordered = !!check?.ordered_at;
+  const ordered = !!check?.ordered_at || have;
   return (
     <Screen
       ref={screen}
@@ -99,7 +93,7 @@ export function SchoolCheck({ match }: { match: Match }) {
           {!ordered ? (
             <Button label="I ordered it" busyLabel="Saving" busy={doing === 'order'} hint={`Tells ${name} to look for an email`} onPress={order} />
           ) : decision === 'go' ? (
-            <Button label={check?.saved_at ? 'Save the change' : 'Save and unlock the visit'} busyLabel="Saving" busy={doing === 'save'} done={done} onPress={save} />
+            <Button label={check?.saved_at ? 'Save the change' : match.known ? 'Save the result' : 'Save and unlock the visit'} busyLabel="Saving" busy={doing === 'save'} done={done} onPress={save} />
           ) : (
             <Button kind="secondary" label="Back to chat" onPress={() => router.dismissTo(back)} />
           )}
@@ -118,41 +112,17 @@ export function SchoolCheck({ match }: { match: Match }) {
               router.dismissTo(back);
             }}
           />
+          {match.known && <TextLink label="I already have a report" onPress={() => setHave(true)} />}
         </>
       ) : (
         <>
-          <Callout icon="mail">{`We told ${name} to look for the consent form. Come back here when the report is in.`}</Callout>
+          {!have && <Callout icon="mail">{`We told ${name} to look for the consent form. Come back here when the report is in.`}</Callout>}
           <Field name="decision" label="You read the report. What now?">
             <ChoiceRows options={DECISIONS} selected={decision} onPress={setDecision} />
           </Field>
           {decision === 'go' && (
             <Animated.View entering={FadeIn.duration(180)} style={{ gap: 16 }}>
-              <TextField
-                name="company"
-                label="Who ran it?"
-                value={company}
-                onChangeText={setCompany}
-                error={tried ? wrongCompany : null}
-                placeholder="Company"
-                autoCapitalize="words"
-                autoCorrect={false}
-                maxLength={80}
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => second.current?.focus()}
-              />
-              <TextField
-                ref={second}
-                name="finished"
-                label="Finished"
-                value={finished}
-                onChangeText={(words) => setFinished(words.length < finished.length ? words : formatDate(words))}
-                error={tried ? wrongDate : null}
-                placeholder="MM/DD/YYYY"
-                keyboardType="number-pad"
-                maxLength={10}
-              />
-              <Note icon="shield">{`We keep these two lines and nothing from the report.`}</Note>
+              <CheckFields answers={answers} />
             </Animated.View>
           )}
           {decision === 'no' && (

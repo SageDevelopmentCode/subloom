@@ -90,6 +90,7 @@ export default async function SchoolPage({ params, searchParams }: Props) {
             ]}
           />
         </Card>
+        {school.status === 'approved' && <Bench bench={school.bench} />}
         <Files school={school} />
         <History reviews={school.reviews} />
       </div>
@@ -121,6 +122,23 @@ function forReview(school: SchoolDetail) {
   };
 }
 export type ReviewSchool = ReturnType<typeof forReview>;
+
+/** Only numbers. Who is on a bench is between the school and the sub. */
+function Bench({ bench }: { bench: SchoolDetail['bench'] }) {
+  return (
+    <Card>
+      <h2>Bench</h2>
+      <Facts
+        rows={[
+          ['Subs', `${bench.subs}`],
+          ['Checks that ran out', `${bench.ran_out}`],
+          ['On their way', `${bench.on_their_way}`],
+          ['Open invites', `${bench.invites}`],
+        ]}
+      />
+    </Card>
+  );
+}
 
 function Files({ school }: { school: SchoolDetail }) {
   const hidden = school.status === 'draft' || school.status === 'needs_more' || school.status === 'waitlist';

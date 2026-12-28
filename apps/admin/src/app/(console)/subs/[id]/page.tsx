@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { Facts } from '@/components/review/facts';
 import { History } from '@/components/review/history';
@@ -8,7 +9,7 @@ import { Result } from '@/components/review/result';
 import styles from '@/components/review/review.module.css';
 import { Badge, Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { formatDay, formatTime, howLong, PAPERS, statusOf } from '@/lib/format';
+import { formatDay, formatTime, howLong, KNOWN_BY, PAPERS, statusOf } from '@/lib/format';
 import { requireAdmin } from '@/lib/require-admin';
 import { getSub, type SubDetail } from '@/lib/subs';
 import { nextWaiting } from '@/lib/todo';
@@ -101,6 +102,20 @@ export default async function SubPage({ params, searchParams }: Props) {
               ['ZIP code', [sub.zip, stateName(sub.state)].filter(Boolean).join(', ')],
               ['Joined', sub.person && formatDay(sub.person.created_at)],
               ['Sent', sub.submitted_at && formatTime(sub.submitted_at)],
+              // Most people find us by themselves, so there is nothing to say then.
+              ...(sub.inviters.length > 0
+                ? [
+                    [
+                      'Invited by',
+                      sub.inviters.map((one) => (
+                        <span key={one.id} className={styles.inviter}>
+                          <Link href={`/schools/${one.id}`}>{one.name}</Link>
+                          <span className="muted"> · {KNOWN_BY[one.knows]}</span>
+                        </span>
+                      )),
+                    ] as [string, ReactNode],
+                  ]
+                : []),
             ]}
           />
         </Card>

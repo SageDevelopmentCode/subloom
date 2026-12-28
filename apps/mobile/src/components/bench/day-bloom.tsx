@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
-import { flowerOf } from '@/components/bench/bench-grid';
+import { flowerOf } from '@/components/bench/flowers';
 import { Opened } from '@/components/match/hire-path';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
@@ -51,7 +51,7 @@ export function DayBloom({ days, place, counts, move }: DayBloomProps) {
             <Text type="smallHeavy" color={isNew ? 'ink' : 'muted'} maxFontSizeMultiplier={1.2}>
               {short}
             </Text>
-            <View style={styles.spot}>{opened ? <Opened art={flowerOf(place)} move={playing} size={SIZE} /> : <View style={styles.dot} />}</View>
+            <View style={styles.spot}>{opened ? <Opened art={flowerOf(place).art} move={playing} size={SIZE} /> : <View style={styles.dot} />}</View>
             {count !== undefined && (
               // A new number is a new pill, so it pops as it goes up.
               <Animated.View key={count} entering={opened && playing ? ZoomIn.duration(260) : undefined} style={[styles.count, count === 0 && styles.gap]}>

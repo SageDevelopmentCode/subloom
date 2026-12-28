@@ -17,7 +17,7 @@ const SETTLE = 380;
  */
 export function useMatchNews(userId: string): { news: News[]; moving: string | null } {
   const { matches } = useMatches();
-  const all = useMemo(() => matchNews(matches ?? []), [matches]);
+  const all = useMemo(() => matchNews(matches ?? [], seenMoments(userId)), [matches, userId]);
   const [seen, setSeen] = useState(() => seenMoments(userId));
   const [moving, setMoving] = useState<string | null>(null);
   const arriving = useMemo(() => all.filter(({ key }) => !seen.includes(key)), [all, seen]);

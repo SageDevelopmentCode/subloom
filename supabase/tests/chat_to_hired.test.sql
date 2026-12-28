@@ -203,7 +203,8 @@ select pg_temp.sign_in('kim');
 select unalike(public.my_matches()::text, '%report%', 'the school is not told about a report');
 select pg_temp.sign_in('ana');
 select is(jsonb_array_length(public.waiting_reports()), 2, 'the team sees both');
-create temp table seen as select (public.waiting_reports() -> 0 ->> 'id')::uuid as id;
+-- By its reason, because both came in at the same moment here.
+create temp table seen as select (one ->> 'id')::uuid as id from jsonb_array_elements(public.waiting_reports()) as one where one ->> 'reason' = 'unsafe';
 select is(public.open_report((select id from seen)) ->> 'note', 'They asked for money.', 'with what they wrote');
 select alike(public.open_report((select id from seen))::text, '%Hi Sam!%', 'and the chat it is about');
 select is(public.open_report(gen_random_uuid()), null, 'and nothing without a report');

@@ -18,6 +18,9 @@ const settings = {
 /** Where apps/web runs. */
 export const site = Deno.env.get('WEB_URL') || (local ? 'http://localhost:3001' : '');
 
+/** Where people get the app. Empty until it is in the stores, and emails then only name it. */
+export const appLink = Deno.env.get('APP_URL') ?? '';
+
 /** The app turns the hint into words. See `explain` in apps/mobile/src/lib/errors.ts. */
 export const refuse = (hint: string, status: number) => Response.json({ hint }, { status });
 

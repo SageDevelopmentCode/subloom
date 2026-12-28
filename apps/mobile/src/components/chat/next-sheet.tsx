@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/text';
 import { addressOf, type Match } from '@/lib/match';
 import { emailMatch, finishTime, pickTime, refuseTimes } from '@/lib/match-api';
 import { report } from '@/lib/report';
-import { canJoin, nextOf, offersLeft, stepsDone, videoName } from '@/lib/steps';
+import { canJoin, nextOf, offersLeft, stepsDone, stepsOf, videoName } from '@/lib/steps';
 import { useLargeText } from '@/lib/use-large-text';
 import { useMatchAction } from '@/lib/use-match-action';
 
@@ -51,7 +51,7 @@ export function NextSheet({ match, now, open: isOpen, onClose }: NextSheetProps)
 
   const content = (
     <>
-      <HirePath done={stepsDone(match)} />
+      <HirePath steps={stepsOf(match)} done={stepsDone(match)} />
       <Text type="lead" style={styles.center}>
         {kind === 'set' && meeting === 'visit' && address ? address : next.line}
       </Text>

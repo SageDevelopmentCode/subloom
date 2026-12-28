@@ -45,6 +45,7 @@ const NEWS: Record<string, (from: string) => [title: string, line: string]> = {
   interview_refused: (from) => [`${from} needs another interview time`, 'Open the Subloom app to offer new times.'],
   check_ordered: (from) => [`${from} ordered your background check`, 'Look for an email from the company they picked. You never pay for it.'],
   check_saved: (from) => [`${from} finished your background check`, 'You are one step closer. Open the Subloom app to see what comes next.'],
+  check_renewed: (from) => [`${from} renewed your background check`, 'You stay on their bench. There is nothing you need to do.'],
   visit_times: (from) => [`${from} wants to show you around`, 'Open the Subloom app and tap the time that works for you.'],
   visit_picked: (from) => [`${from} picked a time to visit`, 'Open the Subloom app to see when they are coming.'],
   visit_refused: (from) => [`${from} needs another time to visit`, 'Open the Subloom app to offer new times.'],

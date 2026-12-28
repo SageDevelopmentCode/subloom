@@ -14,6 +14,7 @@ import { AccessibilityInfo, Dimensions, StyleSheet, View, type RefreshControlPro
 import {
   KeyboardAwareScrollView,
   KeyboardController,
+  KeyboardEvents,
   KeyboardStickyView,
   useKeyboardState,
   type KeyboardAwareScrollViewRef,
@@ -57,8 +58,10 @@ export type ScreenProps = PropsWithChildren<{
 /** Time for a new message to take up its space, so a scroll makes room for it too. */
 const SETTLE = 220;
 
-/** Time for the keyboard to finish coming up. */
-const KEYBOARD_UP = 480;
+/** The keyboard says when it is up. The scroll that came with it needs a moment more, and would undo ours. */
+const KEYBOARD_REST = 80;
+/** With a real keyboard connected, nothing comes up and nothing says so. */
+const NO_KEYBOARD = 900;
 
 /** Kept clear under the line being typed: the rest of its box, and a gap before the footer. */
 const CARET_ROOM = 42;
@@ -97,10 +100,8 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
       const target = fields.current.get(name);
       if (message) AccessibilityInfo.announceForAccessibility(message);
       if (target?.focus) {
-        const wait = KeyboardController.isVisible() ? SETTLE : KEYBOARD_UP;
-        target.focus();
         // The keyboard only makes room for the line being typed. What went wrong is under the box, so make room for that too.
-        setTimeout(() => {
+        const makeRoom = () =>
           target.view.current?.measureInWindow((_x, y, _width, height) => {
             const clear = Dimensions.get('window').height - KeyboardController.state().height - footerHeight - 16;
             const hidden = y + height - clear;
@@ -108,7 +109,17 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
             // Scrolled past it. Nothing else brings it back down.
             else if (y < top.current + 12) scroll.current?.scrollTo({ y: Math.max(offset.current + y - top.current - 12, 0), animated: true });
           });
-        }, wait);
+        if (KeyboardController.isVisible()) setTimeout(makeRoom, SETTLE);
+        else {
+          const up = KeyboardEvents.addListener('keyboardDidShow', () => go(KEYBOARD_REST));
+          const giveUp = setTimeout(() => go(0), NO_KEYBOARD);
+          const go = (wait: number) => {
+            up.remove();
+            clearTimeout(giveUp);
+            setTimeout(makeRoom, wait);
+          };
+        }
+        target.focus();
         return;
       }
       setTimeout(() => {
@@ -202,13 +213,15 @@ export function Hero({ scene: Scene, ratio, height = 150, children }: HeroProps)
 }
 
 /** A back button and a heading on one line. */
-export function PlainHeader({ title, back, children }: PropsWithChildren<{ title: string; back: Href }>) {
+export function PlainHeader({ title, back, children }: PropsWithChildren<{ /** Left out when the page starts with its own. */ title?: string; back: Href }>) {
   return (
     <View style={styles.plainHeader}>
       <BackButton fallback={back} />
-      <Text type="screenTitle" style={styles.plainTitle}>
-        {title}
-      </Text>
+      {title && (
+        <Text type="screenTitle" style={styles.plainTitle}>
+          {title}
+        </Text>
+      )}
       {children}
     </View>
   );

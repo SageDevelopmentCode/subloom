@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Account, School } from '@/lib/account';
 import { moveAge } from '@/lib/ages';
 import { createErrorQueue, type Report } from '@/lib/error-queue';
-import { describe, explain, isExpected, markCodeNotSent } from '@/lib/errors';
+import { describe, explain, isExpected, markCodeNotSent, withAnswer } from '@/lib/errors';
 import { landing } from '@/lib/next-route';
 import { flightAt, OPENINGS, progress } from '@/lib/opening';
 import { firstUnfinished, isStepDone, progressAt, questionAfter, QUESTIONS, stepStart, type QuestionId } from '@/lib/questions';
@@ -15,7 +15,7 @@ import { subFlow, SUB_QUESTIONS } from '@/lib/sub-questions';
 import { toggleDay, toggleHalf, weekWords, type Day } from '@/lib/week';
 import { checkSubZip, zipState } from '@/lib/zip-state';
 import { cropBox } from '@/lib/crop-box';
-import { checkCity, checkEmail, checkPhone, checkReferenceEmail, checkStreet, checkZip, formatPhone, formatZip, phoneDigits } from '@/lib/validate';
+import { checkCity, checkEmail, checkKnownEmail, checkPhone, checkReferenceEmail, checkStreet, checkZip, formatPhone, formatZip, phoneDigits } from '@/lib/validate';
 
 const profile = { id: 'u', role: 'school', full_name: 'Kim', phone: '+15550100142', terms_accepted_at: 'now' };
 const school = {
@@ -432,6 +432,26 @@ test('a reference is somebody else, and not the same person twice', () => {
   assert.match(checkReferenceEmail(' Sam@Example.com ', 'sam@example.com', null)!, /your own/);
   assert.match(checkReferenceEmail('DANA@example.com', 'sam@example.com', 'dana@example.com')!, /already added/);
   assert.match(checkReferenceEmail('', 'sam@example.com', null)!, /their email/);
+});
+
+test('a school hears early that it already invited someone', () => {
+  assert.equal(checkKnownEmail('nora@example.com', 'kim@example.com', ['dana@example.com']), null);
+  assert.match(checkKnownEmail(' Nora@Example.com ', 'kim@example.com', ['nora@example.com'])!, /already invited/);
+  assert.match(checkKnownEmail('kim@example.com', 'kim@example.com', [])!, /your own/);
+  assert.match(checkKnownEmail('nora', 'kim@example.com', ['nora'])!, /@/);
+});
+
+test('a no from a server function says why, and is not reported', async () => {
+  // Expo's fetch gives an answer like this one. It is not an `instanceof Response`.
+  const refused = await withAnswer({ context: { status: 400, json: async () => ({ hint: 'already_here' }) } });
+  assert.match(explain(refused), /already on your bench/);
+  assert.ok(isExpected(refused));
+  const broken = await withAnswer({ context: { status: 500, json: () => Promise.reject(new SyntaxError('not JSON')) } });
+  assert.equal(broken.status, 500);
+  assert.match(explain(broken), /our side/);
+  assert.ok(!isExpected(broken));
+  const offline = await withAnswer({ name: 'FunctionsFetchError', context: new TypeError('Network request failed') });
+  assert.match(explain(offline), /No connection/);
 });
 
 test('no training and some training clear each other', () => {

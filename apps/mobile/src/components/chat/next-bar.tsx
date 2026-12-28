@@ -1,5 +1,4 @@
-import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SmallPath } from '@/components/match/hire-path';
 import { Button } from '@/components/ui/button';
@@ -7,18 +6,19 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
-import { STEPS, type Match } from '@/lib/match';
-import { report } from '@/lib/report';
-import { buttonOf, nextOf, stepsDone } from '@/lib/steps';
+import type { Match } from '@/lib/match';
+import { openNext } from '@/lib/open-next';
+import { buttonOf, nextOf, stepsOf } from '@/lib/steps';
 import { useStepMoment } from '@/lib/use-step-moment';
 
 /** Under the name: a flower for each finished step. A new one opens here. */
 export function StepsLine({ match, userId }: { match: Match; userId: string }) {
-  const { shown, opening } = useStepMoment(userId, match.id, stepsDone(match));
+  const { shown, opening } = useStepMoment(userId, match);
+  const { length } = stepsOf(match);
   return (
     <View style={styles.steps}>
-      <SmallPath key={shown} done={shown} opening={opening} size={20} />
-      <Text type="small" maxFontSizeMultiplier={1.3} numberOfLines={1}>{`${shown} of ${STEPS.length} steps`}</Text>
+      <SmallPath key={shown} done={shown} of={length} opening={opening} size={20} />
+      <Text type="small" maxFontSizeMultiplier={1.3} numberOfLines={1}>{`${shown} of ${length} steps`}</Text>
     </View>
   );
 }
@@ -30,22 +30,6 @@ export function NextBar({ match, now, onMore }: NextBarProps) {
   const next = nextOf(match, now);
   if (!next) return null;
   const button = buttonOf(match, now);
-  const params = { id: match.id };
-
-  function press() {
-    switch (button?.to) {
-      case 'times':
-        return router.push({ pathname: '/chat/[id]/times', params: { ...params, kind: next!.meeting! } });
-      case 'check':
-        return router.push({ pathname: '/chat/[id]/check', params });
-      case 'hire':
-        return router.push({ pathname: '/chat/[id]/hire', params });
-      case 'join':
-        return void Linking.openURL(match.interview!.link!).catch((error) => report(error, 'opening a video call'));
-      default:
-        return onMore();
-    }
-  }
 
   return (
     <View style={[styles.bar, next.yours && styles.yours]}>
@@ -61,7 +45,7 @@ export function NextBar({ match, now, onMore }: NextBarProps) {
         </Text>
         <Icon name="down" size={16} strokeWidth={2.8} color={Colors.leaf} />
       </Pressable>
-      {button && <Button label={button.label} style={styles.button} onPress={press} />}
+      {button && <Button label={button.label} style={styles.button} onPress={() => openNext(match, next, button) || onMore()} />}
     </View>
   );
 }

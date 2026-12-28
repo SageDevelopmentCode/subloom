@@ -55,6 +55,103 @@ export type Database = {
         }
         Relationships: []
       }
+      bench_orders: {
+        Row: {
+          day: string
+          match_ids: string[]
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          match_ids: string[]
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          day?: string
+          match_ids?: string[]
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bench_orders_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      known_invites: {
+        Row: {
+          check_company: string | null
+          check_finished_on: string | null
+          claimed_at: string | null
+          created_at: string
+          email: string
+          emailed_at: string | null
+          ended_at: string | null
+          expires_at: string
+          id: string
+          knows: string
+          match_id: string | null
+          name: string
+          reminded_at: string | null
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          check_company?: string | null
+          check_finished_on?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          email: string
+          emailed_at?: string | null
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          knows: string
+          match_id?: string | null
+          name: string
+          reminded_at?: string | null
+          school_id: string
+        }
+        Update: {
+          check_company?: string | null
+          check_finished_on?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          email?: string
+          emailed_at?: string | null
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          knows?: string
+          match_id?: string | null
+          name?: string
+          reminded_at?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "known_invites_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "known_invites_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_messages: {
         Row: {
           body: string
@@ -205,13 +302,16 @@ export type Database = {
           id: string
           invite_emailed_at: string | null
           invited_at: string
+          known: boolean
           message: string
+          paused_at: string | null
           places_open: boolean
           reasons: string[]
           school_id: string
           school_news: string | null
           school_news_at: string | null
           school_news_emailed_at: string | null
+          school_note: string | null
           school_seen_at: string | null
           status: string
           sub_id: string
@@ -241,13 +341,16 @@ export type Database = {
           id?: string
           invite_emailed_at?: string | null
           invited_at?: string
+          known?: boolean
           message: string
+          paused_at?: string | null
           places_open?: boolean
           reasons: string[]
           school_id: string
           school_news?: string | null
           school_news_at?: string | null
           school_news_emailed_at?: string | null
+          school_note?: string | null
           school_seen_at?: string | null
           status?: string
           sub_id: string
@@ -276,13 +379,16 @@ export type Database = {
           id?: string
           invite_emailed_at?: string | null
           invited_at?: string
+          known?: boolean
           message?: string
+          paused_at?: string | null
           places_open?: boolean
           reasons?: string[]
           school_id?: string
           school_news?: string | null
           school_news_at?: string | null
           school_news_emailed_at?: string | null
+          school_note?: string | null
           school_seen_at?: string | null
           status?: string
           sub_id?: string
@@ -1121,9 +1227,19 @@ export type Database = {
         Returns: undefined
       }
       join_bench: { Args: { match: string }; Returns: undefined }
+      known_invite_sent: {
+        Args: {
+          invite: string
+        }
+        Returns: undefined
+      }
       match_emailed: {
         Args: { kind: string; match: string }
         Returns: undefined
+      }
+      my_known_invites: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       my_matches: { Args: Record<PropertyKey, never>; Returns: Json }
       my_saved_subs: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -1133,9 +1249,45 @@ export type Database = {
       }
       open_report: { Args: { report: string }; Returns: Json }
       order_check: { Args: { match: string }; Returns: undefined }
+      pause_sub: {
+        Args: {
+          match: string
+          paused: boolean
+        }
+        Returns: undefined
+      }
       pick_time: {
         Args: { kind: string; match: string; picked: string }
         Returns: undefined
+      }
+      prepare_account_deletion: {
+        Args: {
+          person: string
+        }
+        Returns: {
+          bucket: string
+          path: string
+        }[]
+      }
+      prepare_known_invite: {
+        Args: {
+          address?: string
+          company?: string
+          finished_on?: string
+          invite?: string
+          knows?: string
+          person: string
+          who?: string
+        }
+        Returns: {
+          city: string
+          invite_id: string
+          person_name: string
+          remind: boolean
+          school_name: string
+          to_email: string
+          to_name: string
+        }[]
       }
       prepare_match_email: {
         Args: { kind: string; match: string; person: string }
@@ -1238,7 +1390,29 @@ export type Database = {
         Args: { company: string; finished_on: string; match: string }
         Returns: undefined
       }
+      save_note: {
+        Args: {
+          match: string
+          note: string
+        }
+        Returns: undefined
+      }
+      save_school_details: {
+        Args: {
+          age_max: number
+          age_min: number
+          kid_count: string
+          teaching_styles: string[]
+        }
+        Returns: undefined
+      }
       save_sub: { Args: { saved: boolean; sub: string }; Returns: undefined }
+      school_bench: {
+        Args: {
+          school: string
+        }
+        Returns: Json
+      }
       school_owner_email: { Args: { school: string }; Returns: string }
       search_subs: {
         Args: {
@@ -1269,6 +1443,12 @@ export type Database = {
         Args: { body: string; id: string; match: string }
         Returns: undefined
       }
+      set_call_order: {
+        Args: {
+          orders: Json
+        }
+        Returns: undefined
+      }
       set_hire_step: {
         Args: { done: boolean; match: string; step: string }
         Returns: undefined
@@ -1276,6 +1456,18 @@ export type Database = {
       settle_report: { Args: { report: string }; Returns: undefined }
       settle_vouch: { Args: { answer: string }; Returns: undefined }
       sub_email: { Args: { sub: string }; Returns: string }
+      sub_inviters: {
+        Args: {
+          sub: string
+        }
+        Returns: Json
+      }
+      take_back_known_invite: {
+        Args: {
+          invite: string
+        }
+        Returns: undefined
+      }
       vouch_page: { Args: { token: string }; Returns: Json }
       vouch_sent: { Args: { vouch: string }; Returns: undefined }
       waiting_reports: { Args: Record<PropertyKey, never>; Returns: Json }

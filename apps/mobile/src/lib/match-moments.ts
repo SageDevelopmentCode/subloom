@@ -7,14 +7,15 @@ import { firstName } from '@/lib/sub-options';
  * needs an answer, and that they made it onto a bench. A school sees a yes until it has opened it. A no is
  * never news: it waits in Chat.
  */
-export function matchNews(matches: readonly Match[]): News[] {
+export function matchNews(matches: readonly Match[], seen: readonly string[] = [], now = Date.now()): News[] {
   return matches.flatMap((match): News[] => {
     const { id, status, school, sub, days, unseen } = match;
     const href = `/chat/${id}` as const;
     if (status === 'invited' && school) {
       return [{ key: `invite:${id}`, kind: 'invite', title: `${school.name} wants you`, line: `To sub on ${dayNames(days)}`, href }];
     }
-    if (status === 'bench' && school && unseen) {
+    // Later there are other things to look at in that chat, and joining is not news twice.
+    if (school && unseen && benchIsNew(match, seen, now)) {
       return [{ key: `bench:${id}`, kind: 'yes', title: 'You are on the bench!', line: `${school.name} picked you`, href: `${href}/bench` }];
     }
     // After that there are times and messages, which Chat has the words for.

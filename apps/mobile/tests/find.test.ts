@@ -122,10 +122,10 @@ test('a yes and an open invite are news, and a no is not', () => {
 
 test('the bench says where it stands and offers the one thing that fits', () => {
   const all: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri'];
-  assert.equal(benchWords([], false).title, 'No subs on your bench yet');
-  assert.equal(benchWords([], true).line, null);
-  assert.deepEqual(benchWords([sub('Sam', ['mon', 'tue', 'wed', 'fri'])], true), { title: '1 sub on your bench', line: null });
-  assert.deepEqual(benchWords([sub('A', all), sub('B', all)], false), { title: '2 subs on your bench', line: null });
+  assert.equal(benchWords(0, 0, false).title, 'No subs on your bench yet');
+  assert.equal(benchWords(0, 0, true).line, null);
+  assert.deepEqual(benchWords(1, 1, true), { title: '1 sub on your bench', line: null });
+  assert.deepEqual(benchWords(2, 2, false), { title: '2 subs on your bench', line: null });
 
   assert.deepEqual(findButton([], false), { label: 'Find your first sub', quiet: false });
   assert.deepEqual(findButton([], true), { label: 'Find more subs', quiet: true });

@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { AppState } from 'react-native';
 
 import { signUpOf } from '@/lib/account';
+import { fetchKnownInvites, type KnownInvite } from '@/lib/bench-api';
 import type { Match } from '@/lib/match';
 import { fetchMatches, seeMatch } from '@/lib/match-api';
 import { report } from '@/lib/report';
@@ -11,6 +12,8 @@ import { supabase } from '@/lib/supabase';
 type MatchesState = {
   /** Null until they are loaded the first time. */
   matches: Match[] | null;
+  /** People a school knows, who it asked by email and who did not answer yet. */
+  invites: KnownInvite[];
   /** Why they could not be loaded. What was there before stays. */
   loadError: unknown;
   /** Reads them again. Throws when that fails. */
@@ -35,7 +38,8 @@ export function MatchesProvider({ children }: PropsWithChildren) {
   const { account } = useSession();
   // Nobody has any before they are approved.
   const who = signUpOf(account)?.status === 'approved' ? account!.profile.id : null;
-  const [loaded, setLoaded] = useState<{ who: string; matches: Match[] } | null>(null);
+  const asSchool = !!account?.school;
+  const [loaded, setLoaded] = useState<{ who: string; matches: Match[]; invites: KnownInvite[] } | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   // A slow answer must not put back what a newer one already changed.
   const newest = useRef(0);
@@ -44,9 +48,9 @@ export function MatchesProvider({ children }: PropsWithChildren) {
     if (!who) return [];
     const turn = ++newest.current;
     try {
-      const matches = await fetchMatches();
+      const [matches, invites] = await Promise.all([fetchMatches(), asSchool ? fetchKnownInvites() : []]);
       if (turn === newest.current) {
-        setLoaded({ who, matches });
+        setLoaded({ who, matches, invites });
         setLoadError(null);
       }
       return matches;
@@ -55,7 +59,7 @@ export function MatchesProvider({ children }: PropsWithChildren) {
       if (turn === newest.current) setLoadError(error);
       throw error;
     }
-  }, [who]);
+  }, [who, asSchool]);
 
   useEffect(() => {
     if (!who) return;
@@ -104,7 +108,10 @@ export function MatchesProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo<MatchesState>(
-    () => ({ matches: who && loaded?.who === who ? loaded.matches : null, loadError, refresh, see }),
+    () => {
+      const mine = who && loaded?.who === who ? loaded : null;
+      return { matches: mine?.matches ?? null, invites: mine?.invites ?? [], loadError, refresh, see };
+    },
     [who, loaded, loadError, refresh, see]
   );
   return <MatchesContext value={value}>{children}</MatchesContext>;

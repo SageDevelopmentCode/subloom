@@ -50,6 +50,12 @@ const AFTER_YES: { icon: IconName; title: string; line: string }[] = [
   { icon: 'school', title: 'A visit', line: 'You see the school before you decide' },
 ];
 
+/** The two know each other already, so they don't have to meet first. */
+const AFTER_YES_KNOWN: typeof AFTER_YES = [
+  { icon: 'shield', title: 'Background check', line: 'The school runs it and pays for it' },
+  { icon: 'paper', title: 'The work papers', line: 'You fill them in with the school' },
+];
+
 function Invite({ match, school }: SubMatchProps) {
   const { doing, problem, run } = useMatchAction();
   const largeText = useLargeText();
@@ -110,11 +116,16 @@ function Invite({ match, school }: SubMatchProps) {
       </View>
       <Card style={styles.card}>
         <InviteFacts match={match} />
-        <Message from={`${school.person} wrote`}>{match.message}</Message>
+        {/* An invite by email has no message of its own, so nothing is put in their mouth. */}
+        {match.known ? (
+          <Text type="body">{`${school.person} knows you already, so there is no interview or visit.`}</Text>
+        ) : (
+          <Message from={`${school.person} wrote`}>{match.message}</Message>
+        )}
       </Card>
       <Card style={styles.card}>
         <Text type="strong">If you say yes</Text>
-        {AFTER_YES.map(({ icon, title, line }, i) => (
+        {(match.known ? AFTER_YES_KNOWN : AFTER_YES).map(({ icon, title, line }, i) => (
           <View key={title} style={styles.step} accessible>
             <View style={[styles.badge, { backgroundColor: Tints[i + 2].bg }]}>
               <Icon name={icon} size={21} color={Tints[i + 2].ink} />
@@ -128,7 +139,7 @@ function Invite({ match, school }: SubMatchProps) {
           </View>
         ))}
         <Text type="body" color="muted">
-          The school sees where you worked, but not your last name, number or address yet. They hire and pay you, and you can stop at any step.
+          {`The school sees where you worked, but not your ${match.known ? '' : 'last name, '}number or address yet. They hire and pay you, and you can stop at any step.`}
         </Text>
       </Card>
       {largeText && answerBy}
@@ -152,7 +163,12 @@ function Closed({ match, school }: SubMatchProps) {
       </Callout>
       <Card style={styles.card}>
         <InviteFacts match={match} />
-        <Message from={`${school.person} wrote`}>{match.message}</Message>
+        {/* An invite by email has no message of its own, so nothing is put in their mouth. */}
+        {match.known ? (
+          <Text type="body">{`${school.person} knows you already, so there is no interview or visit.`}</Text>
+        ) : (
+          <Message from={`${school.person} wrote`}>{match.message}</Message>
+        )}
       </Card>
     </Screen>
   );

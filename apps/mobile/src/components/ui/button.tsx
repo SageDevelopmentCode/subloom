@@ -18,6 +18,8 @@ type ButtonProps = {
   /** What it did, such as "Saved". Shown with a check for the moment before the screen closes. */
   done?: string | null;
   disabled?: boolean;
+  /** It takes something away. Only for a secondary one. */
+  danger?: boolean;
   hint?: string;
   /** What it earns, at the end of the button. */
   badge?: { label: string; spoken: string };
@@ -33,6 +35,7 @@ export function Button({
   busyLabel,
   done,
   disabled = false,
+  danger = false,
   hint,
   badge,
   style,
@@ -40,7 +43,7 @@ export function Button({
   const showBusy = useSettled(busy) && !done;
   const words = done || (showBusy && busyLabel ? busyLabel : label);
   const primary = kind === 'primary';
-  const ink = primary ? Colors.white : Colors.ink;
+  const ink = primary ? Colors.white : danger ? Colors.danger : Colors.ink;
   const depth = primary ? 4 : 3;
   const edge = primary ? Colors.leafDark : Colors.secondaryLine;
 

@@ -7,15 +7,13 @@ import type { ScreenHandle } from '@/components/ui/screen';
 import { useErrors } from '@/lib/form';
 import { saveSchool } from '@/lib/school-api';
 import { useDraft } from '@/lib/school-draft';
-import { TEACHING_STYLES } from '@/lib/school-options';
+import { TEACHING_STYLES, type TeachingStyle } from '@/lib/school-options';
 import { useQuestion } from '@/lib/use-question';
-
-type Style = (typeof TEACHING_STYLES)[number]['value'];
 
 export default function StylesQuestion() {
   const { account, saving, problem, answer } = useQuestion('styles');
   const screen = useRef<ScreenHandle>(null);
-  const [draft, change] = useDraft('styles', { styles: (account?.school?.teaching_styles ?? []) as Style[] });
+  const [draft, change] = useDraft('styles', { styles: (account?.school?.teaching_styles ?? []) as TeachingStyle[] });
   const errors = useErrors({ styles: draft.styles.length > 0 ? null : 'Pick at least one.' });
 
   async function next() {

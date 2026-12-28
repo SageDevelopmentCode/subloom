@@ -1,34 +1,27 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Bud } from '@/components/art/bud';
-import { Aster, Cornflower, Poppy, Sunflower } from '@/components/art/step-marks';
+import { flowerOf } from '@/components/bench/flowers';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
-import { freeCounts } from '@/lib/bench';
+import { freeCounts, isReady, type Standing } from '@/lib/bench';
 import { haptics } from '@/lib/haptics';
 import { dayStates, type SubView } from '@/lib/school-view';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 import { DAYS, weekWords, type Day } from '@/lib/week';
 
-/** Each sub has a flower of their own, so a row is easy to follow. `tip` and `shade` color its bud. */
-const FLOWERS: { art: ComponentType<{ width: number; height: number }>; tip: string; shade: string }[] = [
-  { art: Sunflower, tip: '#FFC933', shade: '#F2A81D' },
-  { art: Aster, tip: '#C9A5EA', shade: '#A47CD0' },
-  { art: Poppy, tip: '#F2785C', shade: '#D65440' },
-  { art: Cornflower, tip: '#7DB2E8', shade: '#4E86C6' },
-];
 const HEAD = 34;
 
-/** The flower of the sub in this place on the bench. */
-export const flowerOf = (place: number) => FLOWERS[Math.max(place, 0) % FLOWERS.length].art;
+/** One sub on the bench, and how they are doing. */
+export type BenchRow = { id: string; sub: SubView; how: Standing };
 
 type BenchGridProps = {
-  bench: readonly SubView[];
-  onOpen: (sub: SubView) => void;
+  bench: readonly BenchRow[];
+  onOpen: (id: string) => void;
   /** Looks for someone who is free that day. */
   onDay: (day: Day) => void;
   /** The button for the week as a whole. */
@@ -36,12 +29,12 @@ type BenchGridProps = {
 };
 
 /**
- * Who can cover each day: a flower for a whole day, a bud for half of one, and how many there are. Under
- * each day is a button to find someone for it, which is all there is while the bench is empty.
+ * Who can cover each day: a flower for a whole day, a bud for half of one, and how many there are. Someone who
+ * can't be asked right now is pale and says why, and doesn't count. Under each day is a button to find someone for it, which is all there is while the bench is empty.
  */
 export function BenchGrid({ bench, onOpen, onDay, footer }: BenchGridProps) {
   const largeText = useLargeText();
-  const counts = freeCounts(bench);
+  const counts = freeCounts(bench.filter(({ how }) => isReady(how)).map(({ sub }) => sub));
 
   return (
     <Card style={styles.card}>
@@ -63,26 +56,34 @@ export function BenchGrid({ bench, onOpen, onDay, footer }: BenchGridProps) {
           ))}
         </View>
       )}
-      {bench.map((sub, i) => {
-        const { art: Flower, tip, shade } = FLOWERS[i % FLOWERS.length];
+      {bench.map(({ id, sub, how }, i) => {
+        const { art: Flower, tip, shade } = flowerOf(i);
+        const why = how === 'paused' ? 'Paused' : how === 'ran_out' ? 'No check' : null;
         return (
           <Pressable
-            key={sub.id}
+            key={id}
             onPressIn={haptics.press}
-            onPress={() => onOpen(sub)}
+            onPress={() => onOpen(id)}
             accessibilityRole="button"
-            accessibilityLabel={`${sub.name}. ${weekWords(sub) ?? ''}`}
+            accessibilityLabel={[sub.name, how === 'ran_out' ? 'Their check ran out' : why, weekWords(sub)].filter(Boolean).join('. ')}
             style={({ pressed }) => [largeText ? styles.stacked : styles.row, styles.sub, pressed && { opacity: 0.55 }]}>
-            <Text type="label" style={!largeText && styles.name} numberOfLines={largeText ? 2 : 1} maxFontSizeMultiplier={1.6}>
-              {largeText ? sub.name : firstName(sub.name)}
-            </Text>
+            <View style={!largeText && styles.name}>
+              <Text type="label" numberOfLines={largeText ? 2 : 1} maxFontSizeMultiplier={1.6}>
+                {largeText ? sub.name : firstName(sub.name)}
+              </Text>
+              {why && (
+                <Text type="smallHeavy" style={{ color: how === 'ran_out' ? Colors.waitInk : Colors.muted }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+                  {why}
+                </Text>
+              )}
+            </View>
             {largeText ? (
               <Text type="body" color="muted">
                 {weekWords(sub)}
               </Text>
             ) : (
               dayStates(sub).map(({ day, free }) => (
-                <View key={day} style={styles.slot}>
+                <View key={day} style={[styles.slot, why && styles.pale]}>
                   {free === 'all' && <Flower width={HEAD} height={HEAD} />}
                   {free === 'half' && <Bud tip={tip} shade={shade} width={22} height={27} />}
                   {free === 'none' && <View style={styles.dash} />}
@@ -142,6 +143,7 @@ const styles = StyleSheet.create({
   name: { width: NAME, paddingRight: 6 },
   day: { flex: 1, textAlign: 'center', paddingBottom: 8 },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  pale: { opacity: 0.32 },
   dash: { width: 10, height: 3, borderRadius: 2, backgroundColor: Colors.secondaryLine },
   counts: { paddingTop: 7, borderTopWidth: 1.5, borderTopColor: Colors.line },
   heading: { gap: 1, paddingBottom: 12 },

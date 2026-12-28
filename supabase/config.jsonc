@@ -478,6 +478,14 @@
     // The same.
     "match-email": {
       "verify_jwt": false
+    },
+    // The same.
+    "ask-to-join": {
+      "verify_jwt": false
+    },
+    // The same.
+    "delete-account": {
+      "verify_jwt": false
     }
   },
 

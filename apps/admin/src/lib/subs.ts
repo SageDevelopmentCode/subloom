@@ -58,9 +58,13 @@ export async function getSub(id: string) {
   if (error) throw error;
   if (!data) return null;
 
-  const email = await supabase.rpc('sub_email', { sub: id });
+  const [email, inviters] = await Promise.all([supabase.rpc('sub_email', { sub: id }), supabase.rpc('sub_inviters', { sub: id })]);
   if (email.error) throw email.error;
-  return { ...data, email: email.data as string | null };
+  if (inviters.error) throw inviters.error;
+  return { ...data, email: email.data as string | null, inviters: inviters.data as Inviter[] };
 }
+
+/** A school that asked this person to sign up, because it knows them already. */
+export type Inviter = { id: string; name: string | null; knows: string };
 
 export type SubDetail = NonNullable<Awaited<ReturnType<typeof getSub>>>;

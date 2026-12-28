@@ -17,13 +17,16 @@ apps/
     src/app/(app)/(tabs)/ The tabs: Bench or Profile, Find subs, and Chat
     src/app/(app)/find/   How a school looks at, compares and invites a sub
     src/app/(app)/chat/   One school and one sub: the invite, the chat, and each step to the bench
+    src/app/(app)/bench/  One sub on the bench, renewing a check, call order, who is in progress, and adding someone
+    src/app/(app)/settings/  A school's details, signing out, and deleting the account
     src/app/(app)/profile/  Where an approved sub builds their profile
     src/lib/profile.ts    The profile score, and what fills it
     src/lib/find.ts       The search filters, and what to loosen when nobody is found
     src/lib/match.ts      Where an invite stands, and whose turn it is
     src/lib/steps.ts      What comes next between a yes and the bench
     src/lib/use-chat.ts   Live messages, and the ones still waiting to send
-    src/lib/bench.ts      Which days a school has covered
+    src/lib/bench.ts      Which days a school has covered, who is asked first, and when a check runs out
+    src/lib/known.ts      Where an invite by email stands
     src/lib/moments.ts    Which celebrations are due. Each plays once per phone
     src/components/ui/    Shared buttons, fields, sheets and screen layouts
     src/components/art/   Drawings from the V3 Garden art design
@@ -125,7 +128,12 @@ When a school invites a sub, the `match-email` function emails the sub. When the
 1. Run `npm run db:push`.
 2. `npx supabase functions deploy match-email`
 
-Both functions share `supabase/functions/_shared/mail.ts`. When that file changes, deploy `match-email` and `ask-for-vouch` again.
+A school can also ask someone it already knows, by email. The `ask-to-join` function sends that invite and one reminder. The person signs up with that same email address and you check their ID as usual. After that the school's invite is waiting in the app. They skip the interview and the visit, but nobody reaches a bench without a background check.
+
+3. `npx supabase functions deploy ask-to-join`
+4. Once the app has a download page, add the link to that email: `npx supabase secrets set APP_URL=https://<download page>`. Until then the email only names the app.
+
+`match-email`, `ask-for-vouch`, `ask-to-join` and `delete-account` share `supabase/functions/_shared/mail.ts`. When that file changes, deploy all four again.
 
 To try it on your computer, run `npx supabase functions serve`, then add a school and some subs to the local database:
 
@@ -133,13 +141,26 @@ To try it on your computer, run `npx supabase functions serve`, then add a schoo
 docker exec -i supabase_db_subloom psql -U postgres < supabase/samples/find-a-sub.sql
 ```
 
-Sign in as `school@find.test` or `sam@find.test`. Run the file again to start over. To see a chat from both sides, sign in as the school on one simulator and as the sub on another.
+Sign in as `school@find.test` or `sam@find.test`. Run the file again to start over. For a full bench to look after, run `supabase/samples/manage-bench.sql` the same way afterwards. To see a chat from both sides, sign in as the school on one simulator and as the sub on another.
+
+### Setting up account deletion
+
+A school can delete its account under Settings in the app. The `delete-account` function removes their files first, then the account and everything that belongs to it. Until it is deployed, the app says it did not work and nothing is deleted.
+
+1. Run `npm run db:push`.
+2. `npx supabase functions deploy delete-account`
+
+Reports about a chat are not lost this way. If one is still open, the database keeps a copy for 90 days and posts to the sign-ups channel. Read them in the SQL editor:
+
+```sql
+select * from private.kept_reports;
+```
 
 ## Alerts in Discord
 
 The database posts to two Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub adds a credential to check, someone from a past job has a doubt or a safety concern, or someone reports a chat.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub adds a credential to check, someone from a past job has a doubt or a safety concern, or someone reports a chat. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
 
 Both show the person's name, email and phone, except for a report about a chat, which only links to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
@@ -196,6 +217,10 @@ A post that fails is not tried again. Errors that crash the app outside its Java
 
 - **Credentials.** Approved subs can add a certificate, degree or CPR card. Compare the photo with what they typed, then pick **Checked** or **Could not confirm** with a reason. Only checked ones get a green check that schools will see. Subs can't set this themselves.
 - **What past jobs say.** When someone vouches, the sub sees their name and nothing else. A "No", a safety concern, or "I do not know this person" is never shown to the sub: they keep seeing "Asked". Those wait in **To do today**, with safety concerns first. Call the person, then pick **I dealt with this**.
+
+### What you see about a bench
+
+An approved school's page shows how many subs are on its bench, how many checks ran out, how many people are on their way, and how many invites by email are open. A sub's page says which school invited them, and how the school knows them.
 
 ### When someone reports a chat
 

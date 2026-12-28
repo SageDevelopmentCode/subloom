@@ -1,10 +1,10 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AnswerLine, AnswerRow, Pencil } from '@/components/match/answer-row';
 import { Message } from '@/components/match/invite-facts';
 import { Card } from '@/components/ui/card';
-import { Icon, type IconName } from '@/components/ui/icon';
 import { Note } from '@/components/ui/notice';
 import { QuestionScreen } from '@/components/ui/question';
 import { Text } from '@/components/ui/text';
@@ -87,12 +87,12 @@ export default function InviteSend() {
       }
       onContinue={send}>
       <Card style={styles.card}>
-        <Row icon="calendar" title={days.length > 0 ? capital(dayNames(days)) : 'No days picked'} line="When you need them" to="/find/invite" />
-        <View style={styles.line} />
-        <Row icon="bell" title={capital(reasonWords(reasons))} line="What for" to="/find/invite/reason" />
-        <View style={styles.line} />
-        <Row icon="card" title={`$${sub.rate} an hour`} line={`${name}'s own rate. ${shiftPay(sub.rate, 7)} for a 7-hour day`} />
-        <View style={styles.line} />
+        <AnswerRow icon="calendar" title={days.length > 0 ? capital(dayNames(days)) : 'No days picked'} line="When you need them" to="/find/invite" />
+        <AnswerLine />
+        <AnswerRow icon="bell" title={capital(reasonWords(reasons))} line="What for" to="/find/invite/reason" />
+        <AnswerLine />
+        <AnswerRow icon="card" title={`$${sub.rate} an hour`} line={`${name}'s own rate. ${shiftPay(sub.rate, 7)} for a 7-hour day`} />
+        <AnswerLine />
         <Pressable
           onPressIn={haptics.press}
           onPress={() => router.dismissTo('/find/invite/message')}
@@ -111,52 +111,10 @@ export default function InviteSend() {
   );
 }
 
-const Pencil = () => <Icon name="pencil" size={16} strokeWidth={2.4} color={Colors.leafBright} />;
-
-/** One answer. Without `to` it is only there to read. */
-function Row({ icon, title, line, to }: { icon: IconName; title: string; line: string; to?: Href }) {
-  const content = (
-    <>
-      <View style={styles.badge}>
-        <Icon name={icon} size={22} color={Colors.leaf} />
-      </View>
-      <View style={styles.fill}>
-        <Text type="strong">{title}</Text>
-        <Text type="body" color="muted">
-          {line}
-        </Text>
-      </View>
-      {to && <Pencil />}
-    </>
-  );
-  if (!to) {
-    return (
-      <View accessible accessibilityLabel={`${title}. ${line}`} style={styles.row}>
-        {content}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      onPressIn={haptics.press}
-      onPress={() => router.dismissTo(to)}
-      accessibilityRole="button"
-      accessibilityLabel={`${line}: ${title}`}
-      accessibilityHint="Opens it so you can change it"
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      {content}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   center: { textAlign: 'center' },
   card: { paddingVertical: 6, paddingHorizontal: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 18 },
   pressed: { backgroundColor: Colors.selected },
-  badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: Colors.selected },
-  line: { height: 1.5, marginHorizontal: 10, backgroundColor: Colors.lineSoft },
   message: { padding: 10, borderRadius: 18 },
   pencil: { position: 'absolute', top: 24, right: 24 },
 });

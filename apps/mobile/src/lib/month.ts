@@ -43,3 +43,12 @@ export function dayOf(date: Date): string {
 export function shortDay(date: Date): string {
   return `${NAMES[date.getMonth()]} ${date.getDate()}`;
 }
+
+const WHOLE = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "August", or "August 2026" when that was another year than `today`. */
+export function monthName(iso: string, today: string): string {
+  const date = new Date(iso);
+  const year = date.getFullYear();
+  return `${WHOLE[date.getMonth()]}${year === Number(today.slice(0, 4)) ? '' : ` ${year}`}`;
+}

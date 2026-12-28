@@ -18,10 +18,10 @@ import { Colors, Gutter, MaxFormWidth } from '@/constants/theme';
 import { linesOf } from '@/lib/chat';
 import { explainBriefly } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
-import { dayNames, isOpen, otherName, profileOf, STEPS, whereItStands, type Match } from '@/lib/match';
+import { dayNames, isOpen, otherName, profileOf, whereItStands, type Match } from '@/lib/match';
 import { shortDay } from '@/lib/month';
 import { report } from '@/lib/report';
-import { stepsDone } from '@/lib/steps';
+import { stepsDone, stepsOf } from '@/lib/steps';
 import { firstName } from '@/lib/sub-options';
 import { useChat, useDraft } from '@/lib/use-chat';
 import { useLargeText } from '@/lib/use-large-text';
@@ -65,7 +65,7 @@ export function ChatRoom({ match, userId }: ChatRoomProps) {
             onPressIn={haptics.select}
             onPress={explain}
             accessibilityRole="button"
-            accessibilityLabel={`${name}, ${stepsDone(match)} of ${STEPS.length} steps done`}
+            accessibilityLabel={`${name}, ${stepsDone(match)} of ${stepsOf(match).length} steps done`}
             accessibilityHint="Shows every step"
             style={({ pressed }) => [styles.fill, pressed && { opacity: 0.6 }]}>
             <Text type="screenTitle" numberOfLines={1} style={styles.name}>
@@ -134,9 +134,11 @@ function Beginning({ match, from }: { match: Match; from: string }): ReactElemen
   return (
     <View style={styles.beginning}>
       <Text type="note" style={styles.center}>
-        {asSchool ? `You asked ${from} to sub on ${dayNames(match.days)}` : `${from} asked you to sub on ${dayNames(match.days)}`}
+        {match.known
+          ? asSchool ? `You asked ${from} to join your bench` : `${from} asked you to join their bench`
+          : asSchool ? `You asked ${from} to sub on ${dayNames(match.days)}` : `${from} asked you to sub on ${dayNames(match.days)}`}
       </Text>
-      <Message from={asSchool ? 'You wrote' : `${from} wrote`}>{match.message}</Message>
+      {!match.known && <Message from={asSchool ? 'You wrote' : `${from} wrote`}>{match.message}</Message>}
       <Text type="note" style={styles.center}>
         {`${asSchool ? from : 'You'} said yes${match.answered_at ? ` on ${shortDay(new Date(match.answered_at))}` : ''}`}
       </Text>

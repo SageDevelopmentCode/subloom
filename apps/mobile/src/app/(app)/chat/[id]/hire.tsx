@@ -142,7 +142,7 @@ function HireList({ match }: { match: Match }) {
             </Text>
             <Text type="lead" color="muted">{`${shiftPay(match.rate, 7)} for a 7-hour day`}</Text>
           </View>
-          <Text type="body" color="muted" style={styles.center}>{`This is the rate in your invite. Make sure you and ${name} both expect it.`}</Text>
+          <Text type="body" color="muted" style={styles.center}>{`This is the rate in ${match.known ? `${name}'s profile` : 'your invite'}. Make sure you and ${name} both expect it.`}</Text>
           <TextLink icon="chat" label="Talk about it in the chat" onPress={() => ask(`Before we finish: is $${match.rate} an hour still right for you?`)} />
           {answer('pay', `We agreed on $${match.rate} an hour`)}
         </>

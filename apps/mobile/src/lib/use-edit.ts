@@ -1,12 +1,13 @@
-import { router, useNavigation, usePreventRemove } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import type { Account } from '@/lib/account';
 import { haptics } from '@/lib/haptics';
 import { markChanged } from '@/lib/just-changed';
 import { dueMoments } from '@/lib/moments';
 import { seenMoments } from '@/lib/moments-seen';
+import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { useStep } from '@/lib/use-step';
 
 /** Long enough to see the check, short enough not to wait for it. */
@@ -28,22 +29,9 @@ export function useEdit<T extends object>(saved: T, { start, also = false }: { s
   const navigation = useNavigation();
   // What the button says once it worked, until the screen closes.
   const [done, setDone] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
 
   // Someone who was signed out has nothing left to save.
-  usePreventRemove(dirty && !done && !leaving && !!account, ({ repeat }) => {
-    Alert.alert('Leave without saving?', 'Your changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Leave',
-        style: 'destructive',
-        onPress: () => {
-          setLeaving(true);
-          repeat();
-        },
-      },
-    ]);
-  });
+  useLeaveGuard(dirty && !done && !!account);
 
   function change(patch: Partial<T>) {
     newest.current = { ...newest.current, ...patch };

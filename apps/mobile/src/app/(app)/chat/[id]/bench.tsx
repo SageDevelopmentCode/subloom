@@ -11,11 +11,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Hero, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { freeCounts, onBench } from '@/lib/bench';
+import { freeCounts, onBench, readyBench } from '@/lib/bench';
 import { haptics } from '@/lib/haptics';
 import { addressOf, profileOf, type Match } from '@/lib/match';
 import { BENCH_KEYS, benchKey, benchMoment, type BenchMoment } from '@/lib/match-moments';
 import { useMatches } from '@/lib/matches';
+import { dayOf } from '@/lib/month';
 import { markMomentsSeen, seenMoments } from '@/lib/moments-seen';
 import { useSession } from '@/lib/session';
 import { firstName } from '@/lib/sub-options';
@@ -42,7 +43,8 @@ function Joined({ match }: { match: Match }) {
   const school = match.school;
   const benches = onBench(matches ?? []);
 
-  const counts = sub ? freeCounts(benches.flatMap((one) => profileOf(one) ?? [])).map(({ count }) => count) : undefined;
+  // Someone who is paused or needs a new check doesn't cover a day.
+  const counts = sub ? freeCounts(readyBench(matches ?? [], dayOf(new Date()))).map(({ count }) => count) : undefined;
   const days = sub ? DAYS.map(({ value }) => value).filter((day) => sub.mornings.includes(day) || sub.afternoons.includes(day)) : match.days;
   // A gap that only this one filled.
   const filled = !!counts && counts.every((count) => count > 0) && DAYS.some(({ value }, i) => days.includes(value) && counts[i] === 1);

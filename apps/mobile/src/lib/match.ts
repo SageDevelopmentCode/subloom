@@ -30,6 +30,10 @@ export type Match = {
   check?: { ordered_at: string | null; company: string | null; finished_on: string | null; saved_at: string | null };
   /** What the school ticks off before hiring. Null for the sub. */
   hire?: Record<HireStep, boolean> | null;
+  /** The school knew them already, so the two skip the interview and the visit. */
+  known?: boolean;
+  /** For the school, while they are on its bench. The sub never gets any of it. */
+  bench?: { paused_at: string | null; note: string | null; order: Partial<Record<Day, number>> } | null;
   /** For the school. Once it is over, only the name is left. */
   sub: SubView | OverSub | null;
   /** For the sub. */
@@ -137,9 +141,6 @@ export function firstMessage({ subName, ages, styles, days }: Asking): string {
   const ask = one ? `Could you be our ${one.name} sub?` : days.length === 0 ? 'Could you sub for us?' : `Could you sub for us on ${dayNames(days)}?`;
   return [`Hi ${firstName(subName)}!`, about && `We ${about}.`, ask].filter(Boolean).join(' ');
 }
-
-/** The steps from an invite to the bench. */
-export const STEPS = ['Invite', 'Interview', 'Check', 'Visit'] as const;
 
 /** One line for the list of chats: where it stands, and what is next. */
 export function whereItStands(match: Match, now: number): string {

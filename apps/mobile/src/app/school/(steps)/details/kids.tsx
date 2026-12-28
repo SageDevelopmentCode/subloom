@@ -7,16 +7,8 @@ import type { ScreenHandle } from '@/components/ui/screen';
 import { useErrors } from '@/lib/form';
 import { saveSchool } from '@/lib/school-api';
 import { useDraft } from '@/lib/school-draft';
+import { KID_COUNTS, type KidCount } from '@/lib/school-options';
 import { useQuestion } from '@/lib/use-question';
-
-const COUNTS = [
-  { value: '1-10', label: '1 to 10' },
-  { value: '11-20', label: '11 to 20' },
-  { value: '21-40', label: '21 to 40' },
-  { value: '41+', label: '41 or more' },
-] as const;
-
-type KidCount = (typeof COUNTS)[number]['value'];
 
 export default function KidsQuestion() {
   const { account, saving, problem, answer } = useQuestion('kids');
@@ -34,7 +26,7 @@ export default function KidsQuestion() {
     <QuestionScreen ref={screen} title="How many kids do you have?" problem={problem} busy={saving} onContinue={next}>
       <Field name="kids" error={errors.error('kids')}>
         <ChoiceRows
-          options={COUNTS}
+          options={KID_COUNTS}
           selected={draft.kids}
           wrong={!!errors.error('kids')}
           onPress={(kids) => change({ kids })}

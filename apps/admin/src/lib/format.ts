@@ -35,6 +35,8 @@ export function addressLines({ street, street2, city, state, zip }: Address): st
 }
 
 export const KIDS: Record<string, string> = { '1-10': '1 to 10', '11-20': '11 to 20', '21-40': '21 to 40', '41+': '41 or more' };
+/** How a school knows someone it invited by email. Follows the name of the school. */
+export const KNOWN_BY: Record<string, string> = { worked_here: 'Worked there before', parent: 'A parent there', other: 'Knows them another way' };
 export const ROLES: Record<string, string> = { owner: 'Owner', director: 'Director', lead_teacher: 'Lead teacher' };
 export const ACCREDITED: Record<string, string> = { yes: 'Yes', no: 'No', unsure: 'Not sure' };
 export const PAPERS: Record<string, string> = { proof: 'Paper', id_front: 'ID, front', id_back: 'ID, back', selfie: 'Selfie' };

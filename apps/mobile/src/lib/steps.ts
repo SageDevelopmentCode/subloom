@@ -3,6 +3,13 @@ import { firstName } from '@/lib/sub-options';
 import { and } from '@/lib/week';
 import { whenWords } from '@/lib/when';
 
+/** The steps from an invite to the bench. */
+export const STEPS = ['Invite', 'Interview', 'Check', 'Visit'] as const;
+/** The same for someone the school knows already. */
+export const KNOWN_STEPS = ['Invite', 'Check', 'Papers'] as const;
+
+export const stepsOf = ({ known }: Pick<Match, 'known'>): readonly string[] => (known ? KNOWN_STEPS : STEPS);
+
 export type MeetingKind = 'interview' | 'visit';
 
 /** The one next thing between a yes and the bench. */
@@ -31,8 +38,10 @@ const EARLY = 15 * MINUTE;
 const LONG = 45 * MINUTE;
 
 /** How many flowers are open on the path. An interview and a visit count once their time is set. */
-export function stepsDone({ interview, check, visit, status }: Match): number {
-  if (status === 'bench') return 4;
+export function stepsDone(match: Match): number {
+  const { interview, check, visit, status, known } = match;
+  if (status === 'bench') return stepsOf(match).length;
+  if (known) return check?.saved_at ? 2 : 1;
   if (!interview?.picked && !interview?.done_at) return 1;
   if (!check?.saved_at) return 2;
   return visit?.picked || visit?.done_at || visit?.skipped_at ? 4 : 3;
@@ -50,20 +59,20 @@ export function nextOf(match: Match, now: number): Next | null {
   if (match.status !== 'talking') return null;
   const asSchool = !!match.sub;
   const them = asSchool ? firstName(match.sub!.name) : (match.school?.name ?? 'The school');
-  const { interview, check, visit } = match;
+  const { interview, check, visit, known } = match;
 
-  if (!interview?.done_at) return meet('interview', interview, them, asSchool, now);
+  if (!known && !interview?.done_at) return meet('interview', interview, them, asSchool, now);
   if (!check?.saved_at) {
     if (!check?.ordered_at) {
       return asSchool
-        ? { kind: 'order', yours: true, title: 'Run the background check', line: 'It has to be finished before the visit. We show you how.', short: 'Next: the background check' }
+        ? { kind: 'order', yours: true, title: 'Run the background check', line: known ? 'Everyone on a bench has one, also people you know. We show you how.' : 'It has to be finished before the visit. We show you how.', short: 'Next: the background check' }
         : { kind: 'order', yours: false, title: 'A background check is next', line: `${them} runs it and pays for it.`, short: 'Next: the background check' };
     }
     return asSchool
       ? { kind: 'running', yours: false, title: 'The check is on its way', line: `The company emails ${them} a form. When the report is in, save it here.`, short: 'Waiting for the background check' }
       : { kind: 'running', yours: true, title: 'Check your email', line: 'The company sends you a form to sign for the background check.', short: 'Sign the background check form' };
   }
-  if (!visit?.done_at && !visit?.skipped_at) return meet('visit', visit, them, asSchool, now);
+  if (!known && !visit?.done_at && !visit?.skipped_at) return meet('visit', visit, them, asSchool, now);
   return asSchool
     ? { kind: 'hire', yours: true, title: 'Almost there', line: `A few last things before ${them} joins your bench.`, short: 'Finish hiring' }
     : { kind: 'hire', yours: false, title: 'Almost there', line: `${them} is finishing the papers. You may need to fill some in.`, short: 'They are finishing the papers' };

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { answerForCheck, hasSsn, join, lastWords, linesOf, type Message } from '@/lib/chat';
 import { addressOf, hasChat, isYourTurn, type Match, type Meeting } from '@/lib/match';
-import { benchMoment, matchNews } from '@/lib/match-moments';
+import { benchKey, benchMoment, matchNews } from '@/lib/match-moments';
 import { newId } from '@/lib/new-id';
 import type { SubView } from '@/lib/school-view';
 import { buttonOf, canJoin, checkVideoLink, nextOf, stepsDone, videoLink } from '@/lib/steps';
@@ -140,7 +140,11 @@ test('words in and about a chat', () => {
 test('a yes is news once, and the bench is news for the sub', () => {
   assert.equal(matchNews([talking({ unseen: true })]).length, 1);
   assert.equal(matchNews([talking({ unseen: true, last: { body: 'Hi', mine: false, at: at(0) } })]).length, 0);
-  assert.equal(matchNews([talking({ ...asSub, status: 'bench', unseen: true })])[0].href, '/chat/m/bench');
+  const joined = [talking({ ...asSub, status: 'bench', unseen: true, benched_at: at(-1) })];
+  assert.equal(matchNews(joined, [], NOW)[0].href, '/chat/m/bench');
+  // A message or a renewed check later on doesn't make joining news again, and neither does a new phone.
+  assert.deepEqual(matchNews(joined, [benchKey('m')], NOW), []);
+  assert.deepEqual(matchNews(joined, [], NOW + 20 * 24 * HOUR), []);
   assert.equal(benchMoment(1, true, []), 'first');
   assert.equal(benchMoment(1, true, ['first-bench']), 'every_day');
   assert.equal(benchMoment(3, false, []), 'one_more');

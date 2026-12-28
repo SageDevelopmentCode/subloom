@@ -6,7 +6,7 @@ import { PetalBurst } from '@/components/art/petals';
 import { Aster, Cornflower, Poppy, Sprout, Sunflower } from '@/components/art/step-marks';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
-import { STEPS } from '@/lib/match';
+import { STEPS } from '@/lib/steps';
 
 const FLOWERS: ComponentType<{ width: number; height: number }>[] = [Sunflower, Aster, Poppy, Cornflower];
 const HEAD = 38;
@@ -25,13 +25,15 @@ type HirePathProps = {
 /** From the invite to the bench: a flower for each finished step and a sprout for the next. */
 export function HirePath({ steps = STEPS, done, opening = false, label }: HirePathProps) {
   const next = steps[done];
+  // From the middle of the first step to the middle of the last.
+  const ends = { left: `${50 / steps.length}%`, width: `${100 - 100 / steps.length}%` } as const;
   return (
     <View
       style={styles.path}
       accessible
       accessibilityLabel={label ?? `${steps.slice(0, done).map((step) => `${step} done`).join(', ') || 'Nothing done yet'}. ${next ? `Next: ${next}` : ''}`}>
-      <View style={styles.rail} />
-      <View style={[styles.rail, styles.grown, { width: `${(Math.min(done, steps.length - 1) / steps.length) * 100}%` }]} />
+      <View style={[styles.rail, ends]} />
+      <View style={[styles.rail, ends, styles.grown, { width: `${(Math.min(done, steps.length - 1) / steps.length) * 100}%` }]} />
       {steps.map((step, i) => (
         <View key={step} style={styles.step}>
           <View style={styles.mark}>
@@ -52,13 +54,13 @@ export function HirePath({ steps = STEPS, done, opening = false, label }: HirePa
   );
 }
 
-type SmallPathProps = Pick<HirePathProps, 'done' | 'opening'> & { size?: number };
+type SmallPathProps = Pick<HirePathProps, 'done' | 'opening'> & { /** How many steps there are. */ of?: number; size?: number };
 
 /** The same path with no words, small enough to sit beside a name. Whatever holds it says how far they are. */
-export function SmallPath({ done, opening = false, size = 20 }: SmallPathProps) {
+export function SmallPath({ done, of = STEPS.length, opening = false, size = 20 }: SmallPathProps) {
   return (
     <View style={styles.small} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {FLOWERS.map((art, i) => (
+      {FLOWERS.slice(0, of).map((art, i) => (
         <View key={i} style={[styles.mark, { width: size, height: size }]}>
           {i < done ? <Opened art={art} move={opening && i === done - 1} size={size} /> : i === done ? <Sprout width={size} height={size} /> : <View style={styles.speck} />}
         </View>
@@ -67,10 +69,10 @@ export function SmallPath({ done, opening = false, size = 20 }: SmallPathProps) 
   );
 }
 
-type OpenedProps = { art: ComponentType<{ width: number; height: number }>; move: boolean; size?: number };
+type OpenedProps = { art: ComponentType<{ width: number; height: number }>; move: boolean; /** Off where many open at once. */ petals?: boolean; size?: number };
 
 /** A flower that turns as it opens, with a few petals. Without `move` it is simply there. */
-export function Opened({ art: Art, move, size = HEAD }: OpenedProps) {
+export function Opened({ art: Art, move, petals = true, size = HEAD }: OpenedProps) {
   const still = useReducedMotion();
   const open = useSharedValue(move && !still ? 0 : 1);
   useEffect(() => {
@@ -79,7 +81,7 @@ export function Opened({ art: Art, move, size = HEAD }: OpenedProps) {
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${-80 * (1 - open.get())}deg` }, { scale: open.get() }] }));
   return (
     <>
-      {move && <PetalBurst count={7} spread={0.4} from={{ x: size / 2, y: size / 2 }} />}
+      {move && petals && <PetalBurst count={7} spread={0.4} from={{ x: size / 2, y: size / 2 }} />}
       <Animated.View style={style}>
         <Art width={size} height={size} />
       </Animated.View>
@@ -89,12 +91,9 @@ export function Opened({ art: Art, move, size = HEAD }: OpenedProps) {
 
 const styles = StyleSheet.create({
   path: { flexDirection: 'row', paddingVertical: 4 },
-  // From the middle of the first step to the middle of the last.
   rail: {
     position: 'absolute',
     top: 4 + HEAD / 2 - 2,
-    left: `${50 / STEPS.length}%`,
-    width: `${100 - 100 / STEPS.length}%`,
     height: 5,
     borderRadius: 3,
     backgroundColor: Colors.line,

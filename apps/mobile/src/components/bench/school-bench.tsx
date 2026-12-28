@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { AccountSheet } from '@/components/account-sheet';
 import { BenchGarden } from '@/components/art/bench-garden';
-import { BenchGrid } from '@/components/bench/bench-grid';
+import { BenchGrid, type BenchRow } from '@/components/bench/bench-grid';
 import { OnTheirWay } from '@/components/bench/on-their-way';
+import { RenewCards } from '@/components/bench/renew-cards';
+import { BenchTiles } from '@/components/bench/tiles';
 import { HirePath } from '@/components/match/hire-path';
 import { NewsCard } from '@/components/profile/news-card';
 import { Button } from '@/components/ui/button';
@@ -16,12 +17,13 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter } from '@/constants/theme';
 import type { Account } from '@/lib/account';
-import { benchWords, findButton, greeting, onBench, onTheirWay } from '@/lib/bench';
+import { benchWords, findButton, greeting, isReady, onBench, onTheirWay, renewals, standing } from '@/lib/bench';
 import { explainBriefly } from '@/lib/errors';
 import { useFinding } from '@/lib/finding';
 import { haptics } from '@/lib/haptics';
 import { profileOf } from '@/lib/match';
 import { useMatches } from '@/lib/matches';
+import { dayOf } from '@/lib/month';
 import { report } from '@/lib/report';
 import { firstName } from '@/lib/sub-options';
 import { useMatchNews } from '@/lib/use-match-news';
@@ -32,21 +34,26 @@ import type { Day } from '@/lib/week';
 /** A school's own page: how full the bench is, who is on the way to it, and which days need someone. */
 export function SchoolBench({ account }: { account: Account }) {
   const look = useWatch('/home');
-  const { matches, loadError, refresh } = useMatches();
+  const { matches, invites, loadError, refresh } = useMatches();
   const { filters, setFilters } = useFinding();
   const { news, moving } = useMatchNews(account.profile.id);
-  const [asking, setAsking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const now = useNow();
   const name = firstName(account.profile.full_name);
 
-  const bench = onBench(matches ?? []).flatMap((match) => profileOf(match) ?? []);
+  const today = dayOf(new Date(now));
+
+  const bench = onBench(matches ?? []).flatMap((match): BenchRow[] => {
+    const sub = profileOf(match);
+    return sub ? [{ id: match.id, sub, how: standing(match, today) }] : [];
+  });
+  const ready = bench.filter(({ how }) => isReady(how)).map(({ sub }) => sub);
   const coming = onTheirWay(matches ?? [], now);
   // Whoever is in the news above is not here a second time.
   const rows = coming.filter(({ id }) => !news.some(({ href }) => href === `/chat/${id}`));
-  const started = coming.length > 0;
-  const { title, line } = benchWords(bench, started);
-  const button = findButton(bench, started);
+  const started = coming.length + invites.length > 0;
+  const { title, line } = benchWords(bench.length, ready.length, started);
+  const button = findButton(ready, started || bench.length > 0);
 
   function find(day?: Day) {
     if (day) setFilters({ ...filters, days: [day] });
@@ -65,75 +72,72 @@ export function SchoolBench({ account }: { account: Account }) {
   }
 
   return (
-    <>
-      <Screen
-        gap={16}
-        hero={
-          <BenchGarden subs={bench.length}>
-            <View style={styles.top}>
-              <View style={styles.fill}>
-                <Text type="note" style={styles.hello}>
-                  {greeting(name, new Date().getHours())}
-                </Text>
-                <Text type="title" style={styles.title}>
-                  My bench
-                </Text>
-              </View>
-              <Pressable
-                onPressIn={haptics.press}
-                onPress={() => setAsking(true)}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel="My account"
-                style={({ pressed }) => [styles.account, pressed && { transform: [{ translateY: 2 }] }]}>
-                <Icon name="school" color={Colors.leaf} />
-              </Pressable>
-            </View>
-          </BenchGarden>
-        }
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={Colors.leaf} colors={[Colors.leaf]} onRefresh={pull} />}>
-        {news.length > 0 && <NewsCard news={news} moving={moving} />}
-        {!!loadError && <Problem>{`We could not load your bench. ${explainBriefly(loadError)}`}</Problem>}
-
-        {/* Not before we know, so nobody is told their bench is empty when it isn't. */}
-        {matches && (
-          <>
-            <View style={styles.words} accessible>
-              <Text type="title" style={styles.center}>
-                {title}
+    <Screen
+      gap={16}
+      hero={
+        <BenchGarden subs={bench.map(({ how }) => how)}>
+          <View style={styles.top}>
+            <View style={styles.fill}>
+              <Text type="note" style={styles.hello}>
+                {greeting(name, new Date().getHours())}
               </Text>
-              {line && (
-                <Text type="lead" color="muted" style={styles.center}>
-                  {line}
-                </Text>
-              )}
+              <Text type="title" style={styles.title}>
+                My bench
+              </Text>
             </View>
-            {rows.length > 0 && <OnTheirWay matches={rows} now={now} />}
-            <BenchGrid
-              bench={bench}
-              onOpen={(sub) => router.push({ pathname: '/find/sub/[id]', params: { id: sub.id } })}
-              onDay={find}
-              footer={<Button kind={button.quiet ? 'secondary' : 'primary'} label={button.label} onPress={() => find(button.day)} />}
-            />
-          </>
-        )}
+            <Pressable
+              onPressIn={haptics.press}
+              onPress={() => router.push('/settings')}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              style={({ pressed }) => [styles.account, pressed && { transform: [{ translateY: 2 }] }]}>
+              <Icon name="sliders" color={Colors.leaf} />
+            </Pressable>
+          </View>
+        </BenchGarden>
+      }
+      refreshControl={<RefreshControl refreshing={refreshing} tintColor={Colors.leaf} colors={[Colors.leaf]} onRefresh={pull} />}>
+      {news.length > 0 && <NewsCard news={news} moving={moving} />}
+      {!!loadError && <Problem>{`We could not load your bench. ${explainBriefly(loadError)}`}</Problem>}
 
-        {matches && bench.length === 0 && !started && (
-          <Card style={styles.how}>
-            <Text type="strong" style={styles.center}>
-              How it works
+      {/* Not before we know, so nobody is told their bench is empty when it isn't. */}
+      {matches && (
+        <>
+          <View style={styles.words} accessible>
+            <Text type="title" style={styles.center}>
+              {title}
             </Text>
-            <HirePath done={0} label="Invite, interview, check, visit" />
-            <Text type="body" color="muted" style={styles.center}>
-              You choose who joins, and you can stop at any step.
-            </Text>
-          </Card>
-        )}
-      </Screen>
-      <AccountSheet open={asking} title={account.school?.name ?? 'My school'} onClose={() => setAsking(false)}>
-        {`Signed in as ${account.profile.full_name ?? 'the school'}.`}
-      </AccountSheet>
-    </>
+            {line && (
+              <Text type="lead" color="muted" style={styles.center}>
+                {line}
+              </Text>
+            )}
+          </View>
+          <RenewCards matches={renewals(matches, today)} today={today} />
+          <BenchGrid
+            bench={bench}
+            onOpen={(id) => router.push({ pathname: '/bench/[id]', params: { id } })}
+            onDay={find}
+            footer={<Button kind={button.quiet ? 'secondary' : 'primary'} label={button.label} onPress={() => find(button.day)} />}
+          />
+          <BenchTiles order={bench.length > 1} going={coming.length + invites.length} />
+          {rows.length > 0 && <OnTheirWay matches={rows} now={now} />}
+        </>
+      )}
+
+      {matches && bench.length === 0 && !started && (
+        <Card style={styles.how}>
+          <Text type="strong" style={styles.center}>
+            How it works
+          </Text>
+          <HirePath done={0} label="Invite, interview, check, visit" />
+          <Text type="body" color="muted" style={styles.center}>
+            You choose who joins, and you can stop at any step.
+          </Text>
+        </Card>
+      )}
+    </Screen>
   );
 }
 

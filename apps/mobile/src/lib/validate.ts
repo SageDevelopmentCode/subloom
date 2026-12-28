@@ -23,6 +23,14 @@ export function checkReferenceEmail(value: string, own: string | null | undefine
   return email === other?.toLowerCase() ? 'You already added them. Pick someone else.' : null;
 }
 
+/** For someone a school knows. `asked` are the emails it already has an open invite for. */
+export function checkKnownEmail(value: string, own: string | null | undefined, asked: readonly string[]): Check {
+  const wrong = checkReferenceEmail(value, own, null);
+  if (wrong) return wrong;
+  const email = value.trim().toLowerCase();
+  return asked.some((other) => other.toLowerCase() === email) ? 'You already invited this email. See In progress.' : null;
+}
+
 /** For someone who can vouch. Nobody can vouch for themselves. */
 export function checkVouchEmail(value: string, own: string | null | undefined): Check {
   return checkReferenceEmail(value, own, null);

@@ -6,11 +6,15 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect, type SvgProps } from 'react-native-svg';
 
+import { BendingFlower } from '@/components/art/bending-flower';
 import { CloudLeft, CloudRight, type GardenPart } from '@/components/art/splash-scene';
-import { Aster, Cornflower, Poppy, Sprout, Sunflower } from '@/components/art/step-marks';
+import { Aster, Cornflower, Poppy, Sprout } from '@/components/art/step-marks';
+import { FLOWERS, type Flower } from '@/components/bench/flowers';
 import { Butterfly } from '@/components/profile/butterfly';
 import { Colors } from '@/constants/theme';
+import type { Standing } from '@/lib/bench';
 import { useBreeze, wave } from '@/lib/breeze';
+import { useStanding } from '@/lib/use-standing';
 
 type Art = ComponentType<{ width: number; height: number }>;
 
@@ -18,11 +22,11 @@ type Art = ComponentType<{ width: number; height: number }>;
 const DRAWN = { width: 362, height: 212 };
 const SEAT = 165;
 /** One for each sub, from left to right, in the order of their flowers everywhere else. */
-const POTS: { flower: Art; x: number; tall: number; side: string; shade: string; rim: string }[] = [
-  { flower: Sunflower, x: 123, tall: 41, side: '#7FB0DE', shade: '#5C8FC2', rim: '#A5CBEE' },
-  { flower: Aster, x: 163, tall: 33, side: '#E07F5C', shade: '#C4633F', rim: '#EE9C7B' },
-  { flower: Poppy, x: 203, tall: 38, side: '#B79ADB', shade: '#9576C0', rim: '#D0B9EC' },
-  { flower: Cornflower, x: 243, tall: 31, side: '#F0C460', shade: '#D39F37', rim: '#FBDE98' },
+const POTS: { x: number; tall: number; side: string; shade: string; rim: string }[] = [
+  { x: 123, tall: 41, side: '#7FB0DE', shade: '#5C8FC2', rim: '#A5CBEE' },
+  { x: 163, tall: 33, side: '#E07F5C', shade: '#C4633F', rim: '#EE9C7B' },
+  { x: 203, tall: 38, side: '#B79ADB', shade: '#9576C0', rim: '#D0B9EC' },
+  { x: 243, tall: 31, side: '#F0C460', shade: '#D39F37', rim: '#FBDE98' },
 ];
 const HEAD = 31;
 const POT = { width: 30.2, height: 25.5 };
@@ -40,10 +44,10 @@ const PERCH = WILD.slice(0, 1).map(({ x, foot, tall, head }) => ({ x: x + 2, y: 
 const HEIGHT = 178;
 
 /**
- * The top of the bench page. Each sub on the bench has a flower growing in a pot. The next pot holds a
- * sapling, and the ones after it are empty. The butterfly keeps to the grass, so it never points at a pot.
+ * The top of the bench page. Each sub on the bench has a flower growing in a pot: closed while they are paused,
+ * and hanging its head once their check ran out. The next pot holds a sapling, and the ones after it are empty. The butterfly keeps to the grass, so it never points at a pot.
  */
-export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: number }>) {
+export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: readonly Standing[] }>) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const scale = width / DRAWN.width;
@@ -64,7 +68,17 @@ export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: number
           <Bench width={width} height={DRAWN.height * scale} style={styles.piece} />
           {POTS.map((pot, i) => (
             <Fragment key={pot.x}>
-              <Plant {...pot} foot={SEAT - POT.height + 3} head={HEAD} grows={i < subs ? 'flower' : i === subs ? 'sapling' : 'nothing'} order={i} scale={scale} clock={clock} />
+              <Plant
+                x={pot.x}
+                tall={pot.tall}
+                foot={SEAT - POT.height + 3}
+                head={HEAD}
+                bends={{ flower: FLOWERS[i], how: subs[i] ?? 'ready' }}
+                grows={i < subs.length ? 'flower' : i === subs.length ? 'sapling' : 'nothing'}
+                order={i}
+                scale={scale}
+                clock={clock}
+              />
               <Pot {...pot} scale={scale} />
             </Fragment>
           ))}
@@ -89,7 +103,9 @@ function Cloud({ part: { box, art }, width }: { part: GardenPart; width: number 
 }
 
 type PlantProps = {
-  flower: Art;
+  /** One of these two: a plain flower in the grass, or the flower of a sub, which shows how they are doing. */
+  flower?: Art;
+  bends?: { flower: Flower; how: Standing };
   x: number;
   /** Where it comes out of the ground or the pot. */
   foot: number;
@@ -104,7 +120,7 @@ type PlantProps = {
 };
 
 /** It sways in the breeze. A new flower waits until someone is looking, then grows out of its sprout. */
-function Plant({ flower: Flower, x, foot, tall, head, grows, order, scale, clock, leafy = false }: PlantProps) {
+function Plant({ flower: Plain, bends, x, foot, tall, head, grows, order, scale, clock, leafy = false }: PlantProps) {
   const still = useReducedMotion();
   const open = grows === 'flower' ? 1 : 0;
   const up = grows === 'nothing' ? 0 : 1;
@@ -137,15 +153,33 @@ function Plant({ flower: Flower, x, foot, tall, head, grows, order, scale, clock
       renderToHardwareTextureAndroid
       style={[styles.plant, { left: x * scale - box / 2, top: (foot - tall - head / 2 - 4) * scale, width: box, height: (tall + head / 2 + 4) * scale }, sway]}>
       <Animated.View style={[styles.stand, flower]}>
-        <View style={{ width: 3 * scale, height: tall * scale, borderRadius: 2 * scale, backgroundColor: '#3F8350' }} />
-        <View style={{ position: 'absolute', bottom: tall * scale - size / 2 }}>
-          <Flower width={size} height={size} />
-        </View>
+        {bends && <PotFlower {...bends} tall={tall * scale} size={size} />}
+        {Plain && (
+          <>
+            <View style={{ width: 3 * scale, height: tall * scale, borderRadius: 2 * scale, backgroundColor: '#3F8350' }} />
+            <View style={{ position: 'absolute', bottom: tall * scale - size / 2 }}>
+              <Plain width={size} height={size} />
+            </View>
+          </>
+        )}
       </Animated.View>
       <Animated.View style={[styles.sprout, sprout]}>
         <Sprout width={leaves} height={leaves} />
       </Animated.View>
     </Animated.View>
+  );
+}
+
+/** How far up a standing flower sits in `BendingFlower`, as a share of its width. */
+const REACH = 0.8;
+
+function PotFlower({ flower, how, tall, size }: { flower: Flower; how: Standing; tall: number; size: number }) {
+  const { up, closed } = useStanding(how, 450);
+  const width = tall / REACH;
+  return (
+    <View style={{ position: 'absolute', bottom: 0 }}>
+      <BendingFlower flower={flower} up={up} closed={closed} width={width} head={(size / width) * 100} stem={7} />
+    </View>
   );
 }
 

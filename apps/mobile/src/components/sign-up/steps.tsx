@@ -3,10 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackButton } from '@/components/ui/button';
-import { GardenProgress } from '@/components/ui/garden-progress';
-import { Text } from '@/components/ui/text';
-import { Colors, Gutter, MaxFormWidth } from '@/constants/theme';
+import { StepsHeader } from '@/components/ui/steps-header';
+import { Colors } from '@/constants/theme';
 import type { Side } from '@/lib/account';
 import { STEPS } from '@/lib/flow';
 import { schoolFlow } from '@/lib/questions';
@@ -26,32 +24,10 @@ export function StepsLayout({ side }: { side: Side }) {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <BackButton fallback={`/${side}/checklist`} />
-        <View style={styles.progress}>
-          <GardenProgress step={step} part={part} />
-        </View>
-        <Text type="smallHeavy" color="muted" maxFontSizeMultiplier={1.2} accessible={false}>
-          {step} of {STEPS.length}
-        </Text>
-      </View>
+      <StepsHeader step={step} part={part} steps={STEPS.length} fallback={`/${side}/checklist`} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.cream } }} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.cream },
-  header: {
-    width: '100%',
-    maxWidth: MaxFormWidth,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 4,
-    paddingHorizontal: Gutter,
-    paddingBottom: 10,
-  },
-  progress: { flex: 1, alignItems: 'center', flexDirection: 'row', justifyContent: 'center' },
-});
+const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: Colors.cream } });

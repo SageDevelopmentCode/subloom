@@ -52,9 +52,20 @@ export async function getSchool(id: string) {
   if (error) throw error;
   if (!data) return null;
 
-  const email = await supabase.rpc('school_owner_email', { school: id });
+  const [email, bench] = await Promise.all([supabase.rpc('school_owner_email', { school: id }), supabase.rpc('school_bench', { school: id })]);
   if (email.error) throw email.error;
-  return { ...data, email: email.data as string | null };
+  if (bench.error) throw bench.error;
+  return { ...data, email: email.data as string | null, bench: bench.data as BenchCounts };
 }
+
+/** How a school is doing with its bench, only in numbers. */
+export type BenchCounts = {
+  subs: number;
+  /** How many of those have a background check that ran out. */
+  ran_out: number;
+  on_their_way: number;
+  /** In the app and by email, that nobody has answered yet. */
+  invites: number;
+};
 
 export type SchoolDetail = NonNullable<Awaited<ReturnType<typeof getSchool>>>;

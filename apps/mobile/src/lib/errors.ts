@@ -13,6 +13,9 @@ export function explain(error: unknown): string {
   if (hint === 'too_soon') return 'It is too early for a reminder. Give them three days.';
   if (hint === 'already_asked') return 'You already asked someone from this place.';
   if (hint === 'email_not_sent') return 'We could not send the email. Everything else is saved. Try again in a few minutes.';
+  if (hint === 'your_email') return 'That is your own email. Enter theirs.';
+  if (hint === 'already_here') return 'They are already on your bench, or on their way to it.';
+  if (hint === 'already_added') return 'You already invited this email. See In progress.';
   if (hint === 'sub_gone') return 'This sub is not on Subloom right now.';
   if (hint === 'sub_changed') return 'They just changed their free times or rate. Go back and look again.';
   if (hint === 'already_invited') return 'You already invited them. Their answer will show in Chat.';
@@ -45,6 +48,7 @@ export function isExpected(error: unknown): boolean {
   const answered = [
     ...['locked', 'incomplete', 'own_email', 'too_many', 'too_many_emails', 'too_soon', 'already_asked', 'email_not_sent'],
     ...['sub_gone', 'sub_changed', 'already_invited', 'asked_recently', 'too_many_invites', 'invite_gone'],
+    ...['your_email', 'already_here', 'already_added'],
     ...['match_gone', 'out_of_step', 'time_passed', 'check_date', 'no_ssn', 'too_many_messages', 'already_reported'],
   ];
   return answered.includes(hint) || code === 'email_address_invalid' || isOffline(error);
@@ -59,6 +63,18 @@ export function isOffline(error: unknown): boolean {
     name === 'FunctionsFetchError' ||
     /network request failed|failed to fetch|fetch failed|network connection|timed out|could not connect|unable to resolve|offline/i.test(message)
   );
+}
+
+/**
+ * Adds what a server function answered to its error, so `explain` can say why. The answer is known by what it can do:
+ * the one Expo's fetch gives is not an `instanceof Response`.
+ */
+export async function withAnswer<T extends { context?: unknown }>(error: T): Promise<T & { status?: number; hint?: string }> {
+  const answer = error.context as Partial<Response> | null | undefined;
+  if (typeof answer?.json !== 'function') return error;
+  // eslint-disable-next-line no-restricted-syntax -- An answer without a hint is still an error, and whoever called reports it.
+  const { hint } = (await answer.json().catch(() => null)) ?? {};
+  return Object.assign(error, { status: answer.status, hint });
 }
 
 /** Marks a server failure while emailing a code, so `explain` can say that instead of something vague. */
