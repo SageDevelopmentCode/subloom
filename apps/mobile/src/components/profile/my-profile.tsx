@@ -1,34 +1,33 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Modal, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { AccountSheet } from '@/components/account-sheet';
 import { FullBloom } from '@/components/full-bloom';
 import { Checks } from '@/components/profile/checks';
 import { ProfileGarden } from '@/components/profile/garden';
 import { MyWeek } from '@/components/profile/my-week';
 import { NewsCard } from '@/components/profile/news-card';
-import { NextStepCard } from '@/components/profile/next-step';
+import { NextStepButton } from '@/components/profile/next-step';
 import { StandOut } from '@/components/profile/stand-out';
-import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { Screen, type ScreenHandle } from '@/components/ui/screen';
-import { Sheet } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
-import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import type { Account } from '@/lib/account';
 import { explain } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
-import type { Moment } from '@/lib/moments';
+import { useMatches } from '@/lib/matches';
+import { newsOf } from '@/lib/moments';
 import { dayOf } from '@/lib/month';
 import { markWelcomed, welcomed } from '@/lib/opening-seen';
 import { nextStep, partsDone, scoreOf, type Part } from '@/lib/profile';
 import { credentialState } from '@/lib/profile-options';
 import { report } from '@/lib/report';
 import { firstName } from '@/lib/sub-options';
+import { useMatchNews } from '@/lib/use-match-news';
 import { useMoments } from '@/lib/use-moments';
-import { useSignOut } from '@/lib/use-sign-out';
 import { useWatch } from '@/lib/use-watch';
 
 type Tab = 'stand-out' | 'week' | 'checks';
@@ -37,6 +36,7 @@ type Tab = 'stand-out' | 'week' | 'checks';
 export function MyProfile({ account }: { account: Account }) {
   // Someone can vouch and the team can check a card while the app is closed.
   const look = useWatch('/home');
+  const { refresh: lookForInvites } = useMatches();
   const screen = useRef<ScreenHandle>(null);
   const [tab, setTab] = useState<Tab>('stand-out');
   // The first tab is simply there. The others fade in when they are picked.
@@ -62,7 +62,8 @@ export function MyProfile({ account }: { account: Account }) {
   const held = waiting.flatMap((moment) => (moment.kind === 'part' ? moment.part : []));
   const done = partsDone(account);
   const open = done.filter((part) => !held.includes(part));
-  const news = playing.filter((moment) => moment.kind === 'vouched' || moment.kind === 'checked');
+  const news = newsOf(playing);
+  const invites = useMatchNews(profile.id);
 
   // Everything worth celebrating happens at the top.
   const celebrating = waiting.length > 0;
@@ -76,6 +77,8 @@ export function MyProfile({ account }: { account: Account }) {
   const toFix = credentials.filter((one) => ['not_confirmed', 'expired'].includes(credentialState(one, today))).length;
   const step = nextStep(account, today);
   const name = firstName(profile.full_name);
+  // A flower that is about to open keeps the butterfly until it has.
+  const next = held[0] ?? (step.kind === 'part' ? step.part : step.kind === 'fix' ? 'credentials' : null);
 
   function pick(next: Tab) {
     if (next === tab) return;
@@ -92,7 +95,7 @@ export function MyProfile({ account }: { account: Account }) {
   async function pull() {
     setRefreshing(true);
     try {
-      await look();
+      await Promise.all([look(), lookForInvites()]);
       setProblem(null);
     } catch (error) {
       report(error, 'looking for news on their profile');
@@ -106,26 +109,27 @@ export function MyProfile({ account }: { account: Account }) {
     <View style={styles.fill}>
       <Screen
         ref={screen}
-        gap={16}
+        gap={18}
         hero={
           <ProfileGarden
-            title={firstTime ? `You are in, ${name}!` : `Hi, ${name}`}
+            title={biggest?.kind === 'strong' ? `Strong profile, ${name}!` : firstTime ? `You are in, ${name}!` : `Hi, ${name}`}
             score={scoreOf(open)}
             open={open}
+            next={next}
             cheering={biggest?.kind === 'strong'}
             onPart={openPart}
             onAccount={() => setAsking(true)}
           />
         }
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={Colors.leaf} colors={[Colors.leaf]} onRefresh={pull} />}>
-        <NextStepCard step={step} praise={biggest?.kind === 'strong' ? `Strong profile, ${name}!` : undefined} />
+        {/* Someone is waiting for an answer, so this goes before anything they could still add. */}
+        {invites.news.length > 0 && <NewsCard news={invites.news} moving={invites.moving} />}
+        <NextStepButton step={step} />
         {problem && <Problem>{problem}</Problem>}
-        {news.map((moment) => (
-          <News key={moment.key} moment={moment} moving={moment === biggest} />
-        ))}
+        {news.length > 0 && <NewsCard news={news} moving={invites.moving ? null : (news.find(({ kind }) => kind === biggest?.kind)?.key ?? null)} />}
         <Tabs<Tab>
           tabs={[
-            { value: 'stand-out', label: 'Stand out', alert: toFix > 0 ? `${toFix} to fix` : null },
+            { value: 'stand-out', label: 'Stand out' },
             { value: 'week', label: 'My week' },
             { value: 'checks', label: 'Checks' },
           ]}
@@ -137,43 +141,22 @@ export function MyProfile({ account }: { account: Account }) {
           entering={moved ? FadeIn.duration(180) : undefined}
           onLayout={(e) => setTallest(Math.max(tallest, Math.floor(e.nativeEvent.layout.height)))}
           style={[styles.tab, { minHeight: tallest }]}>
-          {tab === 'stand-out' && <StandOut account={account} done={done} toFix={toFix} preview={step.kind !== 'done'} />}
+          {tab === 'stand-out' && <StandOut account={account} done={done} toFix={toFix} step={step} />}
           {tab === 'week' && <MyWeek sub={sub} />}
           {tab === 'checks' && <Checks references={references} />}
         </Animated.View>
       </Screen>
-      <AccountSheet open={asking} name={profile.full_name} onClose={() => setAsking(false)} />
+      <AccountSheet open={asking} title={profile.full_name ?? 'My account'} onClose={() => setAsking(false)}>
+        Your score is {scoreOf(open)} of 100. Only you see this.
+      </AccountSheet>
       {biggest?.kind === 'standout' && (
-        <FullBloom title="Standout!" line={`Every part of your profile is in bloom, ${name}.`} onEnd={finish} />
+        // Over everything, the tabs too.
+        <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>
+          <FullBloom title="Standout!" line={`Every part of your profile is in bloom, ${name}.`} onEnd={finish} />
+        </Modal>
       )}
     </View>
   );
-}
-
-function AccountSheet({ open, name, onClose }: { open: boolean; name: string | null; onClose: () => void }) {
-  const { leaving, leave } = useSignOut();
-  return (
-    <Sheet open={open} title={name ?? 'My account'} onClose={onClose}>
-      <Text type="lead" color="muted">
-        You need a code from your email to sign in again.
-      </Text>
-      <Button kind="secondary" label="Sign out" busyLabel="Signing out" busy={leaving} onPress={leave} />
-    </Sheet>
-  );
-}
-
-function News({ moment, moving }: { moment: Moment; moving: boolean }) {
-  if (moment.kind === 'vouched') {
-    return (
-      <NewsCard mark="bee" title={`${moment.name} vouched for you`} line={moment.title} moving={moving} onPress={() => router.push('/profile/experience')} />
-    );
-  }
-  if (moment.kind === 'checked') {
-    return (
-      <NewsCard mark="check" title={`${moment.name} is checked`} line="It has a green check now" moving={moving} onPress={() => router.push('/profile/credentials')} />
-    );
-  }
-  return null;
 }
 
 const styles = StyleSheet.create({

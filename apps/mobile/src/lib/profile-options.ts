@@ -30,15 +30,15 @@ export const GREAT_AT = [
   { value: 'special_needs', label: 'Special needs', icon: 'smile' },
 ] as const;
 
-/** `label` is on the choice. `short` is on a badge. */
+/** `label` is on the choice. `short` is on a badge. `inWords` follows "your". */
 export const CREDENTIAL_KINDS = [
-  { value: 'certificate', label: 'Teaching certificate', short: 'Certificate', icon: 'award' },
-  { value: 'degree', label: 'Degree', short: 'Degree', icon: 'cap' },
-  { value: 'cpr', label: 'CPR', short: 'CPR', icon: 'heart' },
-  { value: 'first_aid', label: 'First aid', short: 'First aid', icon: 'cross' },
-  { value: 'child_safety', label: 'Child safety', short: 'Child safety', icon: 'shield' },
-  { value: 'special_needs', label: 'Special needs', short: 'Special needs', icon: 'smile' },
-  { value: 'other', label: 'Other', short: 'Other', icon: 'dots' },
+  { value: 'certificate', label: 'Teaching certificate', short: 'Certificate', inWords: 'certificate', icon: 'award' },
+  { value: 'degree', label: 'Degree', short: 'Degree', inWords: 'degree', icon: 'cap' },
+  { value: 'cpr', label: 'CPR', short: 'CPR', inWords: 'CPR card', icon: 'heart' },
+  { value: 'first_aid', label: 'First aid', short: 'First aid', inWords: 'first aid card', icon: 'cross' },
+  { value: 'child_safety', label: 'Child safety', short: 'Child safety', inWords: 'child safety training', icon: 'shield' },
+  { value: 'special_needs', label: 'Special needs', short: 'Special needs', inWords: 'special needs training', icon: 'smile' },
+  { value: 'other', label: 'Other', short: 'Other', inWords: 'credential', icon: 'dots' },
 ] as const;
 
 /** The five questions for whoever vouches. The web page and the team's site both use them. */
@@ -74,6 +74,12 @@ type AnyCredential = { kind: string; title: string | null; status: string; good_
 export function credentialName({ kind, title }: Pick<AnyCredential, 'kind' | 'title'>): string {
   if (kind === 'other' && title) return title;
   return optionOf(CREDENTIAL_KINDS, kind)?.short ?? 'Credential';
+}
+
+/** The same, to go after "your": "your CPR card". */
+export function credentialInWords({ kind, title }: Pick<AnyCredential, 'kind' | 'title'>): string {
+  if (kind === 'other' && title) return title;
+  return optionOf(CREDENTIAL_KINDS, kind)?.inWords ?? 'credential';
 }
 
 export type CredentialState = 'added' | 'waiting' | 'checked' | 'not_confirmed' | 'expired';

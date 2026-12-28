@@ -19,6 +19,8 @@ type ButtonProps = {
   done?: string | null;
   disabled?: boolean;
   hint?: string;
+  /** What it earns, at the end of the button. */
+  badge?: { label: string; spoken: string };
   style?: StyleProp<ViewStyle>;
 };
 
@@ -32,6 +34,7 @@ export function Button({
   done,
   disabled = false,
   hint,
+  badge,
   style,
 }: ButtonProps) {
   const showBusy = useSettled(busy) && !done;
@@ -47,7 +50,7 @@ export function Button({
       onPress={onPress}
       disabled={busy || !!done || disabled}
       accessibilityRole="button"
-      accessibilityLabel={words}
+      accessibilityLabel={badge ? `${words}. ${badge.spoken}` : words}
       accessibilityHint={hint}
       accessibilityState={{ busy, disabled: busy || !!done || disabled }}
       style={({ pressed }) => [
@@ -65,7 +68,14 @@ export function Button({
           <Icon name="check" color={ink} strokeWidth={3.4} />
         </Animated.View>
       )}
-      <Text style={[styles.label, { color: ink }]}>{words}</Text>
+      <Text style={[styles.label, { color: ink }, badge && styles.besideBadge]}>{words}</Text>
+      {badge && (
+        <View style={styles.badge}>
+          <Text type="label" style={{ color: Colors.leafDark }} maxFontSizeMultiplier={1.4}>
+            {badge.label}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -138,6 +148,8 @@ const styles = StyleSheet.create({
   secondary: { minHeight: 50, backgroundColor: Colors.white, borderColor: Colors.secondaryLine },
   disabled: { opacity: 0.6 },
   label: { fontFamily: Fonts.heavy, fontSize: 17, lineHeight: 23, textAlign: 'center', flexShrink: 1 },
+  besideBadge: { flex: 1, textAlign: 'left' },
+  badge: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: Colors.sun },
   back: {
     width: 46,
     height: 46,

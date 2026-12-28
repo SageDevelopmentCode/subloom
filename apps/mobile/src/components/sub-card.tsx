@@ -104,7 +104,7 @@ function Free({ delay }: { delay: number | null }) {
   );
 }
 
-export function Fact({ icon, children }: { icon: IconName; children: string | null }) {
+function Fact({ icon, children }: { icon: IconName; children: string | null }) {
   return (
     <View style={styles.fact}>
       <Icon name={icon} size={20} color={Colors.leaf} />

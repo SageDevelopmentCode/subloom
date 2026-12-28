@@ -6,6 +6,7 @@ import { report } from '@/lib/report';
 import { fetchAccount } from '@/lib/school-api';
 import { clearDrafts } from '@/lib/school-draft';
 import { supabase } from '@/lib/supabase';
+import { forgetChats } from '@/lib/use-chat';
 
 type SessionState = {
   session: Session | null;
@@ -40,6 +41,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       setAuth({ session, ready: true });
       if (event === 'SIGNED_OUT') {
         clearDrafts();
+        forgetChats();
         setLoaded(null);
       }
     });

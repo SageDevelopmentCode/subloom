@@ -71,6 +71,8 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
   const [footerHeight, setFooterHeight] = useState(0);
   const [pastHero, setPastHero] = useState(false);
   const offset = useRef(0);
+  /** Where the scrolling part starts, under the header. */
+  const top = useRef(0);
   const typing = useKeyboardState((state) => state.isVisible);
   const bottom = Math.max(insets.bottom, 14);
 
@@ -98,6 +100,8 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
             const clear = Dimensions.get('window').height - KeyboardController.state().height - footerHeight - 16;
             const hidden = y + height - clear;
             if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
+            // Scrolled past it. Nothing else brings it back down.
+            else if (y < top.current + 12) scroll.current?.scrollTo({ y: Math.max(offset.current + y - top.current - 12, 0), animated: true });
           });
         }, wait);
         return;
@@ -125,6 +129,9 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
           showsVerticalScrollIndicator={false}
           refreshControl={refreshControl}
           scrollEventThrottle={32}
+          onLayout={(e) => {
+            top.current = e.nativeEvent.layout.y;
+          }}
           onScroll={(e) => {
             offset.current = e.nativeEvent.contentOffset.y;
             if (hero) setPastHero(offset.current > HERO_GONE);

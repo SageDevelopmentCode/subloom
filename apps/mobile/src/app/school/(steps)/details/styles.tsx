@@ -7,18 +7,10 @@ import type { ScreenHandle } from '@/components/ui/screen';
 import { useErrors } from '@/lib/form';
 import { saveSchool } from '@/lib/school-api';
 import { useDraft } from '@/lib/school-draft';
+import { TEACHING_STYLES } from '@/lib/school-options';
 import { useQuestion } from '@/lib/use-question';
 
-const STYLES = [
-  { value: 'projects', label: 'Projects', icon: 'pencil' },
-  { value: 'montessori', label: 'Montessori', icon: 'blocks' },
-  { value: 'classical', label: 'Classical', icon: 'columns' },
-  { value: 'faith', label: 'Faith', icon: 'heart' },
-  { value: 'nature', label: 'Nature', icon: 'leaf' },
-  { value: 'other', label: 'Other', icon: 'dots' },
-] as const;
-
-type Style = (typeof STYLES)[number]['value'];
+type Style = (typeof TEACHING_STYLES)[number]['value'];
 
 export default function StylesQuestion() {
   const { account, saving, problem, answer } = useQuestion('styles');
@@ -44,7 +36,7 @@ export default function StylesQuestion() {
         <ChoiceTiles
           multiple
           minHeight={112}
-          options={STYLES}
+          options={TEACHING_STYLES}
           selected={draft.styles}
           wrong={!!errors.error('styles')}
           onPress={(style) =>

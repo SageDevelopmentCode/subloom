@@ -230,6 +230,19 @@ export const VOUCHES: Record<string, Vouched> = {
   concern: { label: 'Safety concern', tone: 'fix', next: 'Call them today. If kids may not be safe, take the sub off first. The sub is not told.' },
 };
 
+type ReportReason = { label: string; urgent: boolean; next: string };
+
+/** Why someone reported a chat, as the app asks it. */
+const REPORTS: Record<string, ReportReason> = {
+  unsafe: { label: 'Feels unsafe', urgent: true, next: 'Call the person who told us today. If anyone may not be safe, take who they told us about off Subloom first.' },
+  rude: { label: 'Rude or mean', urgent: false, next: 'Read the chat, and decide if both can stay.' },
+  money: { label: 'Asked for money', urgent: false, next: 'Read the chat, and check who asked for what.' },
+  fake: { label: 'Not who they say', urgent: false, next: 'Compare their ID with what the chat says.' },
+  other: { label: 'Something else', urgent: false, next: 'Read the chat, and call them if it is not clear.' },
+};
+
+export const reasonOf = (value: string): ReportReason => REPORTS[value] ?? REPORTS.other;
+
 export const EMAILS_OFF = 'Saved, but emails are not set up. Add your email service to .env.local, restart, then send again.';
 export const MESSAGE_MAX = 1000;
 export const NOTE_MAX = 2000;

@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import type { Account } from '@/lib/account';
 import { checkPublicWords, hasContact } from '@/lib/contact';
 import { explain, isExpected } from '@/lib/errors';
-import { dueMoments, momentWords } from '@/lib/moments';
+import { dueMoments, momentWords, newsOf } from '@/lib/moments';
 import { checkMonth, formatMonth, monthEnd, monthWords } from '@/lib/month';
 import { counts, headline, levelOf, nextStep, partsDone, scoreOf } from '@/lib/profile';
-import { credentialName, credentialState, yearsWords } from '@/lib/profile-options';
+import { credentialInWords, credentialName, credentialState, yearsWords } from '@/lib/profile-options';
+import { evenRows } from '@/lib/rows';
 
 const TODAY = '2026-12-26';
 const place = (changes: object = {}) => ({ id: 'p1', title: 'Camp leader', years: '1_3', created_at: '2026-01-01', vouch: null, ...changes });
@@ -35,6 +36,8 @@ test('a credential only counts while it could be true', () => {
   assert.equal(credentialState(card({ status: 'checked', good_until: TODAY }), TODAY), 'checked', 'the last day still counts');
   assert.equal(credentialName({ kind: 'other', title: 'Water safety' }), 'Water safety');
   assert.equal(credentialName({ kind: 'certificate', title: 'Texas' }), 'Certificate');
+  assert.equal(credentialInWords({ kind: 'first_aid', title: null }), 'first aid card');
+  assert.equal(credentialInWords({ kind: 'other', title: 'Water safety' }), 'Water safety');
 });
 
 test('the next step is what went wrong, then what schools care about most', () => {
@@ -45,8 +48,8 @@ test('the next step is what went wrong, then what schools care about most', () =
   assert.deepEqual(next(sub({ ...strengths, credentials: [card()] })), { kind: 'part', part: 'experience' });
   assert.deepEqual(next(sub({ ...strengths, places: [place()], credentials: [card()] })), { kind: 'done' });
   const old = card({ status: 'checked', good_until: '2026-11-30' });
-  assert.deepEqual(next(sub({ credentials: [card(), old] })), { kind: 'fix', name: 'CPR', state: 'expired' });
-  assert.deepEqual(next(sub({ places: [place()], credentials: [card({ status: 'not_confirmed' })] })), { kind: 'fix', name: 'CPR', state: 'not_confirmed' });
+  assert.deepEqual(next(sub({ credentials: [card(), old] })), { kind: 'fix', name: 'CPR card' });
+  assert.deepEqual(next(sub({ places: [place()], credentials: [card({ status: 'not_confirmed' })] })), { kind: 'fix', name: 'CPR card' });
 });
 
 test('schools read the longest job first', () => {
@@ -72,6 +75,24 @@ test('each celebration plays once, biggest first', () => {
   assert.deepEqual(due.map((moment) => moment.kind), ['standout', 'vouched', 'checked', 'part', 'part']);
   assert.equal(momentWords(due[1], 100), 'Dana vouched for you.');
   assert.equal(momentWords(due[2], 100), 'CPR is checked.');
+});
+
+test('good news is two lines at most, however much there is', () => {
+  const vouch = (id: string, name: string, title: string) => place({ id, title, vouch: { id, name, vouched_at: 'now' } });
+  const checked = (id: string, kind: string) => card({ id, kind, status: 'checked' });
+  const news = (places: object[], credentials: object[] = []) =>
+    newsOf(dueMoments(sub({ places, credentials } as never), [], TODAY)).map(({ kind, title, line }) => [kind, title, line]);
+
+  assert.deepEqual(news([place()]), [], 'a new job is not news');
+  assert.deepEqual(news([vouch('1', 'Dana', 'Nanny')], [checked('a', 'cpr')]), [
+    ['vouched', 'Dana vouched for you', 'Nanny'],
+    ['checked', 'CPR is checked', 'It has a green check now'],
+  ]);
+  assert.deepEqual(news([vouch('1', 'Dana', 'Nanny'), vouch('2', 'Dana', 'Camp leader')]), [['vouched', 'Dana vouched for you', 'Nanny, camp leader']]);
+  assert.deepEqual(news([vouch('1', 'Dana', 'Nanny'), vouch('2', 'Lee', 'Tutor'), vouch('3', 'Sam', 'Coach')], [checked('a', 'certificate'), checked('b', 'first_aid')]), [
+    ['vouched', '3 people vouched for you', 'Dana, Lee and Sam'],
+    ['checked', '2 credentials are checked', 'Certificate, first aid'],
+  ]);
 });
 
 test('someone asked but not vouching is never news', () => {
@@ -108,4 +129,11 @@ test('every answer about vouching says what to do, and none reaches the team', (
     assert.doesNotMatch(explain({ hint, status: 400 }), /Something went wrong/, hint);
     assert.equal(isExpected({ hint }), true, hint);
   }
+});
+
+test('badges sit in even rows, with none left over on its own', () => {
+  const rows = (count: number, most = 3) => evenRows(Array.from({ length: count }, (_, i) => i), most).map((row) => row.length);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 8, 9].map((count) => rows(count)), [[], [1], [2], [3], [2, 2], [3, 2], [3, 2, 2], [3, 3, 2], [3, 3, 3]]);
+  assert.deepEqual(rows(5, 2), [2, 2, 1]);
+  assert.deepEqual(evenRows(['a', 'b', 'c', 'd'], 3), [['a', 'b'], ['c', 'd']], 'nothing is lost or moved');
 });

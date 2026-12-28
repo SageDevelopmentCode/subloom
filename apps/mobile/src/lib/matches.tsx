@@ -1,0 +1,111 @@
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { AppState } from 'react-native';
+
+import { signUpOf } from '@/lib/account';
+import type { Match } from '@/lib/match';
+import { fetchMatches, seeMatch } from '@/lib/match-api';
+import { report } from '@/lib/report';
+import { useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
+
+type MatchesState = {
+  /** Null until they are loaded the first time. */
+  matches: Match[] | null;
+  /** Why they could not be loaded. What was there before stays. */
+  loadError: unknown;
+  /** Reads them again. Throws when that fails. */
+  refresh: () => Promise<Match[]>;
+  /** Takes the dot off one that was just opened. */
+  see: (match: Match) => void;
+};
+
+const MatchesContext = createContext<MatchesState | null>(null);
+
+export function useMatches() {
+  const value = use(MatchesContext);
+  if (!value) throw new Error('useMatches must be used inside <MatchesProvider>');
+  return value;
+}
+
+/**
+ * Every invite and chat of whoever is signed in, for the tabs, the bench and the chats. The rest of the
+ * app works without it, so a failure is only shown where the matches are.
+ */
+export function MatchesProvider({ children }: PropsWithChildren) {
+  const { account } = useSession();
+  // Nobody has any before they are approved.
+  const who = signUpOf(account)?.status === 'approved' ? account!.profile.id : null;
+  const [loaded, setLoaded] = useState<{ who: string; matches: Match[] } | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  // A slow answer must not put back what a newer one already changed.
+  const newest = useRef(0);
+
+  const refresh = useCallback(async () => {
+    if (!who) return [];
+    const turn = ++newest.current;
+    try {
+      const matches = await fetchMatches();
+      if (turn === newest.current) {
+        setLoaded({ who, matches });
+        setLoadError(null);
+      }
+      return matches;
+    } catch (error) {
+      report(error, 'loading invites and chats');
+      if (turn === newest.current) setLoadError(error);
+      throw error;
+    }
+  }, [who]);
+
+  useEffect(() => {
+    if (!who) return;
+    // A failure is kept in state for the screens to show.
+    // eslint-disable-next-line no-restricted-syntax -- refresh reports it.
+    const quietly = () => void refresh().catch(() => {});
+    const timer = setTimeout(quietly);
+    // The other side can answer while the app is closed.
+    const listener = AppState.addEventListener('change', (state) => state === 'active' && quietly());
+    return () => {
+      clearTimeout(timer);
+      listener.remove();
+    };
+  }, [who, refresh]);
+
+  // The database says when something changed, and never what. Reading it again answers that.
+  useEffect(() => {
+    if (!who) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const soon = () => {
+      clearTimeout(timer);
+      // One step can say it twice.
+      // eslint-disable-next-line no-restricted-syntax -- refresh reports it.
+      timer = setTimeout(() => void refresh().catch(() => {}), 120);
+    };
+    const channel = supabase
+      .channel(`person:${who}`, { config: { private: true } })
+      .on('broadcast', { event: 'match' }, soon)
+      .subscribe((status, error) => {
+        // Also after a lost connection, when something may have been missed.
+        if (status === 'SUBSCRIBED') soon();
+        // It connects again by itself. Not being let in is the only thing the team can fix.
+        else if (error && /unauthorized|permission/i.test(error.message)) report(error, 'listening for news in a chat');
+      });
+    return () => {
+      clearTimeout(timer);
+      supabase.removeChannel(channel).catch((error) => report(error, 'closing the line for chat news'));
+    };
+  }, [who, refresh]);
+
+  const see = useCallback((match: Match) => {
+    if (!match.unseen) return;
+    setLoaded((now) => now && { ...now, matches: now.matches.map((one) => (one.id === match.id ? { ...one, unseen: false } : one)) });
+    // The dot only comes back.
+    seeMatch(match.id).catch((error) => report(error, 'marking a chat as seen'));
+  }, []);
+
+  const value = useMemo<MatchesState>(
+    () => ({ matches: who && loaded?.who === who ? loaded.matches : null, loadError, refresh, see }),
+    [who, loaded, loadError, refresh, see]
+  );
+  return <MatchesContext value={value}>{children}</MatchesContext>;
+}

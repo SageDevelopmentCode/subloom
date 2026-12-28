@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
-  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -12,49 +11,55 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { PetalBurst } from '@/components/art/petals';
-import { PLANTER, PlanterBack, PlanterFront } from '@/components/art/planter';
-import { CloudLeft, FarHill, GARDEN, MiddleHill, NearHill, Sun } from '@/components/art/splash-scene';
+import { CloudLeft, CloudRight, Daisy, FarHill, GARDEN, LeafyTree, MiddleHill, NearHill, Pine, Sun, Tulip, type GardenPart } from '@/components/art/splash-scene';
 import { Sprout } from '@/components/art/step-marks';
+import { Butterfly } from '@/components/profile/butterfly';
 import { PART_LOOKS, PartFlower } from '@/components/profile/part-flower';
-import { Icon } from '@/components/ui/icon';
+import { ScoreRing } from '@/components/profile/score-ring';
 import { Text } from '@/components/ui/text';
-import { Colors, Gutter } from '@/constants/theme';
+import { Gutter } from '@/constants/theme';
+import { useBreeze, wave } from '@/lib/breeze';
 import { haptics } from '@/lib/haptics';
-import { levelOf, PARTS, type Part } from '@/lib/profile';
-import { useLargeText } from '@/lib/use-large-text';
+import { PARTS, type Part } from '@/lib/profile';
 
-/** How far up from the soil each flower stands. Uneven, the way things grow. */
-const TALL: Record<Part, number> = { basics: 98, experience: 66, credentials: 84, strengths: 58 };
-const HEAD = 50;
-const BUD = 34;
-const LEAVES = 34;
+/** How far up from the ground each flower stands. Uneven, the way things grow, and level as a group. */
+const TALL: Record<Part, number> = { basics: 132, experience: 104, credentials: 138, strengths: 112 };
+const HEAD = 72;
+const BUD = 46;
+const LEAVES = 50;
+/** A bud stands lower than the flower it turns into. */
+const LOW = 0.74;
+/** From the greeting down to the soil. The butterfly needs some of it above the highest flower. */
+const FIELD = TALL.credentials + HEAD / 2 + 10;
+/** From the soil down to the button. */
+const GROUND = 30;
 
-/** How much of the picture the card below covers. */
-const GARDEN_OVERLAP = 48;
+/** How much of the picture the button below covers. */
+const GARDEN_OVERLAP = 30;
 
 type ProfileGardenProps = {
   title: string;
   score: number;
   /** The parts whose flower is open. The rest are buds. */
   open: readonly Part[];
+  /** The plant to look at first. Null once they have all been seen to. */
+  next: Part | null;
   /** The plants sway and let go of some petals. */
   cheering: boolean;
   onPart: (part: Part) => void;
   onAccount: () => void;
 };
 
-/** How far along they are: a score, and a flower box with one plant for each part of the profile. */
-export function ProfileGarden({ title, score, open, cheering, onPart, onAccount }: ProfileGardenProps) {
+/** The garden from the sign-up, with one plant for each part of the profile, and their score beside the greeting. */
+export function ProfileGarden({ title, score, open, next, cheering, onPart, onAccount }: ProfileGardenProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const largeText = useLargeText();
+  const field = Math.min(width * 0.86, 380);
+  const each = field / PARTS.length;
+  const height = insets.top + 58 + FIELD + GROUND + GARDEN_OVERLAP;
   const scale = width / GARDEN.width;
-  const box = Math.min(width * 0.54, 250);
-  const boxScale = box / PLANTER.width;
-  const shown = useCount(score);
 
   const sway = useSharedValue(0);
   useEffect(() => {
@@ -63,113 +68,114 @@ export function ProfileGarden({ title, score, open, cheering, onPart, onAccount 
     sway.set(withTiming(1, { duration: 1500, easing: Easing.linear }));
   }, [cheering, sway]);
 
+  const across = (i: number) => (i + 0.5) * each;
+  const tops = PARTS.map((part, i) => ({
+    x: across(i) + 6,
+    y: FIELD - (open.includes(part) ? TALL[part] + HEAD * 0.4 : TALL[part] * LOW + BUD * 0.8),
+  }));
+
+  const clock = useBreeze();
+  const shine = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.05 * wave(clock.get(), 8) }] }));
+  const near = useAnimatedStyle(() => ({ transform: [{ translateX: 16 * wave(clock.get(), 2) }] }));
+  const far = useAnimatedStyle(() => ({ transform: [{ translateX: -10 * wave(clock.get(), 3, 0.2) }] }));
+
   return (
-    <View style={[styles.sky, { paddingTop: insets.top }]}>
+    <View style={[styles.sky, { height, paddingTop: insets.top }]}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <View style={[styles.glow, { width: 340, height: 340, right: -96, top: insets.top - 72 }]} />
-        <View style={[styles.glow, { width: 210, height: 210, right: -31, top: insets.top - 7 }]} />
-        <Svg viewBox={Sun.box.join(' ')} width={92} height={92} style={[styles.piece, { right: 28, top: insets.top + 52 }]}>
-          {Sun.art}
-        </Svg>
-        {!largeText && (
-          <Svg viewBox={CloudLeft.box.join(' ')} width={58} height={41} style={[styles.piece, { right: box + 22, top: insets.top + 60 }]}>
-            {CloudLeft.art}
-          </Svg>
-        )}
-        <Svg viewBox={`0 100 ${GARDEN.width} 240`} width={width} height={240 * scale} style={[styles.piece, { bottom: -14 * scale }]}>
-          {FarHill.art}
-          {MiddleHill.art}
-        </Svg>
-        <Svg viewBox={`0 230 ${GARDEN.width} 110`} width={width} height={110 * scale} style={[styles.piece, { bottom: 6 * scale }]}>
-          {NearHill.art}
-        </Svg>
-        <View style={[styles.lawn, { height: 8 * scale }]} />
+        <View style={[styles.light, { width: 420, height: 420, left: width / 2 - 210, bottom: 0 }]} />
+        <View style={[styles.light, { width: 270, height: 270, left: width / 2 - 135, bottom: 75 }]} />
+        <Animated.View renderToHardwareTextureAndroid style={[styles.piece, { left: width * 0.52 - 44, top: insets.top + 44 }, shine]}>
+          <Piece part={Sun} width={88} />
+        </Animated.View>
+        <Animated.View renderToHardwareTextureAndroid style={[styles.piece, { left: width * 0.3, top: insets.top + 50 }, near]}>
+          <Piece part={CloudLeft} width={66} />
+        </Animated.View>
+        <Animated.View renderToHardwareTextureAndroid style={[styles.piece, { right: width * 0.2, top: insets.top + 66 }, far]}>
+          <Piece part={CloudRight} width={48} />
+        </Animated.View>
+        <Hills part={FarHill} scale={scale} />
+        <View style={[styles.piece, { left: -16, bottom: 158 * scale }]}>
+          <Piece part={Pine} width={50} />
+        </View>
+        <View style={[styles.piece, { right: -22, bottom: 160 * scale }]}>
+          <Piece part={LeafyTree} width={68} />
+        </View>
+        <Hills part={MiddleHill} scale={scale} />
+        <Hills part={NearHill} scale={scale} />
       </View>
 
       <View style={styles.heading}>
-        <Text type="title" style={styles.title} numberOfLines={largeText ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {/* One line, as a second would run into the flowers. A long name gets smaller instead. */}
+        <Text type="title" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} maxFontSizeMultiplier={1.4}>
           {title}
         </Text>
-        <Pressable
-          onPressIn={haptics.press}
-          onPress={onAccount}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel="My account"
-          style={({ pressed }) => [styles.account, pressed ? { transform: [{ translateY: 2 }] } : { boxShadow: `0 2px 0 ${Colors.skyEdge}` }]}>
-          <Icon name="person" />
-        </Pressable>
+        <ScoreRing score={score} onPress={onAccount} />
       </View>
 
-      <View style={[styles.ground, largeText && styles.stacked]}>
-        <View
-          style={styles.score}
-          accessible
-          accessibilityLabel={`${score} of 100, ${levelOf(score)}. ${open.length} of 4 flowers are open. Only you see this.`}>
-          <Text style={styles.number} type="title" maxFontSizeMultiplier={1.2}>
-            {shown}
-          </Text>
-          <Text type="label" style={styles.level} maxFontSizeMultiplier={1.5}>
-            of 100 · {levelOf(shown)}
-          </Text>
-          <Text type="smallHeavy" style={styles.level} maxFontSizeMultiplier={1.5}>
-            Only you see this
-          </Text>
+      <View style={[styles.field, { left: (width - field) / 2, width: field }]}>
+        {PARTS.map((part, i) => (
+          <Plant
+            key={part}
+            part={part}
+            open={open.includes(part)}
+            next={part === next}
+            x={across(i)}
+            width={each}
+            order={i}
+            clock={clock}
+            sway={sway}
+            onPress={() => onPart(part)}
+          />
+        ))}
+      </View>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={[styles.piece, { left: 8, bottom: GARDEN_OVERLAP + 6 }]}>
+          <Piece part={Daisy} width={24} />
         </View>
-
-        <View style={{ alignSelf: 'flex-end', width: box, height: TALL.basics + HEAD / 2 + (PLANTER.height - PLANTER.soil) * boxScale }}>
-          <PlanterBack width={box} height={PLANTER.height * boxScale} style={styles.box} />
-          {PARTS.map((part, i) => (
-            <Plant
-              key={part}
-              part={part}
-              open={open.includes(part)}
-              // Evenly along the soil, which is a little narrower than the box.
-              x={(30 + i * 45) * boxScale}
-              width={45 * boxScale}
-              roots={(PLANTER.height - PLANTER.soil) * boxScale}
-              order={i}
-              sway={sway}
-              onPress={() => onPart(part)}
-            />
-          ))}
-          <PlanterFront width={box} height={PLANTER.height * boxScale} style={styles.box} pointerEvents="none" />
-          {cheering && <PetalBurst count={14} spread={0.95} from={{ x: box / 2, y: TALL.basics / 2 }} />}
+        <View style={[styles.piece, { right: 10, bottom: GARDEN_OVERLAP + 4 }]}>
+          <Piece part={Tulip} width={24} />
         </View>
+      </View>
+      <View style={[styles.field, { left: (width - field) / 2, width: field }]} pointerEvents="none">
+        <Butterfly clock={clock} tops={tops} at={next && PARTS.indexOf(next)} />
+        {cheering && <PetalBurst count={14} spread={0.95} from={{ x: field / 2, y: FIELD / 2 }} />}
       </View>
     </View>
   );
 }
 
-/** Counts to a new score instead of jumping. */
-function useCount(score: number): number {
-  const at = useSharedValue(score);
-  const [shown, setShown] = useState(score);
-  useEffect(() => {
-    if (at.get() !== score) at.set(withDelay(220, withTiming(score, { duration: 760, easing: Easing.out(Easing.cubic) })));
-  }, [at, score]);
-  useAnimatedReaction(
-    () => Math.round(at.get()),
-    (now, before) => {
-      if (before !== null && now !== before) scheduleOnRN(setShown, now);
-    }
+/** One thing from the garden, on its own. */
+function Piece({ part: { box, art }, width }: { part: GardenPart; width: number }) {
+  return (
+    <Svg viewBox={box.join(' ')} width={width} height={(width * box[3]) / box[2]}>
+      {art}
+    </Svg>
   );
-  return shown;
+}
+
+/** A hill, from its place in the whole garden. */
+function Hills({ part: { box, art }, scale }: { part: GardenPart; scale: number }) {
+  return (
+    <Svg viewBox={box.join(' ')} width={box[2] * scale} height={box[3] * scale} style={[styles.piece, { left: 0, bottom: 0 }]}>
+      {art}
+    </Svg>
+  );
 }
 
 type PlantProps = {
   part: Part;
   open: boolean;
+  next: boolean;
   x: number;
   width: number;
-  roots: number;
   order: number;
+  clock: SharedValue<number>;
   sway: SharedValue<number>;
   onPress: () => void;
 };
 
 /** A bud that opens into a flower when its part is finished, and closes again if the part is emptied. */
-function Plant({ part, open, x, width, roots, order, sway, onPress }: PlantProps) {
+function Plant({ part, open, next, x, width, order, clock, sway, onPress }: PlantProps) {
   const still = useReducedMotion();
   const grown = useSharedValue(open ? 1 : 0);
   useEffect(() => {
@@ -180,30 +186,36 @@ function Plant({ part, open, x, width, roots, order, sway, onPress }: PlantProps
 
   const lean = useAnimatedStyle(() => {
     const p = sway.get();
-    const turn = still ? 0 : 5.5 * Math.sin(p * Math.PI * 5 + order * 0.7) * (1 - p) * Math.min(p * 6, 1);
-    return { transform: [{ rotate: `${turn}deg` }] };
+    const cheer = 5.5 * Math.sin(p * Math.PI * 5 + order * 0.7) * (1 - p) * Math.min(p * 6, 1);
+    // The breeze reaches one plant after another, and comes and goes.
+    const t = clock.get();
+    const breeze = 2.5 * wave(t, 10, -order * 0.13) * (0.8 + 0.2 * wave(t, 3, -order * 0.04));
+    return { transform: [{ rotate: `${still ? 0 : cheer + breeze}deg` }] };
   });
   const flower = useAnimatedStyle(() => ({ opacity: grown.get() < 0.02 ? 0 : 1, transform: [{ scale: Math.max(grown.get(), 0.01) }] }));
   const bud = useAnimatedStyle(() => {
     const left = Math.max(0, 1 - grown.get() * 2.5);
     return { opacity: left < 0.02 ? 0 : 1, transform: [{ scale: Math.max(left, 0.01) }] };
   });
+  // The next one swells a little, as if it is about to open.
+  const swell = useAnimatedStyle(() => ({ transform: [{ scale: next && !still ? 1.05 + 0.05 * wave(clock.get(), 20) : 1 }] }));
 
   const tall = TALL[part];
-  const low = tall * 0.72;
+  const low = tall * LOW;
   return (
     <Pressable
       onPressIn={haptics.select}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${PART_LOOKS[part].name}, ${open ? 'done' : 'still to grow'}`}
-      style={({ pressed }) => [styles.plant, { left: x - width / 2, width, bottom: roots, height: tall + HEAD / 2 }, pressed && styles.pressed]}>
-      <Animated.View style={[styles.lean, lean]}>
+      style={({ pressed }) => [styles.plant, { left: x - width / 2, width, height: tall + HEAD / 2 }, pressed && styles.pressed]}>
+      {/* Android would draw every flower again on each frame. This way it moves a picture it already has. */}
+      <Animated.View renderToHardwareTextureAndroid style={[styles.lean, lean]}>
         <Animated.View style={[styles.stand, bud]}>
           <View style={[styles.stem, { height: low }]} />
-          <View style={[styles.head, { bottom: low - BUD / 2 }]}>
+          <Animated.View style={[styles.head, { bottom: low - BUD * 0.3 }, swell]}>
             <PartFlower part={part} open={false} size={BUD} />
-          </View>
+          </Animated.View>
         </Animated.View>
         <Animated.View style={[styles.stand, flower]}>
           <View style={[styles.stem, { height: tall }]} />
@@ -219,44 +231,26 @@ function Plant({ part, open, x, width, roots, order, sway, onPress }: PlantProps
   );
 }
 
-const DARK_GREEN = '#2B4527';
-
 const styles = StyleSheet.create({
-  // The card below is pulled up over this, so the picture sits behind it.
+  // The button below is pulled up over this, so the picture sits behind it.
   sky: {
     overflow: 'hidden',
     marginBottom: -GARDEN_OVERLAP,
-    paddingBottom: GARDEN_OVERLAP + 14,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     backgroundColor: '#C3E4F6',
   },
-  glow: { position: 'absolute', borderRadius: 999, backgroundColor: '#FFFFFF', opacity: 0.3 },
+  light: { position: 'absolute', borderRadius: 999, backgroundColor: '#FFFFFF', opacity: 0.3 },
   piece: { position: 'absolute' },
-  lawn: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#8ABD76' },
-  heading: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 6, paddingHorizontal: Gutter },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 6, paddingHorizontal: Gutter },
   title: { flex: 1, fontSize: 31, lineHeight: 40 },
-  account: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 23,
-    borderWidth: 1.5,
-    borderColor: Colors.skyEdge,
-    backgroundColor: Colors.white,
-  },
-  ground: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingLeft: Gutter, paddingRight: 14 },
-  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
-  score: { flexShrink: 1, paddingBottom: 22 },
-  number: { fontSize: 58, lineHeight: 66, marginBottom: -10, letterSpacing: -2, color: Colors.leafDark, fontVariant: ['tabular-nums'] },
-  level: { color: DARK_GREEN },
-  box: { position: 'absolute', left: 0, bottom: 0 },
-  plant: { position: 'absolute' },
-  pressed: { transform: [{ scale: 0.94 }], transformOrigin: 'bottom' },
-  lean: { flex: 1, alignItems: 'center', transformOrigin: 'bottom' },
-  stand: { ...StyleSheet.absoluteFill, alignItems: 'center', transformOrigin: 'bottom' },
-  stem: { position: 'absolute', bottom: 0, width: 5, borderRadius: 3, backgroundColor: '#3F8350' },
-  head: { position: 'absolute' },
+  field: { position: 'absolute', bottom: GARDEN_OVERLAP + GROUND, height: FIELD },
+  plant: { position: 'absolute', bottom: 0 },
+  pressed: { transform: [{ scale: 0.95 }], transformOrigin: 'bottom' },
+  // Wider than the plant, so its picture has room for the whole flower as it opens.
+  lean: { flex: 1, marginTop: -14, marginHorizontal: -14, alignItems: 'center', transformOrigin: 'bottom' },
+  stand: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', transformOrigin: 'bottom' },
+  stem: { width: 5, borderRadius: 3, backgroundColor: '#3F8350' },
   leaves: { position: 'absolute', bottom: 0 },
+  head: { position: 'absolute', transformOrigin: 'bottom' },
 });

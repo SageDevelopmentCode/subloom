@@ -1,6 +1,6 @@
 import type { Account, Credential, Place } from '@/lib/account';
 import { dayOf } from '@/lib/month';
-import { credentialName, credentialState, optionOf, YEARS, yearsWords } from '@/lib/profile-options';
+import { credentialInWords, credentialState, optionOf, YEARS, yearsWords } from '@/lib/profile-options';
 
 /** The four parts of the score, in the order their flowers stand in the garden. */
 export const PARTS = ['basics', 'experience', 'credentials', 'strengths'] as const;
@@ -33,16 +33,15 @@ export function partsDone({ sub, places, credentials }: Account, today = dayOf(n
 
 /** The one thing that would help most right now. */
 export type NextStep =
-  | { kind: 'fix'; name: string; state: 'not_confirmed' | 'expired' }
+  /** `name` goes after "your". */
+  | { kind: 'fix'; name: string }
   | { kind: 'part'; part: Exclude<Part, 'basics'> }
   | { kind: 'done' };
 
 /** Something that went wrong comes first. After that, what schools care about most. */
 export function nextStep(account: Account, today = dayOf(new Date())): NextStep {
-  for (const one of account.credentials) {
-    const state = credentialState(one, today);
-    if (state === 'not_confirmed' || state === 'expired') return { kind: 'fix', name: credentialName(one), state };
-  }
+  const wrong = account.credentials.find((one) => !counts(one, today));
+  if (wrong) return { kind: 'fix', name: credentialInWords(wrong) };
   const done = partsDone(account, today);
   for (const part of PARTS) if (part !== 'basics' && !done.includes(part)) return { kind: 'part', part };
   return { kind: 'done' };

@@ -43,7 +43,7 @@ export function weekWords({ mornings, afternoons }: Week): string | null {
 }
 
 /** "Mon", "Mon and Tue", "Mon, Tue and Wed". Null for an empty list. */
-export function and(words: string[]): string | null {
+export function and(words: string[], join = 'and'): string | null {
   if (words.length < 2) return words[0] ?? null;
-  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+  return `${words.slice(0, -1).join(', ')} ${join} ${words[words.length - 1]}`;
 }

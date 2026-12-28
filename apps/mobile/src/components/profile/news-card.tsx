@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { Fragment, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, cancelAnimation } from 'react-native-reanimated';
 
@@ -9,39 +10,58 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import type { News } from '@/lib/moments';
+import { useLargeText } from '@/lib/use-large-text';
 
 type NewsCardProps = {
-  /** A bee for someone who vouched, a badge for the team's check. */
-  mark: 'bee' | 'check';
-  title: string;
-  line: string;
-  /** Only the biggest news moves. The rest is simply there. */
-  moving: boolean;
-  onPress: () => void;
+  news: readonly News[];
+  /** The key of the biggest news. Only that one moves, and the rest is simply there. */
+  moving: string | null;
 };
 
-/** Good news since they last looked, at the top where it can't be missed. */
-export function NewsCard({ mark, title, line, moving, onPress }: NewsCardProps) {
+/** Good news since they last looked, at the top where it can't be missed. It stays one card, however much there is. */
+export function NewsCard({ news, moving }: NewsCardProps) {
+  return (
+    <Card style={styles.card}>
+      {news.map((one, i) => (
+        <Fragment key={one.key}>
+          {i > 0 && <View style={styles.line} />}
+          <NewsRow news={one} moving={one.key === moving} />
+        </Fragment>
+      ))}
+    </Card>
+  );
+}
+
+function NewsRow({ news: { kind, title, line, href }, moving }: { news: News; moving: boolean }) {
+  const largeText = useLargeText();
   const still = useReducedMotion();
   const [move] = useState(moving && !still);
+  // A yes gets its petals when the bee sets it down.
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    if (!move || kind !== 'yes') return;
+    const timer = setTimeout(() => setLanded(true), FLIGHT - 200);
+    return () => clearTimeout(timer);
+  }, [move, kind]);
   return (
-    <View style={styles.top}>
+    <View style={move && styles.over}>
       <Pressable
         onPressIn={haptics.press}
-        onPress={onPress}
+        onPress={() => router.push(href)}
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${line}`}
-        style={({ pressed }) => pressed && { transform: [{ translateY: 2 }] }}>
-        <Card style={styles.card}>
-          <View style={styles.spot}>{mark === 'check' ? <CheckMark move={move} /> : <LandingBee move={move} />}</View>
-          <View style={styles.words}>
-            <Text type="strong">{title}</Text>
-            <Text type="body">{line}</Text>
-          </View>
-          <Icon name="forward" size={18} color={Colors.leaf} />
-        </Card>
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+        <View style={styles.spot}>{kind === 'checked' ? <CheckMark move={move} /> : <LandingBee move={move} />}</View>
+        <View style={styles.words}>
+          <Text type="strong">{title}</Text>
+          <Text type="body" numberOfLines={largeText ? undefined : 2}>
+            {line}
+          </Text>
+        </View>
+        <Icon name="forward" size={18} color={Colors.leaf} />
       </Pressable>
-      {move && mark === 'check' && <PetalBurst count={7} spread={0.42} from={{ x: 42, y: 34 }} />}
+      {((move && kind === 'checked') || landed) && <PetalBurst count={7} spread={0.42} from={{ x: 35, y: 34 }} />}
     </View>
   );
 }
@@ -99,9 +119,12 @@ function LandingBee({ move }: { move: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  // The bee and the petals pass over the card below.
-  top: { zIndex: 1 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 13, borderColor: Colors.mintEdge, backgroundColor: Colors.mint, boxShadow: `0 3px 0 ${Colors.mintEdge}` },
+  card: { paddingVertical: 5, paddingHorizontal: 6, borderColor: Colors.mintEdge, backgroundColor: Colors.mint, boxShadow: `0 3px 0 ${Colors.mintEdge}`, zIndex: 1 },
+  // The bee and the petals pass over the row below.
+  over: { zIndex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 18 },
+  pressed: { backgroundColor: Colors.done },
+  line: { height: 1.5, marginHorizontal: 10, backgroundColor: Colors.mintEdge },
   spot: { width: 50, height: 48, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   words: { flex: 1, gap: 1 },
   check: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 23, backgroundColor: Colors.leaf },

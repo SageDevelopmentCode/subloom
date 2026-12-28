@@ -2,6 +2,8 @@ import type { Account } from '@/lib/account';
 import { dayOf } from '@/lib/month';
 import { partsDone, scoreOf, type Part } from '@/lib/profile';
 import { credentialName, credentialState } from '@/lib/profile-options';
+import { inLine } from '@/lib/sub-options';
+import { and } from '@/lib/week';
 
 /** Something worth celebrating. `key` is remembered, so each one plays once on this phone. */
 export type Moment = { key: string } & (
@@ -28,6 +30,45 @@ export function dueMoments(account: Account, seen: readonly string[], today = da
   // The basics were celebrated with "You are in".
   for (const part of parts) if (part !== 'basics') all.push({ key: `part:${part}`, kind: 'part', part });
   return all.filter((moment) => !seen.includes(moment.key));
+}
+
+/** One line of good news, and where to read more. `key` changes when there is more to say. */
+export type News = {
+  key: string;
+  kind: 'vouched' | 'checked' | 'invite' | 'yes';
+  title: string;
+  line: string;
+  href: '/profile/experience' | '/profile/credentials' | `/chat/${string}`;
+};
+
+/** The good news as two lines at most, however much there is: who vouched, and what the team checked. */
+export function newsOf(moments: readonly Moment[]): News[] {
+  const vouched = moments.filter((moment) => moment.kind === 'vouched');
+  const checked = moments.filter((moment) => moment.kind === 'checked');
+  const keyOf = (list: readonly Moment[]) => list.map((moment) => moment.key).join();
+  const news: News[] = [];
+  if (vouched.length > 0) {
+    // One person can vouch for more than one job.
+    const people = [...new Set(vouched.map((moment) => moment.name))];
+    news.push({
+      key: keyOf(vouched),
+      kind: 'vouched',
+      title: people.length === 1 ? `${people[0]} vouched for you` : `${people.length} people vouched for you`,
+      line: people.length === 1 ? inLine(vouched.map((moment) => moment.title)) : and(people)!,
+      href: '/profile/experience',
+    });
+  }
+  if (checked.length > 0) {
+    const names = checked.map((moment) => moment.name);
+    news.push({
+      key: keyOf(checked),
+      kind: 'checked',
+      title: names.length === 1 ? `${names[0]} is checked` : `${names.length} credentials are checked`,
+      line: names.length === 1 ? 'It has a green check now' : inLine(names),
+      href: '/profile/credentials',
+    });
+  }
+  return news;
 }
 
 /** What a screen reader says, since it can't see any of it. */

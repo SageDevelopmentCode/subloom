@@ -13,6 +13,19 @@ export function explain(error: unknown): string {
   if (hint === 'too_soon') return 'It is too early for a reminder. Give them three days.';
   if (hint === 'already_asked') return 'You already asked someone from this place.';
   if (hint === 'email_not_sent') return 'We could not send the email. Everything else is saved. Try again in a few minutes.';
+  if (hint === 'sub_gone') return 'This sub is not on Subloom right now.';
+  if (hint === 'sub_changed') return 'They just changed their free times or rate. Go back and look again.';
+  if (hint === 'already_invited') return 'You already invited them. Their answer will show in Chat.';
+  if (hint === 'asked_recently') return 'You asked them not long ago. Try again later.';
+  if (hint === 'too_many_invites') return 'You have 20 invites waiting, which is the most. Take one back or wait for an answer.';
+  if (hint === 'invite_gone') return 'This invite is over. It may have run out of time, or been taken back.';
+  if (hint === 'match_gone') return 'This chat has ended, so nothing more can change here.';
+  if (hint === 'out_of_step') return 'Something just changed. Look again at what comes next.';
+  if (hint === 'time_passed') return 'One of those times has passed. Pick another one.';
+  if (hint === 'check_date') return 'That date does not work. It has to be in the last year.';
+  if (hint === 'no_ssn') return 'That looks like a Social Security number. Never send one in a chat.';
+  if (hint === 'too_many_messages') return 'That was a lot of messages at once. Wait a minute, then try again.';
+  if (hint === 'already_reported') return 'We have your reports and are reading them.';
   if (hint === 'incomplete') return 'One of the steps is not finished yet.';
   if (hint === 'code_not_sent') return 'We could not send your code. Your answers are safe. Try again in a few minutes.';
 
@@ -29,7 +42,11 @@ export function explain(error: unknown): string {
 export function isExpected(error: unknown): boolean {
   const { code = '', hint = '' } = (error ?? {}) as { code?: string; hint?: string };
   // An email that didn't go out is reported by the function that sends it.
-  const answered = ['locked', 'incomplete', 'own_email', 'too_many', 'too_many_emails', 'too_soon', 'already_asked', 'email_not_sent'];
+  const answered = [
+    ...['locked', 'incomplete', 'own_email', 'too_many', 'too_many_emails', 'too_soon', 'already_asked', 'email_not_sent'],
+    ...['sub_gone', 'sub_changed', 'already_invited', 'asked_recently', 'too_many_invites', 'invite_gone'],
+    ...['match_gone', 'out_of_step', 'time_passed', 'check_date', 'no_ssn', 'too_many_messages', 'already_reported'],
+  ];
   return answered.includes(hint) || code === 'email_address_invalid' || isOffline(error);
 }
 
@@ -66,3 +83,6 @@ export function describe(error: unknown): { message: string; code?: string } {
   const places = (stack ?? '').split('\n').map((line) => line.trim()).filter((line) => /^at |@/.test(line) && !message.includes(line));
   return { message: [text, ...places.slice(0, 3)].join('\n') };
 }
+
+/** The same, for a place where nothing was filled in that could be lost. */
+export const explainBriefly = (error: unknown) => explain(error).replace('Your answers are safe. ', '');

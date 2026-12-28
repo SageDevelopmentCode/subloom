@@ -1,0 +1,25 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  margin-top: 12px;
+}
+.said {
+  align-self: flex-start;
+  max-width: 84%;
+  overflow-wrap: anywhere;
+}
+/* Whoever told us is on the right. */
+.told {
+  align-self: flex-end;
+}
+.said p:last-child {
+  padding: 10px 15px;
+  border-radius: 20px;
+  background: var(--sand);
+  white-space: pre-line;
+}
+.told p:last-child {
+  background: var(--selected);
+}

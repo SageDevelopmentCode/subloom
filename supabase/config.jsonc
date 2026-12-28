@@ -474,6 +474,10 @@
     // Checks who is asking itself, so it can answer in a way the app understands.
     "ask-for-vouch": {
       "verify_jwt": false
+    },
+    // The same.
+    "match-email": {
+      "verify_jwt": false
     }
   },
 

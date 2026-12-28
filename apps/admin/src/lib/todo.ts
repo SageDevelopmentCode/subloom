@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { requireAdmin } from '@/lib/require-admin';
-import { VOUCHES } from '@/lib/review';
+import type { WaitingReport } from '@/lib/reports';
+import { reasonOf, VOUCHES } from '@/lib/review';
 import type { IconName } from '@mobile/components/ui/icon-paths';
 import { credentialName } from '@mobile/lib/profile-options';
 
@@ -21,10 +22,10 @@ export type Waiting = {
   urgent?: string;
 };
 
-/** Everything waiting for the team: sign-ups, credentials and worrying answers. Urgent first, then the longest wait. */
+/** Everything waiting for the team: sign-ups, credentials, worrying answers and reports. Urgent first, then the longest wait. */
 export async function listWaiting(): Promise<Waiting[]> {
   const { supabase } = await requireAdmin();
-  const [schools, subs, credentials, answers] = await Promise.all([
+  const [schools, subs, credentials, answers, reports] = await Promise.all([
     supabase
       .from('schools')
       .select('id, name, city, state, submitted_at, proof_by_video, id_by_video, owner:profiles(full_name), reviews:school_reviews(id)')
@@ -44,11 +45,13 @@ export async function listWaiting(): Promise<Waiting[]> {
       .select('id, outcome, person_name, created_at, sub:subs!inner(id, person:profiles(full_name))')
       .neq('outcome', 'vouched')
       .is('handled_at', null),
+    supabase.rpc('waiting_reports'),
   ]);
   if (schools.error) throw schools.error;
   if (subs.error) throw subs.error;
   if (credentials.error) throw credentials.error;
   if (answers.error) throw answers.error;
+  if (reports.error) throw reports.error;
 
   // One row for each sub, however many cards they added.
   const cards = Map.groupBy(credentials.data, (card) => card.sub.id);
@@ -99,6 +102,22 @@ export async function listWaiting(): Promise<Waiting[]> {
       again: false,
       urgent: answer.outcome === 'concern' ? VOUCHES.concern.label : undefined,
     })),
+    ...((reports.data ?? []) as WaitingReport[]).map((one) => {
+      const reason = reasonOf(one.reason);
+      const [told, about] = one.side === 'school' ? [one.school, one.sub] : [one.sub, one.school];
+      return {
+        key: one.id,
+        id: one.id,
+        icon: 'flag' as const,
+        href: `/reports/${one.id}`,
+        name: about ?? 'No name yet',
+        about: `Reported by ${told ?? 'someone'}: ${reason.label.toLowerCase()}`,
+        since: one.created_at,
+        byVideo: false,
+        again: false,
+        urgent: reason.urgent ? 'Safety report' : undefined,
+      };
+    }),
   ].sort((a: Waiting, b: Waiting) => Number(!!b.urgent) - Number(!!a.urgent) || Date.parse(a.since) - Date.parse(b.since));
 }
 

@@ -4,7 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 
 import type { Account } from '@/lib/account';
 import { haptics } from '@/lib/haptics';
-import { dueMoments, momentWords, type Moment } from '@/lib/moments';
+import { dueMoments, momentWords, newsOf, type Moment } from '@/lib/moments';
 import { markMomentsSeen, seenMoments } from '@/lib/moments-seen';
 import { partsDone, scoreOf } from '@/lib/profile';
 
@@ -35,7 +35,9 @@ export function useMoments(account: Account) {
         // The full bloom buzzes and speaks for itself, as its flower opens.
         if (waiting[0].kind === 'standout') return;
         haptics.success();
-        AccessibilityInfo.announceForAccessibility(momentWords(waiting[0], score));
+        const biggest = waiting[0];
+        const news = biggest.kind === 'vouched' || biggest.kind === 'checked';
+        AccessibilityInfo.announceForAccessibility(news ? newsOf(waiting).map(({ title }) => `${title}.`).join(' ') : momentWords(biggest, score));
       }, SETTLE);
       return () => clearTimeout(timer);
     }, [waiting, userId, score])

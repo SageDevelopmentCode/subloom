@@ -1,4 +1,5 @@
 import type { Account, Credential, Place } from '@/lib/account';
+import { callFunction } from '@/lib/functions';
 import { report } from '@/lib/report';
 import { saveSub } from '@/lib/sub-api';
 import { supabase } from '@/lib/supabase';
@@ -68,23 +69,10 @@ export async function removeTraining(account: Account, kind: string) {
 
 /** Emails someone from a place a link to vouch. */
 export async function askToVouch(placeId: string, person: { name: string; email: string }) {
-  await sendVouchEmail({ place_id: placeId, name: person.name.trim(), email: person.email.trim() });
+  await callFunction('ask-for-vouch', { place_id: placeId, name: person.name.trim(), email: person.email.trim() });
 }
 
 /** Emails them once more. The server allows it once, after three days. */
 export async function remindToVouch(place: Place) {
-  await sendVouchEmail({ place_id: place.id, remind: true });
-}
-
-async function sendVouchEmail(body: object) {
-  const { error } = await supabase.functions.invoke('ask-for-vouch', { body });
-  if (!error) return;
-  // The function answers with the same hints as the database, so `explain` can say what to do.
-  const answer: unknown = error.context;
-  if (answer instanceof Response) {
-    // eslint-disable-next-line no-restricted-syntax -- An answer without a hint is still thrown below.
-    const { hint } = await answer.json().catch(() => ({}));
-    throw Object.assign(error, { status: answer.status, hint });
-  }
-  throw error;
+  await callFunction('ask-for-vouch', { place_id: place.id, remind: true });
 }

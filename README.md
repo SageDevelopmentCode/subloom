@@ -14,8 +14,16 @@ apps/
     src/lib/questions.ts  The order of a school's questions, and when each one is answered
     src/lib/sub-questions.ts  The same for a sub
     src/app/(app)/        Screens for schools and subs who are approved
+    src/app/(app)/(tabs)/ The tabs: Bench or Profile, Find subs, and Chat
+    src/app/(app)/find/   How a school looks at, compares and invites a sub
+    src/app/(app)/chat/   One school and one sub: the invite, the chat, and each step to the bench
     src/app/(app)/profile/  Where an approved sub builds their profile
     src/lib/profile.ts    The profile score, and what fills it
+    src/lib/find.ts       The search filters, and what to loosen when nobody is found
+    src/lib/match.ts      Where an invite stands, and whose turn it is
+    src/lib/steps.ts      What comes next between a yes and the bench
+    src/lib/use-chat.ts   Live messages, and the ones still waiting to send
+    src/lib/bench.ts      Which days a school has covered
     src/lib/moments.ts    Which celebrations are due. Each plays once per phone
     src/components/ui/    Shared buttons, fields, sheets and screen layouts
     src/components/art/   Drawings from the V3 Garden art design
@@ -30,7 +38,7 @@ apps/
     src/lib/              Who is an admin, reading sign-ups, and the emails about a decision
     tests/                Tests for the logic in src/lib
   web/             One public page, where someone from a past job vouches for a sub
-supabase/                 Local settings, migrations, functions and database tests
+supabase/                 Local settings, migrations, functions, database tests and sample people
 ```
 
 This is an npm workspace. Both websites take their colors and database types from `apps/mobile/src`, so a change there shows up everywhere.
@@ -110,14 +118,31 @@ To try it on your computer, run `npx supabase functions serve` and `npm run web`
 
 A link works once, for 14 days. A sub can send one reminder, after 3 days.
 
+### Setting up invites
+
+When a school invites a sub, the `match-email` function emails the sub. When the sub answers, it emails the school. After that it emails whoever has something new waiting in the chat, unless they have already looked. It uses the same email settings as vouching. Until it is deployed, the invite is saved and the app says the email did not go.
+
+1. Run `npm run db:push`.
+2. `npx supabase functions deploy match-email`
+
+Both functions share `supabase/functions/_shared/mail.ts`. When that file changes, deploy `match-email` and `ask-for-vouch` again.
+
+To try it on your computer, run `npx supabase functions serve`, then add a school and some subs to the local database:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres < supabase/samples/find-a-sub.sql
+```
+
+Sign in as `school@find.test` or `sam@find.test`. Run the file again to start over. To see a chat from both sides, sign in as the school on one simulator and as the sub on another.
+
 ## Alerts in Discord
 
 The database posts to two Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub adds a credential to check, or someone from a past job has a doubt or a safety concern.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub adds a credential to check, someone from a past job has a doubt or a safety concern, or someone reports a chat.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
 
-Both show the person's name, email and phone. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
+Both show the person's name, email and phone, except for a report about a chat, which only links to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
 
 To turn them on, save each channel's webhook URL in the SQL editor. Keep them out of the `.env.local` files. Anyone who has one can post to the channel.
 
@@ -171,6 +196,12 @@ A post that fails is not tried again. Errors that crash the app outside its Java
 
 - **Credentials.** Approved subs can add a certificate, degree or CPR card. Compare the photo with what they typed, then pick **Checked** or **Could not confirm** with a reason. Only checked ones get a green check that schools will see. Subs can't set this themselves.
 - **What past jobs say.** When someone vouches, the sub sees their name and nothing else. A "No", a safety concern, or "I do not know this person" is never shown to the sub: they keep seeing "Asked". Those wait in **To do today**, with safety concerns first. Call the person, then pick **I dealt with this**.
+
+### When someone reports a chat
+
+Reports wait in **To do today**, with "I feel unsafe" first. Open one to read what they told you and the whole chat. The other side is never told. Call the person, take someone off Subloom if you need to, then pick **I dealt with this**.
+
+You can only read a chat that someone reported.
 
 ### Setting it up
 

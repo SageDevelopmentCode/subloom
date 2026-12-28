@@ -1,0 +1,49 @@
+import { dayNames, type Match } from '@/lib/match';
+import type { News } from '@/lib/moments';
+import { firstName } from '@/lib/sub-options';
+
+/**
+ * Good news between a school and a sub, for the top of the first tab. A sub sees every invite that still
+ * needs an answer, and that they made it onto a bench. A school sees a yes until it has opened it. A no is
+ * never news: it waits in Chat.
+ */
+export function matchNews(matches: readonly Match[]): News[] {
+  return matches.flatMap((match): News[] => {
+    const { id, status, school, sub, days, unseen } = match;
+    const href = `/chat/${id}` as const;
+    if (status === 'invited' && school) {
+      return [{ key: `invite:${id}`, kind: 'invite', title: `${school.name} wants you`, line: `To sub on ${dayNames(days)}`, href }];
+    }
+    if (status === 'bench' && school && unseen) {
+      return [{ key: `bench:${id}`, kind: 'yes', title: 'You are on the bench!', line: `${school.name} picked you`, href: `${href}/bench` }];
+    }
+    // After that there are times and messages, which Chat has the words for.
+    if (status === 'talking' && sub && unseen && !match.interview && !match.last) {
+      return [{ key: `yes:${id}`, kind: 'yes', title: `${firstName(sub.name)} said yes`, line: 'See what comes next', href }];
+    }
+    return [];
+  });
+}
+
+/** What the last step to the bench earned. Only one of them plays. */
+export type BenchMoment = 'first' | 'every_day' | 'one_more';
+
+/**
+ * For the school: `bench` is everyone on it now, with the new one. For the sub: how many benches they are
+ * on. `seen` keeps the two biggest from playing twice on this phone.
+ */
+export function benchMoment(count: number, everyDay: boolean, seen: readonly string[]): BenchMoment {
+  if (count === 1 && !seen.includes(BENCH_KEYS.first)) return 'first';
+  return everyDay && !seen.includes(BENCH_KEYS.every_day) ? 'every_day' : 'one_more';
+}
+export const BENCH_KEYS = { first: 'first-bench', every_day: 'every-day-covered' } as const;
+
+/** The day someone joins, remembered by phone. */
+export const benchKey = (matchId: string) => `onbench:${matchId}`;
+
+const FORTNIGHT = 14 * 24 * 60 * 60 * 1000;
+
+/** Someone joined, and this phone has not shown it yet. On a new phone, old ones are not news. */
+export function benchIsNew({ id, status, benched_at }: Match, seen: readonly string[], now: number): boolean {
+  return status === 'bench' && !!benched_at && now - Date.parse(benched_at) < FORTNIGHT && !seen.includes(benchKey(id));
+}
