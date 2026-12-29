@@ -32,6 +32,8 @@ export type Match = {
   hire?: Record<HireStep, boolean> | null;
   /** The school knew them already, so the two skip the interview and the visit. */
   known?: boolean;
+  /** The sub asked first, and the school said yes. */
+  asked?: boolean;
   /** For the school, while they are on its bench. The sub never gets any of it. */
   bench?: { paused_at: string | null; note: string | null; order: Partial<Record<Day, number>> } | null;
   /** For the school. Once it is over, only the name is left. */
@@ -101,15 +103,30 @@ export function openMatchWith(matches: readonly Match[], subId: string): Match |
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** A phone's clock can run a little behind the server's, and that must not add a day. */
+const CLOCKS = 5 * 60 * 1000;
+
 /** Rounded up, so an invite never says less than what is left. */
 export function daysLeft({ expires_at }: Pick<Match, 'expires_at'>, now: number): number {
-  return Math.max(0, Math.ceil((Date.parse(expires_at) - now) / DAY));
+  return Math.max(0, Math.ceil((Date.parse(expires_at) - now - CLOCKS) / DAY));
 }
 
 /** "5 days to answer" */
 export function timeLeft(match: Pick<Match, 'expires_at'>, now: number): string {
   const left = daysLeft(match, now);
   return left > 1 ? `${left} days to answer` : 'Last day to answer';
+}
+
+/** What a sub that asked wants, short enough for one line: "Wants to join Mon and Thu". The rate is on their page, so it only shows here when they changed it after asking. */
+export function askedFor({ days, rate }: { days: readonly Day[]; rate: number }, rateNow: number): string {
+  const names = days.length === DAYS.length ? 'any weekday' : and(DAYS.filter(({ value }) => days.includes(value)).map(({ short }) => short));
+  return `Wants to join ${names}${rate === rateNow ? '' : ` at $${rate}`}`;
+}
+
+/** "5 days left", where there is no room for "to answer". */
+export function shortTimeLeft(match: Pick<Match, 'expires_at'>, now: number): string {
+  const left = daysLeft(match, now);
+  return left > 1 ? `${left} days left` : 'Last day';
 }
 
 /** "Mondays and Thursdays" */

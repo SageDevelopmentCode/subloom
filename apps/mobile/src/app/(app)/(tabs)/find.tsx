@@ -20,6 +20,7 @@ import { openMatchWith } from '@/lib/match';
 import { useMatches } from '@/lib/matches';
 import { dayOf } from '@/lib/month';
 import type { SubView } from '@/lib/school-view';
+import { isWaiting } from '@/lib/schools';
 import { useSettled } from '@/lib/use-settled';
 
 type Tab = 'near' | 'saved';
@@ -29,7 +30,7 @@ const MARKS: Record<string, string> = { invited: 'Invited', talking: 'Said yes',
 export default function FindSubs() {
   const insets = useSafeAreaInsets();
   const { filters, setFilters, toggleSaved, saveProblem } = useFinding();
-  const { matches } = useMatches();
+  const { matches, requests } = useMatches();
   const [tab, setTab] = useState<Tab>('near');
   const [pulling, setPulling] = useState(false);
   const search = useSearch();
@@ -119,7 +120,7 @@ export default function FindSubs() {
             <SubResult
               sub={item}
               today={today}
-              mark={MARKS[openMatchWith(matches ?? [], item.id)?.status ?? '']}
+              mark={MARKS[openMatchWith(matches ?? [], item.id)?.status ?? ''] ?? (requests.some((one) => one.sub?.id === item.id && isWaiting(one, Date.now())) ? 'Asked you' : undefined)}
               onPress={() => open(item)}
               onHeart={() => toggleSaved(item)}
             />

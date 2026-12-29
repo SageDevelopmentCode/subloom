@@ -32,7 +32,7 @@ $$;
 -- Start clean. All of this is undone at the end.
 delete from net.http_request_queue;
 delete from private.app_errors;
-delete from vault.secrets where name in ('DISCORD_SIGNUPS_WEBHOOK_URL', 'DISCORD_ERRORS_WEBHOOK_URL', 'admin_url');
+delete from vault.secrets where name in ('DISCORD_SIGNUPS_WEBHOOK_URL', 'DISCORD_ERRORS_WEBHOOK_URL', 'admin_url', 'send_alerts_url');
 
 -- What is waiting to go to Discord, oldest first.
 create view pg_temp.posts as

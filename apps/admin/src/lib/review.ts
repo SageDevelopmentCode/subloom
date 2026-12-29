@@ -246,3 +246,6 @@ export const reasonOf = (value: string): ReportReason => REPORTS[value] ?? REPOR
 export const EMAILS_OFF = 'Saved, but emails are not set up. Add your email service to .env.local, restart, then send again.';
 export const MESSAGE_MAX = 1000;
 export const NOTE_MAX = 2000;
+
+/** What the two sides of a booked day don't agree on. */
+export const DISPUTES = { hours: 'Different hours', cancel: 'Late cancel', no_show: 'Did not come' } as const;

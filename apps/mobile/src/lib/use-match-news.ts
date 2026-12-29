@@ -2,23 +2,32 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { useDays, useDaysNow } from '@/lib/days';
 import { haptics } from '@/lib/haptics';
-import { matchNews } from '@/lib/match-moments';
+import { matchNews, requestNews } from '@/lib/match-moments';
 import { useMatches } from '@/lib/matches';
 import type { News } from '@/lib/moments';
 import { markMomentsSeen, seenMoments } from '@/lib/moments-seen';
+import { dayNews } from '@/lib/shift-news';
 
 /** Lets the screen finish sliding in, so nothing lands while they can't see it. */
 const SETTLE = 380;
 
 /**
- * News between a school and a sub. It stays until it is dealt with, but the bee only brings it once on
+ * News between a school and a sub, a day that needs one of them first. It stays until it is dealt with, but the bee only brings it once on
  * this phone. Until then it is held back, so it never shows before it arrives.
  */
 export function useMatchNews(userId: string): { news: News[]; moving: string | null } {
-  const { matches } = useMatches();
-  const all = useMemo(() => matchNews(matches ?? [], seenMoments(userId)), [matches, userId]);
+  const { matches, requests } = useMatches();
+  const { schoolDays, asks, subDays, marks } = useDays();
+  const now = useDaysNow(60_000);
   const [seen, setSeen] = useState(() => seenMoments(userId));
+  // Another screen can have shown something in the meantime.
+  useFocusEffect(useCallback(() => setSeen(seenMoments(userId)), [userId]));
+  const all = useMemo(
+    () => [...dayNews({ schoolDays, asks, subDays, marks }, seen, now), ...requestNews(requests), ...matchNews(matches ?? [], seen)],
+    [schoolDays, asks, subDays, marks, now, matches, requests, seen]
+  );
   const [moving, setMoving] = useState<string | null>(null);
   const arriving = useMemo(() => all.filter(({ key }) => !seen.includes(key)), [all, seen]);
 
@@ -28,7 +37,8 @@ export function useMatchNews(userId: string): { news: News[]; moving: string | n
       const timer = setTimeout(() => {
         setSeen(markMomentsSeen(userId, arriving));
         setMoving(arriving[0].key);
-        haptics.success();
+        if (arriving[0].kind === 'nobody') haptics.press();
+        else haptics.success();
         AccessibilityInfo.announceForAccessibility(arriving.map(({ title }) => `${title}.`).join(' '));
       }, SETTLE);
       return () => clearTimeout(timer);

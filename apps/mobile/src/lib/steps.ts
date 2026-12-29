@@ -8,7 +8,10 @@ export const STEPS = ['Invite', 'Interview', 'Check', 'Visit'] as const;
 /** The same for someone the school knows already. */
 export const KNOWN_STEPS = ['Invite', 'Check', 'Papers'] as const;
 
-export const stepsOf = ({ known }: Pick<Match, 'known'>): readonly string[] => (known ? KNOWN_STEPS : STEPS);
+/** The same when the sub asked first. */
+const ASKED_STEPS = ['Request', ...STEPS.slice(1)];
+
+export const stepsOf = ({ known, asked }: Pick<Match, 'known' | 'asked'>): readonly string[] => (known ? KNOWN_STEPS : asked ? ASKED_STEPS : STEPS);
 
 export type MeetingKind = 'interview' | 'visit';
 

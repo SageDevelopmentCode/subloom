@@ -88,6 +88,16 @@ export default async function SubPage({ params, searchParams }: Props) {
                     ['Hello', sub.hello],
                   ] as [string, string | null][])
                 : []),
+              ...(sub.status === 'approved'
+                ? ([
+                    ['Schools can find them', sub.paused_at ? `No, taking a break since ${formatDay(sub.paused_at)}` : 'Yes'],
+                    ['Schools they asked', `${sub.requests} waiting for an answer`],
+                    ['Days covered', `${sub.days.covered}`],
+                    ['Late cancels', `${sub.days.late_cancels}`],
+                    ['Did not come', `${sub.days.no_shows}`],
+                    ['Reviews', sub.days.reviews > 0 ? `${sub.days.stars} stars from ${sub.days.reviews}` : 'None yet'],
+                  ] as [string, string][])
+                : []),
               ['Early alerts', sub.early_alerts === null ? null : sub.early_alerts ? 'Yes' : 'No'],
             ]}
           />

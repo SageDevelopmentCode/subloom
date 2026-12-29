@@ -3,14 +3,17 @@ import { StyleSheet, View } from 'react-native';
 import { WaitingScreen } from '@/components/sign-up/waiting';
 import { Badge, Card } from '@/components/ui/card';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { Note } from '@/components/ui/notice';
+import { Callout, Note } from '@/components/ui/notice';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
+import { useInviters } from '@/lib/inviters';
 import { useSession } from '@/lib/session';
 import { stateName } from '@/lib/us-states';
+import { and } from '@/lib/week';
 
 export default function SubReview() {
   const { account } = useSession();
+  const { inviters } = useInviters();
   const sub = account?.sub;
 
   if (sub?.status === 'waitlist') {
@@ -31,6 +34,7 @@ export default function SubReview() {
       title="We are checking you"
       lead="Usually 1 day. We will email you the answer."
       checking={{ label: 'Checks', icon: 'shield' }}>
+      {!!inviters?.length && <Callout icon="school">{`${and(inviters.map(({ school }) => school))} ${inviters.length === 1 ? 'is' : 'are'} waiting for you. You can say yes as soon as you are checked.`}</Callout>}
       <Card style={styles.list}>
         <Check icon="id" label={sub?.id_by_video ? 'ID, on a video call' : 'ID and selfie'} />
         <Check icon="search" label="Offender list" />

@@ -15,8 +15,7 @@ import { Colors, Gutter, Tints } from '@/constants/theme';
 import { timeLeft, whereItStands, type Match, type SchoolView } from '@/lib/match';
 import { answerInvite, emailMatch } from '@/lib/match-api';
 import { report } from '@/lib/report';
-import { TEACHING_STYLES } from '@/lib/school-options';
-import { inLine, labelsOf } from '@/lib/sub-options';
+import { aboutWords, placeWords } from '@/lib/schools';
 import { useLargeText } from '@/lib/use-large-text';
 import { useMatchAction } from '@/lib/use-match-action';
 
@@ -25,23 +24,6 @@ type SubMatchProps = { match: Match; school: SchoolView };
 /** What the sub sees: an invite to answer, and what became of it after a no. A yes opens the chat. */
 export function SubMatch({ match, school }: SubMatchProps) {
   return match.status === 'invited' ? <Invite match={match} school={school} /> : <Closed match={match} school={school} />;
-}
-
-/** "Austin · 4 miles away" */
-function placeWords({ city, miles }: SchoolView): string {
-  return [city, miles !== null && `about ${miles} ${miles === 1 ? 'mile' : 'miles'} away`].filter(Boolean).join(' · ');
-}
-
-/** "Ages 4 to 11 · 21 to 40 kids · Projects" */
-function aboutWords({ age_min, age_max, kid_count, teaching_styles }: SchoolView): string {
-  const styles = labelsOf(TEACHING_STYLES, teaching_styles.filter((one) => one !== 'other'));
-  return [
-    age_min !== null && age_max !== null && `Ages ${age_min} to ${age_max}`,
-    kid_count && `${kid_count.replace('-', ' to ').replace('41+', 'more than 40')} kids`,
-    styles.length > 0 && inLine(styles),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 }
 
 const AFTER_YES: { icon: IconName; title: string; line: string }[] = [

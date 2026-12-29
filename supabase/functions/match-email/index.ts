@@ -1,10 +1,12 @@
-// Tells a sub about an invite, a school about the answer, and either one about what came after. The app
-// calls it right after that is saved. Who gets which email, and that it goes once, is up to the
-// prepare_match_email() database function.
+// Tells a sub about an invite, a school about the answer, and either one about what came after. Also a
+// school about a sub that wants to join, and that sub about a no. The app calls it right after that is
+// saved. Who gets which email, and that it goes once, is up to the prepare_match_email() and
+// prepare_request_email() database functions.
 import { mailProblem, open, refuse, send } from '../_shared/mail.ts';
-import { answerEmail, inviteEmail, newsEmail, type Match } from './email.ts';
+import { answerEmail, inviteEmail, newsEmail, requestEmail, requestNoEmail, type Asked, type Match } from './email.ts';
 
 const EMAILS = { invite: inviteEmail, answer: answerEmail };
+const REQUEST_EMAILS = { request: requestEmail, request_no: requestNoEmail };
 
 /** Someone with the chat open sees it right away, and needs no email. */
 const LOOKING = 20_000;
@@ -25,7 +27,10 @@ Deno.serve(async (request) => {
     // Only something that isn't the app sends this.
     return refuse('not_allowed', 400);
   }
-  const { match_id: id, kind } = body ?? {};
+  const { kind } = body ?? {};
+  if (kind === 'request' || kind === 'request_no') return tellAboutRequest(String(body.request_id), kind);
+
+  const { match_id: id } = body ?? {};
   if ((kind !== 'invite' && kind !== 'answer' && kind !== 'news') || !/^[0-9a-f-]{36}$/i.test(String(id))) return refuse('not_allowed', 400);
 
   // Nobody waits for this one, so the app hears back at once.
@@ -55,6 +60,29 @@ Deno.serve(async (request) => {
   // The email is on its way, so nobody is told to send it again.
   if (sent.error) await report(`noting that an ${kind} email went out`, sent.error.message, sent.error.code);
   return Response.json({ ok: true });
+
+  async function tellAboutRequest(request: string, kind: keyof typeof REQUEST_EMAILS) {
+    if (!/^[0-9a-f-]{36}$/i.test(request)) return refuse('not_allowed', 400);
+    const { data, error } = await admin.rpc('prepare_request_email', { person: user!.id, request, kind }).maybeSingle();
+    if (error) {
+      await report(`getting a ${kind} email ready`, error.message, error.code);
+      return refuse('email_not_sent', 500);
+    }
+    // It went out before, or the request is over.
+    if (!data) return Response.json({ ok: true });
+
+    const asked = data as Asked;
+    try {
+      await send({ name: asked.to_name, address: asked.to_email }, REQUEST_EMAILS[kind](asked));
+    } catch (failure) {
+      const { message, code } = mailProblem(failure);
+      await report(`sending a ${kind} email`, message, code);
+      return refuse('email_not_sent', 502);
+    }
+    const sent = await admin.rpc('request_emailed', { request, kind });
+    if (sent.error) await report(`noting that a ${kind} email went out`, sent.error.message, sent.error.code);
+    return Response.json({ ok: true });
+  }
 
   async function tellLater() {
     await new Promise((done) => setTimeout(done, LOOKING));

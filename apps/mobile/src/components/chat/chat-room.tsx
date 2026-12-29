@@ -134,13 +134,15 @@ function Beginning({ match, from }: { match: Match; from: string }): ReactElemen
   return (
     <View style={styles.beginning}>
       <Text type="note" style={styles.center}>
-        {match.known
+        {match.asked
+          ? asSchool ? `${from} asked to join your bench, for ${dayNames(match.days)}` : `You asked to join their bench, for ${dayNames(match.days)}`
+          : match.known
           ? asSchool ? `You asked ${from} to join your bench` : `${from} asked you to join their bench`
           : asSchool ? `You asked ${from} to sub on ${dayNames(match.days)}` : `${from} asked you to sub on ${dayNames(match.days)}`}
       </Text>
-      {!match.known && <Message from={asSchool ? 'You wrote' : `${from} wrote`}>{match.message}</Message>}
+      {!match.known && !match.asked && <Message from={asSchool ? 'You wrote' : `${from} wrote`}>{match.message}</Message>}
       <Text type="note" style={styles.center}>
-        {`${asSchool ? from : 'You'} said yes${match.answered_at ? ` on ${shortDay(new Date(match.answered_at))}` : ''}`}
+        {`${asSchool === !!match.asked ? 'You' : from} said yes${match.answered_at ? ` on ${shortDay(new Date(match.answered_at))}` : ''}`}
       </Text>
     </View>
   );

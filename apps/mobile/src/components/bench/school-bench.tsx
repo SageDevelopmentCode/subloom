@@ -9,6 +9,7 @@ import { RenewCards } from '@/components/bench/renew-cards';
 import { BenchTiles } from '@/components/bench/tiles';
 import { HirePath } from '@/components/match/hire-path';
 import { NewsCard } from '@/components/profile/news-card';
+import { ProfileRow, RowGroup } from '@/components/profile/row';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -25,16 +26,17 @@ import { profileOf } from '@/lib/match';
 import { useMatches } from '@/lib/matches';
 import { dayOf } from '@/lib/month';
 import { report } from '@/lib/report';
+import { isWaiting } from '@/lib/schools';
 import { firstName } from '@/lib/sub-options';
 import { useMatchNews } from '@/lib/use-match-news';
 import { useNow } from '@/lib/use-now';
 import { useWatch } from '@/lib/use-watch';
-import type { Day } from '@/lib/week';
+import { daysWords, type Day } from '@/lib/week';
 
 /** A school's own page: how full the bench is, who is on the way to it, and which days need someone. */
 export function SchoolBench({ account }: { account: Account }) {
   const look = useWatch('/home');
-  const { matches, invites, loadError, refresh } = useMatches();
+  const { matches, invites, requests, opening, loadError, refresh } = useMatches();
   const { filters, setFilters } = useFinding();
   const { news, moving } = useMatchNews(account.profile.id);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,7 +53,9 @@ export function SchoolBench({ account }: { account: Account }) {
   const coming = onTheirWay(matches ?? [], now);
   // Whoever is in the news above is not here a second time.
   const rows = coming.filter(({ id }) => !news.some(({ href }) => href === `/chat/${id}`));
-  const started = coming.length + invites.length > 0;
+  const waiting = requests.filter((one) => isWaiting(one, now)).length;
+  const going = coming.length + invites.length + waiting;
+  const started = going > 0;
   const { title, line } = benchWords(bench.length, ready.length, started);
   const button = findButton(ready, started || bench.length > 0);
 
@@ -75,7 +79,7 @@ export function SchoolBench({ account }: { account: Account }) {
     <Screen
       gap={16}
       hero={
-        <BenchGarden subs={bench.map(({ how }) => how)}>
+        <BenchGarden subs={bench.map(({ how }) => how)} sign={!!opening?.is_on}>
           <View style={styles.top}>
             <View style={styles.fill}>
               <Text type="note" style={styles.hello}>
@@ -114,15 +118,28 @@ export function SchoolBench({ account }: { account: Account }) {
               </Text>
             )}
           </View>
+          {bench.length > 0 && <Button label="A teacher is out" onPress={() => router.push('/day/out')} />}
           <RenewCards matches={renewals(matches, today)} today={today} />
           <BenchGrid
             bench={bench}
             onOpen={(id) => router.push({ pathname: '/bench/[id]', params: { id } })}
             onDay={find}
-            footer={<Button kind={button.quiet ? 'secondary' : 'primary'} label={button.label} onPress={() => find(button.day)} />}
+            footer={<Button kind={button.quiet || bench.length > 0 ? 'secondary' : 'primary'} label={button.label} onPress={() => find(button.day)} />}
           />
-          <BenchTiles order={bench.length > 1} going={coming.length + invites.length} />
+          <BenchTiles order={bench.length > 1} going={going} />
           {rows.length > 0 && <OnTheirWay matches={rows} now={now} />}
+          <RowGroup>
+            <ProfileRow
+              first
+              name="listing"
+              icon="pin"
+              tint={opening?.is_on ? 4 : 0}
+              label={opening?.is_on ? 'Subs can find you' : 'Let subs find us'}
+              note={opening?.is_on ? `You need ${daysWords(opening.days)}` : 'Subs near you can ask to join your bench. You say yes or no.'}
+              hint="Opens it so you can change it"
+              onPress={() => router.push('/bench/listing')}
+            />
+          </RowGroup>
         </>
       )}
 

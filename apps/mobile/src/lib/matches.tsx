@@ -3,10 +3,13 @@ import { AppState } from 'react-native';
 
 import { signUpOf } from '@/lib/account';
 import { fetchKnownInvites, type KnownInvite } from '@/lib/bench-api';
+import { daysChanged } from '@/lib/days-live';
 import type { Match } from '@/lib/match';
 import { fetchMatches, seeMatch } from '@/lib/match-api';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
+import type { BenchRequest, Opening } from '@/lib/schools';
+import { fetchOpening, fetchRequests } from '@/lib/schools-api';
 import { supabase } from '@/lib/supabase';
 
 type MatchesState = {
@@ -14,6 +17,10 @@ type MatchesState = {
   matches: Match[] | null;
   /** People a school knows, who it asked by email and who did not answer yet. */
   invites: KnownInvite[];
+  /** Subs that ask to join a bench: who is waiting for this school, or every school this sub asked lately. */
+  requests: BenchRequest[];
+  /** Whether subs can find this school. Null when it never turned that on. */
+  opening: Opening | null;
   /** Why they could not be loaded. What was there before stays. */
   loadError: unknown;
   /** Reads them again. Throws when that fails. */
@@ -39,7 +46,7 @@ export function MatchesProvider({ children }: PropsWithChildren) {
   // Nobody has any before they are approved.
   const who = signUpOf(account)?.status === 'approved' ? account!.profile.id : null;
   const asSchool = !!account?.school;
-  const [loaded, setLoaded] = useState<{ who: string; matches: Match[]; invites: KnownInvite[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ who: string; matches: Match[]; invites: KnownInvite[]; requests: BenchRequest[]; opening: Opening | null } | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   // A slow answer must not put back what a newer one already changed.
   const newest = useRef(0);
@@ -48,9 +55,14 @@ export function MatchesProvider({ children }: PropsWithChildren) {
     if (!who) return [];
     const turn = ++newest.current;
     try {
-      const [matches, invites] = await Promise.all([fetchMatches(), asSchool ? fetchKnownInvites() : []]);
+      const [matches, invites, requests, opening] = await Promise.all([
+        fetchMatches(),
+        asSchool ? fetchKnownInvites() : [],
+        fetchRequests(),
+        asSchool ? fetchOpening() : null,
+      ]);
       if (turn === newest.current) {
-        setLoaded({ who, matches, invites });
+        setLoaded({ who, matches, invites, requests, opening });
         setLoadError(null);
       }
       return matches;
@@ -88,9 +100,13 @@ export function MatchesProvider({ children }: PropsWithChildren) {
     const channel = supabase
       .channel(`person:${who}`, { config: { private: true } })
       .on('broadcast', { event: 'match' }, soon)
+      .on('broadcast', { event: 'days' }, daysChanged)
       .subscribe((status, error) => {
         // Also after a lost connection, when something may have been missed.
-        if (status === 'SUBSCRIBED') soon();
+        if (status === 'SUBSCRIBED') {
+          soon();
+          daysChanged();
+        }
         // It connects again by itself. Not being let in is the only thing the team can fix.
         else if (error && /unauthorized|permission/i.test(error.message)) report(error, 'listening for news in a chat');
       });
@@ -110,7 +126,15 @@ export function MatchesProvider({ children }: PropsWithChildren) {
   const value = useMemo<MatchesState>(
     () => {
       const mine = who && loaded?.who === who ? loaded : null;
-      return { matches: mine?.matches ?? null, invites: mine?.invites ?? [], loadError, refresh, see };
+      return {
+        matches: mine?.matches ?? null,
+        invites: mine?.invites ?? [],
+        requests: mine?.requests ?? [],
+        opening: mine?.opening ?? null,
+        loadError,
+        refresh,
+        see,
+      };
     },
     [who, loaded, loadError, refresh, see]
   );

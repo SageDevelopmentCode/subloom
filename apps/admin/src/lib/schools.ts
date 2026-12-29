@@ -2,6 +2,7 @@ import 'server-only';
 
 import { STATUSES, type Status } from '@/lib/format';
 import { isId, like, PAGE_SIZE } from '@/lib/list';
+import type { DayRecord } from '@/lib/days';
 import { requireAdmin } from '@/lib/require-admin';
 
 export async function countSchools(): Promise<Record<Status, number>> {
@@ -52,10 +53,11 @@ export async function getSchool(id: string) {
   if (error) throw error;
   if (!data) return null;
 
-  const [email, bench] = await Promise.all([supabase.rpc('school_owner_email', { school: id }), supabase.rpc('school_bench', { school: id })]);
+  const [email, bench, days] = await Promise.all([supabase.rpc('school_owner_email', { school: id }), supabase.rpc('school_bench', { school: id }), supabase.rpc('school_record', { school: id })]);
   if (email.error) throw email.error;
   if (bench.error) throw bench.error;
-  return { ...data, email: email.data as string | null, bench: bench.data as BenchCounts };
+  if (days.error) throw days.error;
+  return { ...data, email: email.data as string | null, bench: bench.data as BenchCounts, days: days.data as DayRecord };
 }
 
 /** How a school is doing with its bench, only in numbers. */
@@ -66,6 +68,10 @@ export type BenchCounts = {
   on_their_way: number;
   /** In the app and by email, that nobody has answered yet. */
   invites: number;
+  /** The days it lets subs find it for. Null when it doesn't. */
+  listed_days: string[] | null;
+  /** Subs that asked to join and wait for an answer. */
+  requests: number;
 };
 
 export type SchoolDetail = NonNullable<Awaited<ReturnType<typeof getSchool>>>;

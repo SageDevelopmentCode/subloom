@@ -8,14 +8,17 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { PlainHeader, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Tints } from '@/constants/theme';
+import { useMatches } from '@/lib/matches';
 import { KID_COUNTS, TEACHING_STYLES } from '@/lib/school-options';
 import { useSession } from '@/lib/session';
 import { inLine, labelsOf } from '@/lib/sub-options';
 import { useSignOut } from '@/lib/use-sign-out';
+import { daysWords } from '@/lib/week';
 
 /** A school's own settings: what subs read about it, who is signed in, and the ways out. */
 export default function Settings() {
   const { session, account } = useSession();
+  const { opening } = useMatches();
   const { leaving, leave } = useSignOut();
   if (account && !account.school) return <Redirect href="/home" />;
   const school = account?.school;
@@ -35,6 +38,16 @@ export default function Settings() {
           note={[kids && `${kids} kids, ${ages}`, inLine(labelsOf(TEACHING_STYLES, school?.teaching_styles ?? []))].filter(Boolean).join('. ')}
           hint="Opens it so you can change it"
           onPress={() => router.push('/settings/school')}
+        />
+        <ProfileRow name="teachers" icon="person" tint={2} label="My teachers" note="Rooms, hours and day plans" hint="Opens it so you can change it" onPress={() => router.push('/day/teachers')} />
+        <ProfileRow
+          name="listing"
+          icon="pin"
+          tint={0}
+          label="Let subs find us"
+          note={opening?.is_on ? `On, for ${daysWords(opening.days)}` : 'Off'}
+          hint="Opens it so you can change it"
+          onPress={() => router.push('/bench/listing')}
         />
       </RowGroup>
       <Card style={styles.facts}>

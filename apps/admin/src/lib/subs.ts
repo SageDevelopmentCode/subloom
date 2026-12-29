@@ -2,6 +2,7 @@ import 'server-only';
 
 import { STATUSES, type Status } from '@/lib/format';
 import { isId, like, PAGE_SIZE } from '@/lib/list';
+import type { DayRecord } from '@/lib/days';
 import { requireAdmin } from '@/lib/require-admin';
 
 export async function countSubs(): Promise<Record<Status, number>> {
@@ -58,10 +59,17 @@ export async function getSub(id: string) {
   if (error) throw error;
   if (!data) return null;
 
-  const [email, inviters] = await Promise.all([supabase.rpc('sub_email', { sub: id }), supabase.rpc('sub_inviters', { sub: id })]);
+  const [email, inviters, requests, days] = await Promise.all([
+    supabase.rpc('sub_email', { sub: id }),
+    supabase.rpc('sub_inviters', { sub: id }),
+    supabase.rpc('open_requests', { sub: id }),
+    supabase.rpc('sub_record', { sub: id }),
+  ]);
   if (email.error) throw email.error;
   if (inviters.error) throw inviters.error;
-  return { ...data, email: email.data as string | null, inviters: inviters.data as Inviter[] };
+  if (requests.error) throw requests.error;
+  if (days.error) throw days.error;
+  return { ...data, email: email.data as string | null, inviters: inviters.data as Inviter[], requests: requests.data, days: days.data as DayRecord };
 }
 
 /** A school that asked this person to sign up, because it knows them already. */

@@ -55,6 +55,159 @@ export type Database = {
         }
         Relationships: []
       }
+      alerts: {
+        Row: {
+          body: string
+          created_at: string
+          expires_at: string
+          href: string
+          id: string
+          kind: string
+          sent_at: string | null
+          taken_at: string | null
+          title: string
+          tries: number
+          urgent: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          expires_at: string
+          href: string
+          id?: string
+          kind: string
+          sent_at?: string | null
+          taken_at?: string | null
+          title: string
+          tries?: number
+          urgent?: boolean
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          expires_at?: string
+          href?: string
+          id?: string
+          kind?: string
+          sent_at?: string | null
+          taken_at?: string | null
+          title?: string
+          tries?: number
+          urgent?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alerts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ask_days: {
+        Row: {
+          ask_id: string
+          backed_out_at: string | null
+          shift_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ask_id: string
+          backed_out_at?: string | null
+          shift_id: string
+        }
+        Update: {
+          ask_id?: string
+          backed_out_at?: string | null
+          shift_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ask_days_ask_id_fkey"
+            columns: ["ask_id"]
+            isOneToOne: false
+            referencedRelation: "asks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ask_days_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      asks: {
+        Row: {
+          answer_by: string
+          answered_at: string | null
+          asked_at: string
+          cover_id: string
+          hourly_rate: number
+          id: string
+          match_id: string
+          pace: string
+          round: number
+          status: string
+          sub_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_by: string
+          answered_at?: string | null
+          asked_at: string
+          cover_id: string
+          hourly_rate: number
+          id?: string
+          match_id: string
+          pace: string
+          round: number
+          status?: string
+          sub_id: string
+        }
+        Update: {
+          answer_by?: string
+          answered_at?: string | null
+          asked_at?: string
+          cover_id?: string
+          hourly_rate?: number
+          id?: string
+          match_id?: string
+          pace?: string
+          round?: number
+          status?: string
+          sub_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asks_cover_id_fkey"
+            columns: ["cover_id"]
+            isOneToOne: false
+            referencedRelation: "covers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asks_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asks_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bench_orders: {
         Row: {
           day: string
@@ -81,6 +234,156 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bench_requests: {
+        Row: {
+          answer_emailed_at: string | null
+          answered_at: string | null
+          created_at: string
+          days: string[]
+          emailed_at: string | null
+          expires_at: string
+          hourly_rate: number
+          id: string
+          match_id: string | null
+          school_id: string
+          status: string
+          sub_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_emailed_at?: string | null
+          answered_at?: string | null
+          created_at?: string
+          days: string[]
+          emailed_at?: string | null
+          expires_at?: string
+          hourly_rate: number
+          id?: string
+          match_id?: string | null
+          school_id: string
+          status?: string
+          sub_id: string
+        }
+        Update: {
+          answer_emailed_at?: string | null
+          answered_at?: string | null
+          created_at?: string
+          days?: string[]
+          emailed_at?: string | null
+          expires_at?: string
+          hourly_rate?: number
+          id?: string
+          match_id?: string | null
+          school_id?: string
+          status?: string
+          sub_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bench_requests_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bench_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bench_requests_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      covers: {
+        Row: {
+          created_at: string
+          id: string
+          offer: number | null
+          part: string
+          request: string
+          round: number
+          school_id: string
+          split: boolean
+          teacher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          offer?: number | null
+          part: string
+          request: string
+          round?: number
+          school_id: string
+          split?: boolean
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          offer?: number | null
+          part?: string
+          request?: string
+          round?: number
+          school_id?: string
+          split?: boolean
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "covers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "covers_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      devices: {
+        Row: {
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -286,6 +589,7 @@ export type Database = {
         Row: {
           answer_emailed_at: string | null
           answered_at: string | null
+          asked: boolean
           benched_at: string | null
           check_company: string | null
           check_finished_on: string | null
@@ -325,6 +629,7 @@ export type Database = {
         Insert: {
           answer_emailed_at?: string | null
           answered_at?: string | null
+          asked?: boolean
           benched_at?: string | null
           check_company?: string | null
           check_finished_on?: string | null
@@ -363,6 +668,7 @@ export type Database = {
         Update: {
           answer_emailed_at?: string | null
           answered_at?: string | null
+          asked?: boolean
           benched_at?: string | null
           check_company?: string | null
           check_finished_on?: string | null
@@ -558,6 +864,36 @@ export type Database = {
           },
         ]
       }
+      school_openings: {
+        Row: {
+          days: string[]
+          on_at: string | null
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          days: string[]
+          on_at?: string | null
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          days?: string[]
+          on_at?: string | null
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_openings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_reviews: {
         Row: {
           checks: string[]
@@ -702,6 +1038,383 @@ export type Database = {
           },
         ]
       }
+      shift_marks: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          counted: boolean | null
+          counted_at: string | null
+          day: string
+          ends_at: string
+          id: string
+          kind: string
+          made_at: string
+          reason: string | null
+          school_id: string
+          settled: string | null
+          settled_at: string | null
+          settled_by: string | null
+          shift_id: string
+          short: boolean
+          starts_at: string
+          sub_id: string
+          words: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          counted?: boolean | null
+          counted_at?: string | null
+          day: string
+          ends_at: string
+          id?: string
+          kind: string
+          made_at: string
+          reason?: string | null
+          school_id: string
+          settled?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
+          shift_id: string
+          short: boolean
+          starts_at: string
+          sub_id: string
+          words?: string | null
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          counted?: boolean | null
+          counted_at?: string | null
+          day?: string
+          ends_at?: string
+          id?: string
+          kind?: string
+          made_at?: string
+          reason?: string | null
+          school_id?: string
+          settled?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
+          shift_id?: string
+          short?: boolean
+          starts_at?: string
+          sub_id?: string
+          words?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_marks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_marks_settled_by_fkey"
+            columns: ["settled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_marks_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_marks_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shift_reviews: {
+        Row: {
+          again: boolean
+          answers: Json | null
+          created_at: string
+          school_id: string
+          shift_id: string
+          side: string
+          stars: number | null
+          sub_id: string
+          tags: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          again: boolean
+          answers?: Json | null
+          created_at?: string
+          school_id: string
+          shift_id: string
+          side: string
+          stars?: number | null
+          sub_id: string
+          tags?: string[]
+        }
+        Update: {
+          again?: boolean
+          answers?: Json | null
+          created_at?: string
+          school_id?: string
+          shift_id?: string
+          side?: string
+          stars?: number | null
+          sub_id?: string
+          tags?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_reviews_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_reviews_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_reviews_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shift_times: {
+        Row: {
+          agreed_at: string | null
+          agreed_by: string | null
+          final_in: string | null
+          final_out: string | null
+          fixed: boolean
+          in_at: string | null
+          in_by: string | null
+          note: string | null
+          on_way: string | null
+          on_way_at: string | null
+          out_at: string | null
+          said_at: string | null
+          said_in: string | null
+          said_out: string | null
+          said_words: string | null
+          school_id: string
+          shift_id: string
+          state: string
+          sub_id: string
+          sub_said_at: string | null
+          sub_words: string | null
+          sure_at: string | null
+          told_eve_at: string | null
+          told_late_at: string | null
+          told_out_at: string | null
+          told_review_at: string | null
+          told_school_at: string | null
+          told_way_at: string | null
+          went: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_at?: string | null
+          agreed_by?: string | null
+          final_in?: string | null
+          final_out?: string | null
+          fixed?: boolean
+          in_at?: string | null
+          in_by?: string | null
+          note?: string | null
+          on_way?: string | null
+          on_way_at?: string | null
+          out_at?: string | null
+          said_at?: string | null
+          said_in?: string | null
+          said_out?: string | null
+          said_words?: string | null
+          school_id: string
+          shift_id: string
+          state?: string
+          sub_id: string
+          sub_said_at?: string | null
+          sub_words?: string | null
+          sure_at?: string | null
+          told_eve_at?: string | null
+          told_late_at?: string | null
+          told_out_at?: string | null
+          told_review_at?: string | null
+          told_school_at?: string | null
+          told_way_at?: string | null
+          went?: string | null
+        }
+        Update: {
+          agreed_at?: string | null
+          agreed_by?: string | null
+          final_in?: string | null
+          final_out?: string | null
+          fixed?: boolean
+          in_at?: string | null
+          in_by?: string | null
+          note?: string | null
+          on_way?: string | null
+          on_way_at?: string | null
+          out_at?: string | null
+          said_at?: string | null
+          said_in?: string | null
+          said_out?: string | null
+          said_words?: string | null
+          school_id?: string
+          shift_id?: string
+          state?: string
+          sub_id?: string
+          sub_said_at?: string | null
+          sub_words?: string | null
+          sure_at?: string | null
+          told_eve_at?: string | null
+          told_late_at?: string | null
+          told_out_at?: string | null
+          told_review_at?: string | null
+          told_school_at?: string | null
+          told_way_at?: string | null
+          went?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_times_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_times_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: true
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_times_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shifts: {
+        Row: {
+          booked_at: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cover_id: string
+          created_at: string
+          day: string
+          ends_at: string
+          hourly_rate: number | null
+          id: string
+          match_id: string | null
+          nobody_again_at: string | null
+          nobody_at: string | null
+          nobody_seen_at: string | null
+          plan_b: string | null
+          school_id: string
+          starts_at: string
+          status: string
+          sub_id: string | null
+          teacher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booked_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cover_id: string
+          created_at?: string
+          day: string
+          ends_at: string
+          hourly_rate?: number | null
+          id?: string
+          match_id?: string | null
+          nobody_again_at?: string | null
+          nobody_at?: string | null
+          nobody_seen_at?: string | null
+          plan_b?: string | null
+          school_id: string
+          starts_at: string
+          status?: string
+          sub_id?: string | null
+          teacher_id: string
+        }
+        Update: {
+          booked_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cover_id?: string
+          created_at?: string
+          day?: string
+          ends_at?: string
+          hourly_rate?: number | null
+          id?: string
+          match_id?: string | null
+          nobody_again_at?: string | null
+          nobody_at?: string | null
+          nobody_seen_at?: string | null
+          plan_b?: string | null
+          school_id?: string
+          starts_at?: string
+          status?: string
+          sub_id?: string | null
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shifts_cover_id_fkey"
+            columns: ["cover_id"]
+            isOneToOne: false
+            referencedRelation: "covers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sub_credentials: {
         Row: {
           content_type: string | null
@@ -761,6 +1474,33 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "sub_credentials_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sub_days: {
+        Row: {
+          day: string
+          free: boolean
+          sub_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          free: boolean
+          sub_id: string
+        }
+        Update: {
+          day?: string
+          free?: boolean
+          sub_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sub_days_sub_id_fkey"
             columns: ["sub_id"]
             isOneToOne: false
             referencedRelation: "subs"
@@ -1116,6 +1856,7 @@ export type Database = {
           id_has_back: boolean
           id_photo_consent_at: string | null
           miles: number | null
+          paused_at: string | null
           reviewed_at: string | null
           state: string | null
           status: string
@@ -1125,6 +1866,7 @@ export type Database = {
           training: string[]
           updated_at: string
           user_id: string
+          week_confirmed_at: string
           zip: string | null
         }
         ComputedFields: never
@@ -1144,6 +1886,7 @@ export type Database = {
           id_has_back?: boolean
           id_photo_consent_at?: string | null
           miles?: number | null
+          paused_at?: string | null
           reviewed_at?: string | null
           state?: string | null
           status?: string
@@ -1153,6 +1896,7 @@ export type Database = {
           training?: string[]
           updated_at?: string
           user_id?: string
+          week_confirmed_at?: string
           zip?: string | null
         }
         Update: {
@@ -1171,6 +1915,7 @@ export type Database = {
           id_has_back?: boolean
           id_photo_consent_at?: string | null
           miles?: number | null
+          paused_at?: string | null
           reviewed_at?: string | null
           state?: string | null
           status?: string
@@ -1180,6 +1925,7 @@ export type Database = {
           training?: string[]
           updated_at?: string
           user_id?: string
+          week_confirmed_at?: string
           zip?: string | null
         }
         Relationships: [
@@ -1192,14 +1938,139 @@ export type Database = {
           },
         ]
       }
+      teacher_kids: {
+        Row: {
+          allergies: string | null
+          pickup: string | null
+          teacher_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergies?: string | null
+          pickup?: string | null
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          allergies?: string | null
+          pickup?: string | null
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_kids_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: true
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_plans: {
+        Row: {
+          arrive: string | null
+          emergency: string | null
+          places: string | null
+          steps: NonNullable<Json>
+          teacher_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrive?: string | null
+          emergency?: string | null
+          places?: string | null
+          steps?: NonNullable<Json>
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          arrive?: string | null
+          emergency?: string | null
+          places?: string | null
+          steps?: NonNullable<Json>
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_plans_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: true
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teachers: {
+        Row: {
+          created_at: string
+          ends: string
+          hidden_at: string | null
+          id: string
+          name: string
+          room: string | null
+          school_id: string
+          starts: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends: string
+          hidden_at?: string | null
+          id?: string
+          name: string
+          room?: string | null
+          school_id: string
+          starts: string
+        }
+        Update: {
+          created_at?: string
+          ends?: string
+          hidden_at?: string | null
+          id?: string
+          name?: string
+          room?: string | null
+          school_id?: string
+          starts?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teachers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      alerts_sent: {
+        Args: { ids: string[]; tickets?: Json }
+        Returns: undefined
+      }
+      answer_ask: { Args: { ask: string; yes: boolean }; Returns: string }
+      answer_hours: {
+        Args: { agree: boolean; shift: string; words?: string }
+        Returns: undefined
+      }
       answer_invite: {
         Args: { match: string; yes: boolean }
         Returns: undefined
+      }
+      answer_mark: {
+        Args: { answer: string; mark: string; words?: string }
+        Returns: undefined
+      }
+      answer_request: {
+        Args: { request: string; yes: boolean }
+        Returns: string
       }
       answer_vouch: {
         Args: {
@@ -1212,6 +2083,39 @@ export type Database = {
         }
         Returns: string
       }
+      ask_again: { Args: { offer?: number; shift: string }; Returns: undefined }
+      ask_bench: {
+        Args: {
+          days: string[]
+          part: string
+          request: string
+          teachers: string[]
+        }
+        Returns: undefined
+      }
+      ask_school: {
+        Args: { school: string; seen_rate: number }
+        Returns: string
+      }
+      back_out: { Args: { reason?: string; shift: string }; Returns: undefined }
+      cancel_day: { Args: { shift: string }; Returns: undefined }
+      clock_in: { Args: { at: string; shift: string }; Returns: undefined }
+      clock_out: {
+        Args: {
+          came_in?: string
+          note?: string
+          shift: string
+          went?: string
+          went_out: string
+        }
+        Returns: undefined
+      }
+      confirm_week: { Args: Record<PropertyKey, never>; Returns: undefined }
+      count_mark: {
+        Args: { counts: boolean; mark: string }
+        Returns: undefined
+      }
+      day_plan: { Args: { shift: string }; Returns: Json }
       documents_to_purge: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1221,39 +2125,39 @@ export type Database = {
           path: string
         }[]
       }
+      drop_devices: { Args: { gone: string[] }; Returns: undefined }
       end_match: { Args: { match: string }; Returns: undefined }
+      find_schools: { Args: Record<PropertyKey, never>; Returns: Json }
       finish_time: {
         Args: { kind: string; match: string; skipped?: boolean }
         Returns: undefined
       }
+      forget_device: { Args: { token: string }; Returns: undefined }
       join_bench: { Args: { match: string }; Returns: undefined }
-      known_invite_sent: {
-        Args: {
-          invite: string
-        }
-        Returns: undefined
-      }
+      known_invite_sent: { Args: { invite: string }; Returns: undefined }
       match_emailed: {
         Args: { kind: string; match: string }
         Returns: undefined
       }
-      my_known_invites: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
+      my_days: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_inviters: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_known_invites: { Args: Record<PropertyKey, never>; Returns: Json }
       my_matches: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_opening: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_saved_subs: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_teachers: { Args: Record<PropertyKey, never>; Returns: Json }
       offer_times: {
         Args: { kind: string; link?: string; match: string; times: string[] }
         Returns: undefined
       }
+      open_dispute: { Args: { dispute: string }; Returns: Json }
       open_report: { Args: { report: string }; Returns: Json }
+      open_requests: { Args: { sub: string }; Returns: number }
       order_check: { Args: { match: string }; Returns: undefined }
+      pause_me: { Args: { paused: boolean }; Returns: undefined }
       pause_sub: {
-        Args: {
-          match: string
-          paused: boolean
-        }
+        Args: { match: string; paused: boolean }
         Returns: undefined
       }
       pick_time: {
@@ -1261,9 +2165,7 @@ export type Database = {
         Returns: undefined
       }
       prepare_account_deletion: {
-        Args: {
-          person: string
-        }
+        Args: { person: string }
         Returns: {
           bucket: string
           path: string
@@ -1304,6 +2206,18 @@ export type Database = {
           to_school: boolean
         }[]
       }
+      prepare_request_email: {
+        Args: { kind: string; person: string; request: string }
+        Returns: {
+          city: string
+          days: string[]
+          hourly_rate: number
+          school_name: string
+          sub_name: string
+          to_email: string
+          to_name: string
+        }[]
+      }
       prepare_vouch: {
         Args: {
           person: string
@@ -1322,6 +2236,14 @@ export type Database = {
           vouch_id: string
         }[]
       }
+      rate_school: {
+        Args: { again: boolean; answers: Json; shift: string }
+        Returns: undefined
+      }
+      rate_sub: {
+        Args: { again: boolean; shift: string; stars: number; tags?: string[] }
+        Returns: undefined
+      }
       read_messages: { Args: { before?: number; match: string }; Returns: Json }
       record_reference: {
         Args: {
@@ -1332,10 +2254,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      refuse_inviter: { Args: { invite: string }; Returns: undefined }
       refuse_times: {
         Args: { kind: string; match: string }
         Returns: undefined
       }
+      remove_teacher: { Args: { teacher: string }; Returns: undefined }
       report_error: {
         Args: {
           app_version?: string
@@ -1356,6 +2280,10 @@ export type Database = {
           note?: string
           reason: string
         }
+        Returns: undefined
+      }
+      request_emailed: {
+        Args: { kind: string; request: string }
         Returns: undefined
       }
       review_credential: {
@@ -1390,10 +2318,20 @@ export type Database = {
         Args: { company: string; finished_on: string; match: string }
         Returns: undefined
       }
-      save_note: {
+      save_device: {
+        Args: { platform: string; token: string }
+        Returns: undefined
+      }
+      save_note: { Args: { match: string; note: string }; Returns: undefined }
+      save_plan: {
         Args: {
-          match: string
-          note: string
+          allergies: string
+          arrive: string
+          emergency: string
+          pickup: string
+          places: string
+          steps: Json
+          teacher: string
         }
         Returns: undefined
       }
@@ -1407,13 +2345,21 @@ export type Database = {
         Returns: undefined
       }
       save_sub: { Args: { saved: boolean; sub: string }; Returns: undefined }
-      school_bench: {
+      save_teacher: {
         Args: {
-          school: string
+          ends: string
+          id: string
+          name: string
+          room: string
+          starts: string
         }
-        Returns: Json
+        Returns: undefined
       }
+      say_on_way: { Args: { how: string; shift: string }; Returns: undefined }
+      say_sure: { Args: { shift: string }; Returns: undefined }
+      school_bench: { Args: { school: string }; Returns: Json }
       school_owner_email: { Args: { school: string }; Returns: string }
+      school_record: { Args: { school: string }; Returns: Json }
       search_subs: {
         Args: {
           age_from?: number
@@ -1427,6 +2373,7 @@ export type Database = {
         }
         Returns: Json
       }
+      see_day: { Args: { shift: string }; Returns: undefined }
       see_match: { Args: { match: string }; Returns: undefined }
       see_sub: { Args: { sub: string }; Returns: Json }
       send_invite: {
@@ -1443,34 +2390,75 @@ export type Database = {
         Args: { body: string; id: string; match: string }
         Returns: undefined
       }
-      set_call_order: {
+      set_call_order: { Args: { orders: Json }; Returns: undefined }
+      set_day: { Args: { day: string; free: boolean }; Returns: undefined }
+      set_hire_step: {
+        Args: { done: boolean; match: string; step: string }
+        Returns: undefined
+      }
+      set_hours: {
         Args: {
-          orders: Json
+          came: boolean
+          came_in?: string
+          shift: string
+          went_out?: string
+          words?: string
         }
         Returns: undefined
       }
-      set_hire_step: {
-        Args: { done: boolean; match: string; step: string }
+      set_opening: {
+        Args: { days: string[]; is_on: boolean }
+        Returns: undefined
+      }
+      settle_dispute: {
+        Args: { dispute: string; side: string }
+        Returns: undefined
+      }
+      settle_hours: {
+        Args: { agree: boolean; shift: string }
         Returns: undefined
       }
       settle_report: { Args: { report: string }; Returns: undefined }
       settle_vouch: { Args: { answer: string }; Returns: undefined }
       sub_email: { Args: { sub: string }; Returns: string }
-      sub_inviters: {
-        Args: {
-          sub: string
-        }
-        Returns: Json
+      sub_inviters: { Args: { sub: string }; Returns: Json }
+      sub_is_here: { Args: { shift: string }; Returns: undefined }
+      sub_not_here: { Args: { shift: string }; Returns: undefined }
+      sub_record: { Args: { sub: string }; Returns: Json }
+      take_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          expires_at: string
+          href: string
+          id: string
+          kind: string
+          title: string
+          to_email: string
+          to_name: string
+          tokens: string[]
+          tries: number
+          urgent: boolean
+        }[]
       }
-      take_back_known_invite: {
-        Args: {
-          invite: string
-        }
-        Returns: undefined
+      take_back_known_invite: { Args: { invite: string }; Returns: undefined }
+      take_back_request: { Args: { request: string }; Returns: undefined }
+      take_tickets: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          token: string
+        }[]
       }
+      use_plan_b: { Args: { plan: string; shift: string }; Returns: undefined }
       vouch_page: { Args: { token: string }; Returns: Json }
       vouch_sent: { Args: { vouch: string }; Returns: undefined }
+      waiting_disputes: { Args: Record<PropertyKey, never>; Returns: Json }
       waiting_reports: { Args: Record<PropertyKey, never>; Returns: Json }
+      who_can: {
+        Args: { days: string[]; part: string; teacher: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
@@ -1516,8 +2504,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1541,8 +2528,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1566,8 +2552,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }

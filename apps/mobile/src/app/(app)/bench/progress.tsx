@@ -18,9 +18,10 @@ import { emailAgain, takeBackInvite, type KnownInvite } from '@/lib/bench-api';
 import { explainBriefly } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { knownState } from '@/lib/known';
-import { isYourTurn, otherName, whereItStands, type Match } from '@/lib/match';
+import { dayNames, isYourTurn, otherName, timeLeft, whereItStands, type Match } from '@/lib/match';
 import { useMatches } from '@/lib/matches';
 import { openNext } from '@/lib/open-next';
+import { isWaiting, type BenchRequest } from '@/lib/schools';
 import { buttonOf, nextOf, stepsDone, stepsOf, type Next } from '@/lib/steps';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
@@ -37,12 +38,13 @@ const WIDE: Partial<Record<Next['kind'], string>> = {
 
 /** Everyone between an invite and the bench, whoever waits for the school first. Each has one button at most. */
 export default function InProgress() {
-  const { matches, invites, loadError, refresh } = useMatches();
+  const { matches, invites, requests, loadError, refresh } = useMatches();
   const now = useNow();
   const going = onTheirWay(matches ?? [], now);
   const yours = going.filter((match) => isYourTurn(match, now));
   const theirs = going.filter((match) => !isYourTurn(match, now));
-  const nobody = matches && going.length + invites.length === 0;
+  const asked = requests.filter((one) => one.sub && isWaiting(one, now));
+  const nobody = matches && going.length + invites.length + asked.length === 0;
 
   function find() {
     router.dismissTo('/home');
@@ -75,6 +77,10 @@ export default function InProgress() {
           </Text>
         </Card>
       )}
+      {asked.length > 0 && <Heading>They want to join</Heading>}
+      {asked.map((request) => (
+        <Asked key={request.id} request={request} now={now} />
+      ))}
       {yours.length > 0 && <Heading>Your turn</Heading>}
       {yours.map((match) => (
         <Going key={match.id} match={match} now={now} yours />
@@ -109,6 +115,29 @@ function Face({ name }: { name: string }) {
         {name.charAt(0).toUpperCase()}
       </Text>
     </View>
+  );
+}
+
+/** A sub that asked. Their profile has the answer buttons, so nobody says yes without having seen it. */
+function Asked({ request, now }: { request: BenchRequest; now: number }) {
+  const sub = request.sub!;
+  const line = `${dayNames(request.days).replace(/^./, (letter) => letter.toUpperCase())}, $${request.rate} an hour`;
+  return (
+    <Card style={styles.card}>
+      <View style={styles.top} accessible accessibilityLabel={`${sub.name}. ${line}. ${timeLeft(request, now)}`}>
+        <Face name={sub.name} />
+        <View style={styles.fill}>
+          <Text type="strong">{sub.name}</Text>
+          <Text type="body" color="muted">
+            {line}
+          </Text>
+          <Text type="bodyBold" color="leaf">
+            {timeLeft(request, now)}
+          </Text>
+        </View>
+      </View>
+      <Button label={`See ${firstName(sub.name)}'s profile`} style={styles.button} onPress={() => router.push({ pathname: '/find/sub/[id]', params: { id: sub.id } })} />
+    </Card>
   );
 }
 

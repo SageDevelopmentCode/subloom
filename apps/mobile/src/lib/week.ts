@@ -26,6 +26,12 @@ export function toggleDay(week: Week, day: Day): Week {
 /** Always Monday first, however they were tapped. */
 const inOrder = (days: Day[]) => DAYS.map(({ value }) => value).filter((day) => days.includes(day));
 
+/** "Tuesdays and Fridays", or "every weekday". Follows "They need". */
+export function daysWords(days: readonly Day[]): string {
+  if (days.length === DAYS.length) return 'every weekday';
+  return and(DAYS.filter(({ value }) => days.includes(value)).map(({ name }) => `${name}s`)) ?? '';
+}
+
 /** The week in one sentence: "Free Mon and Thu, plus Fri mornings". Null when nothing is picked. */
 export function weekWords({ mornings, afternoons }: Week): string | null {
   const short = (days: Day[]) => and(DAYS.filter(({ value }) => days.includes(value)).map((day) => day.short));

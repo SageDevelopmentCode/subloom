@@ -55,7 +55,7 @@ export default function CallOrder() {
     const how = standing(match, today);
     const [morning, afternoon] = [sub.mornings.includes(day), sub.afternoons.includes(day)];
     const when = morning && afternoon ? 'All day' : morning ? 'Morning only' : 'Afternoon only';
-    return [{ id, name: sub.name, flower: flowerOf(bench.indexOf(match)), note: how === 'paused' ? 'Paused, so not asked' : how === 'ran_out' ? 'Needs a new check' : when }];
+    return [{ id, name: sub.name, flower: flowerOf(bench.indexOf(match)), note: how === 'paused' ? 'Paused, so not asked' : how === 'away' ? 'On a break, so not asked' : how === 'ran_out' ? 'Needs a new check' : when }];
   });
 
   async function save() {
@@ -109,7 +109,7 @@ export default function CallOrder() {
           <Button kind="secondary" label={`Find a ${name} sub`} onPress={find} />
         </>
       )}
-      {rows.length > 1 && <Note icon="grip">{`Drag a row, or tap the arrow. On ${name}s you call number 1 first.`}</Note>}
+      {rows.length > 1 && <Note icon="grip">{`Drag a row, or tap the arrow. On ${name}s we ask number 1 first.`}</Note>}
       {rows.length === 1 && <Text type="body" color="muted">{`Only ${rows[0].name} is free on ${name}s, so there is nothing to put in order.`}</Text>}
     </Screen>
   );

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
+import { waterReaches } from '@/components/profile/week-water';
 import { Card } from '@/components/ui/card';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -58,8 +59,16 @@ const HALVES = [
   { half: 'afternoons', label: 'Afternoons' },
 ] as const;
 
+type FreeWeekProps = {
+  week: Week;
+  reveal: boolean;
+  plain?: boolean;
+  /** Goes up each time the watering can passes. The checks dip and stand up again as it does. */
+  watered?: number;
+};
+
 /** The same rows and checks as the grid they filled in, only smaller and not for tapping. */
-export function FreeWeek({ week, reveal, plain }: { week: Week; reveal: boolean; plain?: boolean }) {
+export function FreeWeek({ week, reveal, plain, watered = 0 }: FreeWeekProps) {
   return (
     <View style={[styles.week, plain && styles.plainWeek]} accessible accessibilityLabel={weekWords(week) ?? undefined}>
       <View style={styles.row}>
@@ -78,7 +87,7 @@ export function FreeWeek({ week, reveal, plain }: { week: Week; reveal: boolean;
           {DAYS.map(({ value }, i) => (
             <View key={value} style={styles.slot}>
               {week[half].includes(value) ? (
-                <Free delay={reveal ? 350 + i * 110 + row * 60 : null} />
+                <Free delay={reveal ? 350 + i * 110 + row * 60 : null} watered={watered} after={waterReaches(i) + row * 70} />
               ) : (
                 <View style={styles.dash} />
               )}
@@ -90,12 +99,16 @@ export function FreeWeek({ week, reveal, plain }: { week: Week; reveal: boolean;
   );
 }
 
-function Free({ delay }: { delay: number | null }) {
+function Free({ delay, watered, after }: { delay: number | null; watered: number; /** When the water reaches it. */ after: number }) {
   const still = useReducedMotion();
   const grown = useSharedValue(delay === null || still ? 1 : 0);
   useEffect(() => {
     if (delay !== null) grown.set(withDelay(delay, withTiming(1, { duration: 380, easing: Easing.out(Easing.back(1.8)) })));
   }, [grown, delay]);
+  useEffect(() => {
+    if (watered === 0 || still) return;
+    grown.set(withDelay(after, withSequence(withTiming(0.55, { duration: 110 }), withTiming(1, { duration: 420, easing: Easing.out(Easing.back(2.6)) }))));
+  }, [grown, watered, after, still]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: grown.get() }] }));
   return (
     <Animated.View style={[styles.free, style]}>

@@ -30,6 +30,33 @@ export function explain(error: unknown): string {
   if (hint === 'too_many_messages') return 'That was a lot of messages at once. Wait a minute, then try again.';
   if (hint === 'already_reported') return 'We have your reports and are reading them.';
   if (hint === 'incomplete') return 'One of the steps is not finished yet.';
+  if (hint === 'you_paused') return 'Your profile is paused. End the pause first, then ask.';
+  if (hint === 'school_gone') return 'This school is not looking for subs right now.';
+  if (hint === 'in_touch') return 'You two are already in touch. See Chat.';
+  if (hint === 'asked_school') return 'You asked this school not long ago. Try again later.';
+  if (hint === 'too_many_requests') return 'You have 5 requests waiting, which is the most. Take one back or wait for an answer.';
+  if (hint === 'school_changed') return 'The days or your rate just changed. Look again, then ask.';
+  if (hint === 'request_gone') return 'This request is over. It may have run out of time, or been taken back.';
+  if (hint === 'sub_paused') return 'They are taking a break. You can invite them when they are back.';
+  if (hint === 'day_closed') return 'That day can not be changed.';
+  if (hint === 'day_booked') return 'You are booked that day. Open it to say you can not make it.';
+  if (hint === 'day_over') return 'That day is over, or almost.';
+  if (hint === 'day_gone') return 'This day changed. Look again.';
+  if (hint === 'day_started') return 'This day already started. Call the school instead.';
+  if (hint === 'day_going') return 'This day is still going. You can check the hours after it.';
+  if (hint === 'sub_is_in') return 'They already clocked in. Talk to them first.';
+  if (hint === 'wait_a_little') return 'Give them a few more minutes. You can call them now.';
+  if (hint === 'too_early') return 'You can clock in 30 minutes before the start.';
+  if (hint === 'times_odd') return 'Those times do not fit this day. Look at them once more.';
+  if (hint === 'review_closed') return 'Reviews are open for a week after the day.';
+  if (hint === 'answer_late') return 'The two days to answer are over.';
+  if (hint === 'already_out') return 'You already asked for that teacher on that day. See Days.';
+  if (hint === 'teacher_gone') return 'This teacher is not on your list any more.';
+  if (hint === 'teacher_has_day') return 'They have a day that is still open. Cancel it first.';
+  if (hint === 'too_many_teachers') return 'Forty teachers is the most. Remove one to add another.';
+  if (hint === 'ask_gone') return 'This request is over.';
+  if (hint === 'already_booked') return 'You are booked at another school at that time.';
+  if (hint === 'check_ran_out') return 'Your background check runs out before that day. Ask the school for a new one.';
   if (hint === 'code_not_sent') return 'We could not send your code. Your answers are safe. Try again in a few minutes.';
 
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || status === 429) {
@@ -50,6 +77,9 @@ export function isExpected(error: unknown): boolean {
     ...['sub_gone', 'sub_changed', 'already_invited', 'asked_recently', 'too_many_invites', 'invite_gone'],
     ...['your_email', 'already_here', 'already_added'],
     ...['match_gone', 'out_of_step', 'time_passed', 'check_date', 'no_ssn', 'too_many_messages', 'already_reported'],
+    ...['you_paused', 'school_gone', 'in_touch', 'asked_school', 'too_many_requests', 'school_changed', 'request_gone', 'sub_paused', 'day_closed'],
+    ...['day_booked', 'day_over', 'day_gone', 'day_started', 'already_out', 'teacher_gone', 'teacher_has_day', 'too_many_teachers'],
+    ...['ask_gone', 'already_booked', 'check_ran_out', 'day_going', 'sub_is_in', 'wait_a_little', 'too_early', 'times_odd', 'review_closed', 'answer_late'],
   ];
   return answered.includes(hint) || code === 'email_address_invalid' || isOffline(error);
 }

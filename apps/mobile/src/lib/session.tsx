@@ -1,7 +1,9 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { AppState } from 'react-native';
 
 import type { Account } from '@/lib/account';
+import { isOffline } from '@/lib/errors';
 import { report } from '@/lib/report';
 import { fetchAccount } from '@/lib/school-api';
 import { clearDrafts } from '@/lib/school-draft';
@@ -19,6 +21,9 @@ type SessionState = {
   /** Reads the account again and returns it. Throws when that fails. */
   refresh: () => Promise<Account | null>;
 };
+
+/** How often opening the account is tried again without a connection. */
+const AGAIN = 5000;
 
 const SessionContext = createContext<SessionState | null>(null);
 
@@ -76,6 +81,20 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const timer = setTimeout(() => refresh().catch(() => {}));
     return () => clearTimeout(timer);
   }, [userId, refresh]);
+
+  // Opened without a connection. It comes back by itself, and so does a clock-in that waits for it.
+  const offline = !!failed && failed.userId === userId && isOffline(failed.error);
+  useEffect(() => {
+    if (!offline) return;
+    // eslint-disable-next-line no-restricted-syntax -- refresh reports it, and the next try is soon.
+    const again = () => void refresh().catch(() => {});
+    const timer = setInterval(again, AGAIN);
+    const listener = AppState.addEventListener('change', (state) => state === 'active' && again());
+    return () => {
+      clearInterval(timer);
+      listener.remove();
+    };
+  }, [offline, refresh]);
 
   const value = useMemo<SessionState>(() => {
     const account = loaded && loaded.profile.id === userId ? loaded : null;

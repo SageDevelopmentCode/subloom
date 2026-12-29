@@ -123,10 +123,12 @@ A link works once, for 14 days. A sub can send one reminder, after 3 days.
 
 ### Setting up invites
 
-When a school invites a sub, the `match-email` function emails the sub. When the sub answers, it emails the school. After that it emails whoever has something new waiting in the chat, unless they have already looked. It uses the same email settings as vouching. Until it is deployed, the invite is saved and the app says the email did not go.
+When a school invites a sub, the `match-email` function emails the sub. When the sub answers, it emails the school. After that it emails whoever has something new waiting in the chat, unless they have already looked. It also emails a school when a sub asks to join its bench, and the sub when the school answers. It uses the same email settings as vouching. Until it is deployed, the invite is saved and the app says the email did not go.
 
 1. Run `npm run db:push`.
 2. `npx supabase functions deploy match-email`
+
+Deploy it again whenever `supabase/functions/match-email` changes, after `npm run db:push`.
 
 A school can also ask someone it already knows, by email. The `ask-to-join` function sends that invite and one reminder. The person signs up with that same email address and you check their ID as usual. After that the school's invite is waiting in the app. They skip the interview and the visit, but nobody reaches a bench without a background check.
 
@@ -141,7 +143,62 @@ To try it on your computer, run `npx supabase functions serve`, then add a schoo
 docker exec -i supabase_db_subloom psql -U postgres < supabase/samples/find-a-sub.sql
 ```
 
-Sign in as `school@find.test` or `sam@find.test`. Run the file again to start over. For a full bench to look after, run `supabase/samples/manage-bench.sql` the same way afterwards. To see a chat from both sides, sign in as the school on one simulator and as the sub on another.
+Sign in as `school@find.test` or `sam@find.test`. Run the file again to start over. For a full bench to look after, run `supabase/samples/manage-bench.sql` the same way afterwards. For schools that let subs find them, run `supabase/samples/find-schools.sql` instead. It also has a school waiting for `lee@find.test`, so you can sign up as someone who was invited. To see a chat from both sides, sign in as the school on one simulator and as the sub on another.
+
+### Setting up alerts on phones
+
+When a school asks for a sub, says yes or no to something, or a day changes, the database saves an alert and the `send-alerts` function sends it to the person's phone through Expo. Someone who has no phone with alerts gets an email instead. Until this is set up, the app shows everything but nobody is told.
+
+Alerts need a new build of the app on both iPhone and Android. An app that is already installed can't get them. Do these in order:
+
+1. Settle the app ID. `com.subloom.app` in `apps/mobile/app.json` is a placeholder, and Apple and Google tie alerts to it. It can't change after the app is in the stores.
+2. Make a free account at [expo.dev](https://expo.dev), then run these in `apps/mobile`. The first adds a project ID to `app.json`, the second makes `eas.json`:
+
+   ```bash
+   npx eas-cli@latest init
+   npx eas-cli@latest build:configure
+   ```
+
+3. **Apple.** Join the [Apple Developer Program](https://developer.apple.com/programs/) ($99 a year). Then run `npx eas-cli@latest credentials`, pick iOS, sign in with Apple, and let it make a push notifications key.
+4. **Google.** Make a free project in the [Firebase console](https://console.firebase.google.com) and add an Android app with the same ID.
+   - Download `google-services.json` to `apps/mobile`, and add `"googleServicesFile": "./google-services.json"` under `android` in `app.json`. This file can go in git.
+   - Under Settings > Service accounts, generate a private key. Run `npx eas-cli@latest credentials`, pick Android > production > Google Service Account, and upload it as the key for push notifications (FCM V1). Then delete the file. It must never go in git.
+5. In your Expo account settings, make an access token and turn on enhanced push security, so nobody else can send alerts to your users.
+6. Run `npm run db:push`, pick a long random secret, and save both for the function. It uses the same email settings as vouching:
+
+   ```bash
+   npx supabase secrets set SEND_ALERTS_SECRET=<secret> EXPO_ACCESS_TOKEN=<token>
+   npx supabase functions deploy send-alerts
+   ```
+
+7. In the SQL editor, save the function's address and the same secret:
+
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-alerts', 'send_alerts_url');
+   select vault.create_secret('<secret>', 'send_alerts_secret');
+   ```
+
+8. Build the app again with `npx eas-cli@latest build`, put it on a real iPhone and a real Android phone, and ask for a sub. Simulators can't get alerts from the internet.
+
+Without `EXPO_ACCESS_TOKEN` everything goes by email. To see what is waiting or failed:
+
+```sql
+select created_at, kind, title, tries, sent_at from public.alerts order by created_at desc limit 20;
+```
+
+### Trying a day on your computer
+
+A school with a bench and two teachers, to try "A teacher is out" with. Sign in as `school@day.test` on one phone and `sam@day.test` on another:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres < supabase/samples/cover-a-day.sql
+```
+
+To try the day itself without waiting for it, run this next. It keeps both phones signed in. `try` picks the moment, such as `eve`, `soon`, `late`, `on`, `over` or `no_show`, and the file lists them all. `worked` is how many days Sam worked before:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres -v try=soon -v worked=0 < supabase/samples/work-a-shift.sql
+```
 
 ### Setting up account deletion
 
@@ -160,10 +217,10 @@ select * from private.kept_reports;
 
 The database posts to two Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub adds a credential to check, someone from a past job has a doubt or a safety concern, or someone reports a chat. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone reports a chat, or a school and a sub can't agree on the hours of a day or on a late cancel or no-show. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
 
-Both show the person's name, email and phone, except for a report about a chat, which only links to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
+Both show the person's name, email and phone, except for a report about a chat and a day two people see differently, which only link to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
 
 To turn them on, save each channel's webhook URL in the SQL editor. Keep them out of the `.env.local` files. Anyone who has one can post to the channel.
 
@@ -221,6 +278,12 @@ A post that fails is not tried again. Errors that crash the app outside its Java
 ### What you see about a bench
 
 An approved school's page shows how many subs are on its bench, how many checks ran out, how many people are on their way, and how many invites by email are open. A sub's page says which school invited them, and how the school knows them.
+
+### When a school and a sub disagree about a day
+
+They first try to agree in the app. If they can't agree on the hours, or the sub says a late cancel or a no-show is not fair, it shows in **To do today** with what each of them said. Call both, then pick who is right. Both are told. A late cancel or a no-show doesn't count while you decide.
+
+Days covered, late cancels and no-shows are on the page of each school and sub. Other schools never see them.
 
 ### When someone reports a chat
 

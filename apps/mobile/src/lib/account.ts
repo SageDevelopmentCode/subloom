@@ -21,6 +21,8 @@ export type Account = {
   places: Place[];
   /** Certificates, cards and training they added, oldest first. Only an approved sub has any. */
   credentials: Credential[];
+  /** Coming days that differ from their usual week. Only an approved sub has any. */
+  days: Tables<'sub_days'>[];
   /** The papers and photos of the side they are on. */
   documents: (SchoolDocument | SubDocument)[];
 };

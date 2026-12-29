@@ -32,6 +32,21 @@ export function Callout({ icon, children }: NoteProps) {
   );
 }
 
+/** The same soft green in one thin line, for just above the buttons. `spoken` is the whole sentence for screen readers. */
+export function SlimCallout({ icon, end, spoken, children }: NoteProps & { end?: string | null; spoken: string }) {
+  return (
+    <View accessible accessibilityLabel={spoken} style={styles.slim}>
+      <Icon name={icon} size={19} color={Colors.leaf} />
+      <View style={styles.ends}>
+        <Text type="bodyBold" style={styles.start}>
+          {children}
+        </Text>
+        {!!end && <Text type="note">{end}</Text>}
+      </View>
+    </View>
+  );
+}
+
 /** Something went wrong with the whole screen, not one field. Sits just above the main button. */
 export function Problem({ children }: { children: string }) {
   return (
@@ -61,6 +76,18 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     backgroundColor: Colors.mint,
   },
+  slim: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: Radius.tile,
+    backgroundColor: Colors.mint,
+  },
+  // The start pushes the end to the right. When both don't fit, the end goes under it.
+  ends: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+  start: { flexGrow: 1 },
   problem: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -8,10 +8,10 @@ import { Colors, Fonts } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { clampRate, RATE_MAX, RATE_MIN, SHIFTS, shiftPay } from '@/lib/rate';
 
-type RateStepperProps = { rate: number; onChange: (rate: number) => void };
+type RateStepperProps = { rate: number; onChange: (rate: number) => void; /** Without what a usual shift pays, where the hours are known. */ plain?: boolean };
 
 /** Dollars an hour, a dollar at a time. Holding a button keeps it going. What a shift pays follows along. */
-export function RateStepper({ rate, onChange }: RateStepperProps) {
+export function RateStepper({ rate, onChange, plain = false }: RateStepperProps) {
   const latest = useRef(rate);
   const running = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => {
@@ -54,20 +54,22 @@ export function RateStepper({ rate, onChange }: RateStepperProps) {
         </View>
         <StepButton icon="plus" off={rate >= RATE_MAX} onPress={() => step(1)} onHold={() => hold(1)} onRelease={stop} />
       </View>
-      <View style={styles.shifts}>
-        {SHIFTS.map(({ label, hours }) => (
-          <View key={label} style={styles.shift} accessible accessibilityLabel={`${label}, ${hours} hours, ${shiftPay(rate, hours)}`}>
-            <Text type="strong" style={styles.pay} maxFontSizeMultiplier={1.3}>
-              {shiftPay(rate, hours)}
-            </Text>
-            <Text type="small" style={styles.center} maxFontSizeMultiplier={1.4}>
-              {label}
-              {'\n'}
-              {hours} hours
-            </Text>
-          </View>
-        ))}
-      </View>
+      {!plain && (
+        <View style={styles.shifts}>
+          {SHIFTS.map(({ label, hours }) => (
+            <View key={label} style={styles.shift} accessible accessibilityLabel={`${label}, ${hours} hours, ${shiftPay(rate, hours)}`}>
+              <Text type="strong" style={styles.pay} maxFontSizeMultiplier={1.3}>
+                {shiftPay(rate, hours)}
+              </Text>
+              <Text type="small" style={styles.center} maxFontSizeMultiplier={1.4}>
+                {label}
+                {'\n'}
+                {hours} hours
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </Card>
   );
 }

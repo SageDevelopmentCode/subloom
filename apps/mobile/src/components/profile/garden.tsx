@@ -48,12 +48,14 @@ type ProfileGardenProps = {
   next: Part | null;
   /** The plants sway and let go of some petals. */
   cheering: boolean;
+  /** They are taking a break, so every flower is a bud until they are back. */
+  closed: boolean;
   onPart: (part: Part) => void;
   onAccount: () => void;
 };
 
 /** The garden from the sign-up, with one plant for each part of the profile, and their score beside the greeting. */
-export function ProfileGarden({ title, score, open, next, cheering, onPart, onAccount }: ProfileGardenProps) {
+export function ProfileGarden({ title, score, open, next, cheering, closed, onPart, onAccount }: ProfileGardenProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const field = Math.min(width * 0.86, 380);
@@ -71,7 +73,7 @@ export function ProfileGarden({ title, score, open, next, cheering, onPart, onAc
   const across = (i: number) => (i + 0.5) * each;
   const tops = PARTS.map((part, i) => ({
     x: across(i) + 6,
-    y: FIELD - (open.includes(part) ? TALL[part] + HEAD * 0.4 : TALL[part] * LOW + BUD * 0.8),
+    y: FIELD - (open.includes(part) && !closed ? TALL[part] + HEAD * 0.4 : TALL[part] * LOW + BUD * 0.8),
   }));
 
   const clock = useBreeze();
@@ -118,7 +120,8 @@ export function ProfileGarden({ title, score, open, next, cheering, onPart, onAc
             key={part}
             part={part}
             open={open.includes(part)}
-            next={part === next}
+            shut={closed}
+            next={part === next && !closed}
             x={across(i)}
             width={each}
             order={i}
@@ -165,6 +168,7 @@ function Hills({ part: { box, art }, scale }: { part: GardenPart; scale: number 
 type PlantProps = {
   part: Part;
   open: boolean;
+  shut: boolean;
   next: boolean;
   x: number;
   width: number;
@@ -175,14 +179,15 @@ type PlantProps = {
 };
 
 /** A bud that opens into a flower when its part is finished, and closes again if the part is emptied. */
-function Plant({ part, open, next, x, width, order, clock, sway, onPress }: PlantProps) {
+function Plant({ part, open, shut, next, x, width, order, clock, sway, onPress }: PlantProps) {
   const still = useReducedMotion();
-  const grown = useSharedValue(open ? 1 : 0);
+  const out = open && !shut;
+  const grown = useSharedValue(out ? 1 : 0);
   useEffect(() => {
-    const target = open ? 1 : 0;
+    const target = out ? 1 : 0;
     if (grown.get() === target) return;
-    grown.set(withDelay(open ? 120 : 0, withTiming(target, { duration: open ? 760 : 300, easing: open ? Easing.out(Easing.back(1.5)) : Easing.out(Easing.cubic) })));
-  }, [grown, open]);
+    grown.set(withDelay(out ? 120 : 0, withTiming(target, { duration: out ? 760 : 420, easing: out ? Easing.out(Easing.back(1.5)) : Easing.out(Easing.cubic) })));
+  }, [grown, out]);
 
   const lean = useAnimatedStyle(() => {
     const p = sway.get();

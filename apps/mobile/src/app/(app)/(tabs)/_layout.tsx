@@ -5,14 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
+import { useToAnswer } from '@/lib/days';
 import { haptics } from '@/lib/haptics';
 import { useMatches } from '@/lib/matches';
 import { useSession } from '@/lib/session';
 
-/** Only what is built has a tab. A sub has nobody to search for. */
+/** A school looks for subs and a sub looks for schools, so each has a tab the other never sees. */
 export default function TabsLayout() {
   const { account } = useSession();
   const { matches } = useMatches();
+  const days = useToAnswer();
   const insets = useSafeAreaInsets();
   const school = account?.profile.role === 'school';
   const news = matches?.filter(({ unseen }) => unseen).length ?? 0;
@@ -28,7 +30,9 @@ export default function TabsLayout() {
         tabBarItemStyle: styles.item,
       }}>
       <Tabs.Screen name="home" options={school ? tab('Bench', 'leaf') : tab('Profile', 'person')} />
+      <Tabs.Screen name="days" options={tab('Days', 'calendar', days)} />
       <Tabs.Screen name="find" options={school ? tab('Find subs', 'search') : { href: null }} />
+      <Tabs.Screen name="schools" options={school ? { href: null } : tab('Schools', 'school')} />
       <Tabs.Screen name="chat" options={tab('Chat', 'chat', news)} />
     </Tabs>
   );

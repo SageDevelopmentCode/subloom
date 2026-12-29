@@ -22,6 +22,13 @@ export type Gap = {
   label: string;
 };
 
+/** What to fill in when a school lets subs find it: the days nobody covers, or else those with one sub. */
+export function daysToFill(bench: readonly SubView[]): Day[] {
+  const counts = freeCounts(bench);
+  const fewest = Math.min(...counts.map(({ count }) => count));
+  return counts.filter(({ count }) => count === Math.min(fewest, 1)).map(({ day }) => day);
+}
+
 /** The one day most worth finding someone for. Null when two people are free every day. */
 export function biggestGap(bench: readonly SubView[]): Gap | null {
   const counts = freeCounts(bench);
@@ -74,9 +81,10 @@ export function greeting(name: string, hour: number): string {
 
 /**
  * `due` still counts, but the check needs a new one soon. Someone who is paused or whose check ran out stays
- * on the bench and is not asked.
+ * on the bench and is not asked. The school pauses someone for itself. `away` is a break the sub takes from
+ * every school.
  */
-export type Standing = 'ready' | 'due' | 'ran_out' | 'paused';
+export type Standing = 'ready' | 'due' | 'ran_out' | 'paused' | 'away';
 
 /** The school hears about it this many days before. */
 const WARN = 30;
@@ -97,8 +105,9 @@ export function checkState({ check }: Pick<Match, 'check'>, today: string): 'goo
   return dayOf(dayAfter(new Date(year, month - 1, day), WARN)) >= ends ? 'due' : 'good';
 }
 
-export function standing(match: Pick<Match, 'check' | 'bench'>, today: string): Standing {
+export function standing(match: Pick<Match, 'check' | 'bench' | 'sub'>, today: string): Standing {
   if (match.bench?.paused_at) return 'paused';
+  if (match.sub && 'paused' in match.sub && match.sub.paused) return 'away';
   const check = checkState(match, today);
   return check === 'good' ? 'ready' : check;
 }

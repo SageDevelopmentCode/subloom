@@ -27,6 +27,7 @@ import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 import { useMatchAction } from '@/lib/use-match-action';
 import { useNow } from '@/lib/use-now';
+import { daysOffWords } from '@/lib/days-off';
 import { DAYS, weekWords } from '@/lib/week';
 
 /** One sub on the bench: how to reach them, when they are free, and everything the school keeps about them. */
@@ -44,6 +45,7 @@ function OneSub({ match, place }: { match: Match; place: number }) {
   const name = firstName(sub.name);
   const how = standing(match, today);
   const check = checkState(match, today);
+  const off = daysOffWords(sub.days_off ?? [], today);
   const params = { id: match.id };
   const free = DAYS.find(({ value }) => sub.mornings.includes(value) || sub.afternoons.includes(value))?.value;
 
@@ -103,6 +105,14 @@ function OneSub({ match, place }: { match: Match; place: number }) {
             </Text>
           </Animated.View>
         )}
+        {how === 'away' && (
+          <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(140)} style={styles.away}>
+            <Icon name="leaf" size={19} color={Colors.waitInk} />
+            <Text type="bodyBold" style={styles.awayWords}>
+              {`${name} is taking a break and doesn't count for any day. They stay on your bench.`}
+            </Text>
+          </Animated.View>
+        )}
       </View>
       <RenewCards why matches={renewals([match], today)} today={today} />
 
@@ -114,6 +124,14 @@ function OneSub({ match, place }: { match: Match; place: number }) {
 
       <Card style={styles.week}>
         {largeText ? <Text type="lead">{weekWords(sub)}</Text> : <FreeWeek week={sub} reveal={false} plain />}
+        {off && (
+          <View style={styles.off} accessible>
+            <Icon name="calendar" size={19} color={Colors.waitInk} />
+            <Text type="bodyBold" style={styles.awayWords}>
+              {off}
+            </Text>
+          </View>
+        )}
         <View style={styles.line} />
         <View style={styles.figures}>
           <Figure value={`$${sub.rate}`} label="an hour" />
@@ -180,6 +198,7 @@ const styles = StyleSheet.create({
   tile: { width: 62, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
   down: { transform: [{ translateY: 2 }] },
   week: { gap: 12 },
+  off: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   line: { height: 1.5, backgroundColor: Colors.lineSoft },
   figures: { flexDirection: 'row' },
   figure: { flex: 1, alignItems: 'center' },

@@ -10,7 +10,9 @@ import { ProfileGarden } from '@/components/profile/garden';
 import { MyWeek } from '@/components/profile/my-week';
 import { NewsCard } from '@/components/profile/news-card';
 import { NextStepButton } from '@/components/profile/next-step';
+import { PausedCard } from '@/components/profile/pause-part';
 import { StandOut } from '@/components/profile/stand-out';
+import { WeekQuestion } from '@/components/profile/still-right';
 import { Problem } from '@/components/ui/notice';
 import { Screen, type ScreenHandle } from '@/components/ui/screen';
 import { Tabs } from '@/components/ui/tabs';
@@ -25,12 +27,17 @@ import { markWelcomed, welcomed } from '@/lib/opening-seen';
 import { nextStep, partsDone, scoreOf, type Part } from '@/lib/profile';
 import { credentialState } from '@/lib/profile-options';
 import { report } from '@/lib/report';
+import { weekIsFresh } from '@/lib/schools';
 import { firstName } from '@/lib/sub-options';
 import { useMatchNews } from '@/lib/use-match-news';
 import { useMoments } from '@/lib/use-moments';
+import { useNow } from '@/lib/use-now';
 import { useWatch } from '@/lib/use-watch';
 
 type Tab = 'stand-out' | 'week' | 'checks';
+
+/** Long enough for a sheet to leave and the page to be back at the top. */
+const GARDEN_IN_VIEW = 550;
 
 /** An approved sub's own page: how far along they are, the one next thing, and three tabs for the rest. */
 export function MyProfile({ account }: { account: Account }) {
@@ -73,7 +80,18 @@ export function MyProfile({ account }: { account: Account }) {
     }, [celebrating])
   );
 
-  const today = dayOf(new Date());
+  // The garden closes for a break and opens after it. They tapped further down, so they are brought to it first.
+  const paused = !!sub.paused_at;
+  const [shut, setShut] = useState(paused);
+  useEffect(() => {
+    if (shut === paused) return;
+    screen.current?.scrollToTop();
+    const timer = setTimeout(() => setShut(paused), GARDEN_IN_VIEW);
+    return () => clearTimeout(timer);
+  }, [shut, paused]);
+
+  const now = useNow();
+  const today = dayOf(new Date(now));
   const toFix = credentials.filter((one) => ['not_confirmed', 'expired'].includes(credentialState(one, today))).length;
   const step = nextStep(account, today);
   const name = firstName(profile.full_name);
@@ -117,6 +135,7 @@ export function MyProfile({ account }: { account: Account }) {
             open={open}
             next={next}
             cheering={biggest?.kind === 'strong'}
+            closed={shut}
             onPart={openPart}
             onAccount={() => setAsking(true)}
           />
@@ -124,8 +143,10 @@ export function MyProfile({ account }: { account: Account }) {
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={Colors.leaf} colors={[Colors.leaf]} onRefresh={pull} />}>
         {/* Someone is waiting for an answer, so this goes before anything they could still add. */}
         {invites.news.length > 0 && <NewsCard news={invites.news} moving={invites.moving} />}
-        <NextStepButton step={step} />
+        {/* On a break, coming back is the one next thing. */}
+        {paused ? <PausedCard sub={sub} /> : <NextStepButton step={step} />}
         {problem && <Problem>{problem}</Problem>}
+        {!paused && !weekIsFresh(sub, now) && tab !== 'week' && <WeekQuestion sub={sub} />}
         {news.length > 0 && <NewsCard news={news} moving={invites.moving ? null : (news.find(({ kind }) => kind === biggest?.kind)?.key ?? null)} />}
         <Tabs<Tab>
           tabs={[
@@ -142,7 +163,7 @@ export function MyProfile({ account }: { account: Account }) {
           onLayout={(e) => setTallest(Math.max(tallest, Math.floor(e.nativeEvent.layout.height)))}
           style={[styles.tab, { minHeight: tallest }]}>
           {tab === 'stand-out' && <StandOut account={account} done={done} toFix={toFix} step={step} />}
-          {tab === 'week' && <MyWeek sub={sub} />}
+          {tab === 'week' && <MyWeek account={account} />}
           {tab === 'checks' && <Checks references={references} />}
         </Animated.View>
       </Screen>

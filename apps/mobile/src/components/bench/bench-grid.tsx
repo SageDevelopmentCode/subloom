@@ -58,7 +58,7 @@ export function BenchGrid({ bench, onOpen, onDay, footer }: BenchGridProps) {
       )}
       {bench.map(({ id, sub, how }, i) => {
         const { art: Flower, tip, shade } = flowerOf(i);
-        const why = how === 'paused' ? 'Paused' : how === 'ran_out' ? 'No check' : null;
+        const why = how === 'paused' ? 'Paused' : how === 'away' ? 'On break' : how === 'ran_out' ? 'No check' : null;
         return (
           <Pressable
             key={id}

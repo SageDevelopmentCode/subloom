@@ -203,7 +203,7 @@ export function Segmented<T extends string>({ options, selected, onPress, wrong 
             accessibilityLabel={option.label}
             accessibilityState={{ checked: option.value === selected }}
             style={styles.segment}>
-            <Text type="bodyBold" maxFontSizeMultiplier={1.4}>
+            <Text type="bodyBold" style={styles.segmentLabel} maxFontSizeMultiplier={1.4}>
               {option.label}
             </Text>
           </Pressable>
@@ -299,5 +299,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     boxShadow: '0 1px 3px rgba(34, 48, 31, 0.14)',
   },
+  segmentLabel: { textAlign: 'center' },
   segment: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
 });

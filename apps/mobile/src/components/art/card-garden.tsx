@@ -23,7 +23,7 @@ export function CardGarden(props: SvgProps) {
 }
 
 /** Stands one thing from the sign-up's garden here, by the middle of its foot. */
-function Put({ part: { box, art }, x, bottom, scale }: { part: GardenPart; x: number; bottom: number; scale: number }) {
+export function Put({ part: { box, art }, x, bottom, scale }: { part: GardenPart; x: number; bottom: number; scale: number }) {
   const [left, top, width, height] = box;
   return <G transform={`translate(${x - (left + width / 2) * scale} ${bottom - (top + height) * scale}) scale(${scale})`}>{art}</G>;
 }

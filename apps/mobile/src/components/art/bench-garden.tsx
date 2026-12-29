@@ -9,6 +9,7 @@ import Svg, { Path, Rect, type SvgProps } from 'react-native-svg';
 import { BendingFlower } from '@/components/art/bending-flower';
 import { CloudLeft, CloudRight, type GardenPart } from '@/components/art/splash-scene';
 import { Aster, Cornflower, Poppy, Sprout } from '@/components/art/step-marks';
+import { WelcomeSign } from '@/components/art/welcome-sign';
 import { FLOWERS, type Flower } from '@/components/bench/flowers';
 import { Butterfly } from '@/components/profile/butterfly';
 import { Colors } from '@/constants/theme';
@@ -37,6 +38,9 @@ const WILD: { flower: Art; x: number; foot: number; tall: number; head: number }
   { flower: Cornflower, x: 336, foot: 207, tall: 27, head: 17 },
 ];
 
+/** Where the sign stands, in the place of the two flowers on the right. */
+const SIGN = { x: 312, foot: 207, width: 58 };
+
 /** Over the red flower on the left, well away from the bench. */
 const PERCH = WILD.slice(0, 1).map(({ x, foot, tall, head }) => ({ x: x + 2, y: foot - tall - head / 2 - 2 }));
 
@@ -45,9 +49,9 @@ const HEIGHT = 178;
 
 /**
  * The top of the bench page. Each sub on the bench has a flower growing in a pot: closed while they are paused,
- * and hanging its head once their check ran out. The next pot holds a sapling, and the ones after it are empty. The butterfly keeps to the grass, so it never points at a pot.
+ * and hanging its head once their check ran out. A sign stands beside the bench while subs can find the school. The next pot holds a sapling, and the ones after it are empty. The butterfly keeps to the grass, so it never points at a pot.
  */
-export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: readonly Standing[] }>) {
+export function BenchGarden({ subs, sign, children }: PropsWithChildren<{ subs: readonly Standing[]; sign: boolean }>) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const scale = width / DRAWN.width;
@@ -82,8 +86,9 @@ export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: readon
               <Pot {...pot} scale={scale} />
             </Fragment>
           ))}
+          <Sign up={sign} scale={scale} />
           {WILD.map((plant, i) => (
-            <Plant key={plant.x} {...plant} grows="flower" order={i + 1} scale={scale} clock={clock} leafy />
+            <Plant key={plant.x} {...plant} grows={sign && plant.x > SIGN.x - SIGN.width ? 'nothing' : 'flower'} order={i + 1} scale={scale} clock={clock} leafy />
           ))}
           <Butterfly clock={clock} tops={PERCH.map((spot) => ({ x: spot.x * scale, y: spot.y * scale }))} at={0} />
         </View>
@@ -91,6 +96,25 @@ export function BenchGarden({ subs, children }: PropsWithChildren<{ subs: readon
       {children}
       <View style={{ height: HEIGHT }} />
     </View>
+  );
+}
+
+/** It comes up when someone is looking, like everything else that is new here. */
+function Sign({ up, scale }: { up: boolean; scale: number }) {
+  const still = useReducedMotion();
+  const target = up ? 1 : 0;
+  const stands = useSharedValue(target);
+  useFocusEffect(
+    useCallback(() => {
+      if (stands.get() === target) return;
+      stands.set(still ? target : withDelay(450, withTiming(target, { duration: 700, easing: Easing.out(Easing.back(1.6)) })));
+    }, [stands, target, still])
+  );
+  const style = useAnimatedStyle(() => ({ opacity: stands.get() < 0.02 ? 0 : 1, transform: [{ scale: Math.max(stands.get(), 0.01) }] }));
+  return (
+    <Animated.View style={[styles.sign, { left: (SIGN.x - SIGN.width / 2) * scale, bottom: (DRAWN.height - SIGN.foot) * scale }, style]}>
+      <WelcomeSign width={SIGN.width * scale} />
+    </Animated.View>
   );
 }
 
@@ -230,6 +254,7 @@ const styles = StyleSheet.create({
   piece: { position: 'absolute' },
   scene: { position: 'absolute', left: 0, bottom: 0 },
   plant: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end', transformOrigin: 'bottom' },
+  sign: { position: 'absolute', transformOrigin: 'bottom' },
   sprout: { transformOrigin: 'bottom' },
   stand: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', transformOrigin: 'bottom' },
 });

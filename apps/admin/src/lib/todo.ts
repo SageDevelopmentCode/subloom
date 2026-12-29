@@ -1,8 +1,9 @@
 import 'server-only';
 
+import type { WaitingDispute } from '@/lib/days';
 import { requireAdmin } from '@/lib/require-admin';
 import type { WaitingReport } from '@/lib/reports';
-import { reasonOf, VOUCHES } from '@/lib/review';
+import { DISPUTES, reasonOf, VOUCHES } from '@/lib/review';
 import type { IconName } from '@mobile/components/ui/icon-paths';
 import { credentialName } from '@mobile/lib/profile-options';
 
@@ -22,10 +23,10 @@ export type Waiting = {
   urgent?: string;
 };
 
-/** Everything waiting for the team: sign-ups, credentials, worrying answers and reports. Urgent first, then the longest wait. */
+/** Everything waiting for the team: sign-ups, credentials, worrying answers, reports, and days two people see differently. Urgent first, then the longest wait. */
 export async function listWaiting(): Promise<Waiting[]> {
   const { supabase } = await requireAdmin();
-  const [schools, subs, credentials, answers, reports] = await Promise.all([
+  const [schools, subs, credentials, answers, reports, days] = await Promise.all([
     supabase
       .from('schools')
       .select('id, name, city, state, submitted_at, proof_by_video, id_by_video, owner:profiles(full_name), reviews:school_reviews(id)')
@@ -46,12 +47,14 @@ export async function listWaiting(): Promise<Waiting[]> {
       .neq('outcome', 'vouched')
       .is('handled_at', null),
     supabase.rpc('waiting_reports'),
+    supabase.rpc('waiting_disputes'),
   ]);
   if (schools.error) throw schools.error;
   if (subs.error) throw subs.error;
   if (credentials.error) throw credentials.error;
   if (answers.error) throw answers.error;
   if (reports.error) throw reports.error;
+  if (days.error) throw days.error;
 
   // One row for each sub, however many cards they added.
   const cards = Map.groupBy(credentials.data, (card) => card.sub.id);
@@ -118,6 +121,17 @@ export async function listWaiting(): Promise<Waiting[]> {
         urgent: reason.urgent ? 'Safety report' : undefined,
       };
     }),
+    ...((days.data ?? []) as WaitingDispute[]).map((one) => ({
+      key: one.id,
+      id: one.id,
+      icon: 'calendar' as const,
+      href: `/days/${one.id}`,
+      name: one.sub ?? 'No name yet',
+      about: `${DISPUTES[one.kind]} at ${one.school ?? 'a school'}`,
+      since: one.since,
+      byVideo: false,
+      again: false,
+    })),
   ].sort((a: Waiting, b: Waiting) => Number(!!b.urgent) - Number(!!a.urgent) || Date.parse(a.since) - Date.parse(b.since));
 }
 

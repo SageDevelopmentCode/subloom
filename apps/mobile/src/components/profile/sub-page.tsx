@@ -8,11 +8,13 @@ import { PanelTitle } from '@/components/profile/panel';
 import { FreeWeek } from '@/components/sub-card';
 import { Badge } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Stars } from '@/components/ui/stars';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { credentialName, credentialState, GREAT_AT, optionOf, PLACE_KINDS, yearsWords } from '@/lib/profile-options';
 import { checkedOf, resultLine, type SubView, type ViewPlace } from '@/lib/school-view';
 import { agesWords, inLine, labelsOf, TRAINING } from '@/lib/sub-options';
+import { starWords } from '@/lib/on-shift';
 import { useLargeText } from '@/lib/use-large-text';
 import { weekWords } from '@/lib/week';
 
@@ -79,11 +81,18 @@ export function SubPage({ sub, today }: SubPageProps) {
             {top}
           </Text>
         )}
-        <View style={styles.new}>
-          <Text type="smallHeavy" style={{ color: Colors.waitInk }} maxFontSizeMultiplier={1.4}>
-            New to Subloom
-          </Text>
-        </View>
+        {sub.rating ? (
+          <View style={styles.rating}>
+            <Stars count={sub.rating.stars} />
+            <Text type="strong">{starWords(sub.rating)}</Text>
+          </View>
+        ) : (
+          <View style={styles.new}>
+            <Text type="smallHeavy" style={{ color: Colors.waitInk }} maxFontSizeMultiplier={1.4}>
+              New to Subloom
+            </Text>
+          </View>
+        )}
         {sub.hello && (
           <Text type="lead" style={styles.hello}>
             {`“${sub.hello}”`}
@@ -188,6 +197,7 @@ function Section({ title, children }: PropsWithChildren<{ title: string }>) {
 }
 
 const styles = StyleSheet.create({
+  rating: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 4 },
   fill: { flex: 1 },
   middle: { textAlign: 'center' },
   hero: { alignItems: 'center', marginBottom: 10 },

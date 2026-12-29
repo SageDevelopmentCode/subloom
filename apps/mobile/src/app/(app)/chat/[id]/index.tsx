@@ -6,7 +6,7 @@ import { MatchGate } from '@/components/match/match-gate';
 import { SchoolMatch } from '@/components/match/school-match';
 import { SubMatch } from '@/components/match/sub-match';
 import { hasChat } from '@/lib/match';
-import { benchIsNew } from '@/lib/match-moments';
+import { benchIsNew, yesIsNew, yesKey } from '@/lib/match-moments';
 import { useMatches } from '@/lib/matches';
 import { seenMoments } from '@/lib/moments-seen';
 import { useSession } from '@/lib/session';
@@ -36,6 +36,15 @@ export default function MatchScreen() {
       shown.current = joined.id;
       router.push({ pathname: '/chat/[id]/bench', params: { id: joined.id } });
     }, [joined, userId])
+  );
+
+  // The same for a school that said yes to them.
+  useFocusEffect(
+    useCallback(() => {
+      if (!match || shown.current === yesKey(match.id) || !yesIsNew(match, seenMoments(userId), Date.now())) return;
+      shown.current = yesKey(match.id);
+      router.push({ pathname: '/chat/[id]/yes', params: { id: match.id } });
+    }, [match, userId])
   );
 
   return (

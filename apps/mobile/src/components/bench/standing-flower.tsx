@@ -6,7 +6,7 @@ import { Colors } from '@/constants/theme';
 import type { Standing } from '@/lib/bench';
 import { useStanding } from '@/lib/use-standing';
 
-/** Someone's own flower in a circle. It closes while they are paused and hangs its head once their check ran out. */
+/** Someone's own flower in a circle. It closes while they are paused or on a break and hangs its head once their check ran out. */
 export function StandingFlower({ flower, how, size = 112 }: { flower: Flower; how: Standing; size?: number }) {
   const { up, closed } = useStanding(how);
   return (

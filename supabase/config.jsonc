@@ -486,6 +486,10 @@
     // The same.
     "delete-account": {
       "verify_jwt": false
+    },
+    // Checks its own secret, because the database calls it.
+    "send-alerts": {
+      "verify_jwt": false
     }
   },
 

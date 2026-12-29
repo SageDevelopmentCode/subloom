@@ -1,3 +1,4 @@
+import type { SubRating } from '@/lib/on-shift';
 import type { ShelfBadge } from '@/components/profile/badge-shelf';
 import type { Account } from '@/lib/account';
 import { monthWords } from '@/lib/month';
@@ -27,8 +28,14 @@ export type SubView = Week & {
   places: ViewPlace[];
   credentials: ViewCredential[];
   saved: boolean;
+  /** From schools they worked at. Null until there are three reviews. */
+  rating?: SubRating | null;
   /** When this school may invite them again. Null means now. */
   ask_again_at: string | null;
+  /** They are taking a break from every school. */
+  paused?: boolean;
+  /** Coming days they are usually free and now are not. Only once they are on the bench. */
+  days_off?: string[] | null;
 };
 export type ViewPlace = {
   id: string;

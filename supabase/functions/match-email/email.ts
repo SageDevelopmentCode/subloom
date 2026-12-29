@@ -15,13 +15,16 @@ export type Match = {
   to_school: boolean;
 };
 
+/** A sub that asked to join a bench. */
+export type Asked = Pick<Match, 'to_name' | 'to_email' | 'school_name' | 'city' | 'sub_name' | 'days' | 'hourly_rate'>;
+
 const DAYS: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday' };
 
 /** A school asks a sub to join its bench. */
 export function inviteEmail(match: Match) {
   const school = plain(match.school_name) ?? 'A school near you';
   const city = plain(match.city);
-  const days = listed(Object.keys(DAYS).filter((day) => match.days.includes(day)).map((day) => `${DAYS[day]}s`));
+  const days = everyWeek(match.days);
   return write(match, `${school} wants you on their bench`, [
     `${school}${city ? ` in ${city}` : ''} is looking for a sub on ${days}, at $${match.hourly_rate} an hour.`,
     'Open the Subloom app to see their message and answer.',
@@ -37,8 +40,28 @@ export function answerEmail(match: Match) {
     : write(match, `${first} can't this time`, [`${sub} can't join your bench right now.`, 'Open the Subloom app to see who else is free.'], 'A no is about their schedule more often than about a school.');
 }
 
+/** A sub asks a school. */
+export function requestEmail(asked: Asked) {
+  const sub = plain(asked.sub_name) ?? 'A sub near you';
+  const first = sub.split(' ')[0];
+  return write(asked, `${first} wants to join your bench`, [
+    `${sub} found your school on Subloom. They can help on ${everyWeek(asked.days)}, at $${asked.hourly_rate} an hour.`,
+    'Open the Subloom app to see their profile and answer.',
+  ], 'You have 7 days. You can say not now, and we will tell them kindly.');
+}
+
+/** A school's no. A yes goes out as news. */
+export function requestNoEmail(asked: Asked) {
+  const school = plain(asked.school_name) ?? 'The school you asked';
+  return write(asked, `${school} is not adding subs right now`, [
+    `${school} is not adding subs right now. It is about their bench more often than about you.`,
+    'Open the Subloom app to see other schools near you.',
+  ], 'You can ask them again in 30 days.');
+}
+
 /** What changed since they last looked. It never says what a message was about. */
 const NEWS: Record<string, (from: string) => [title: string, line: string]> = {
+  request_yes: (from) => [`${from} said yes`, 'You can talk to each other now. Open the Subloom app to say hello.'],
   message: (from) => [`${from} sent you a message`, 'Open the Subloom app to read it and answer.'],
   interview_times: (from) => [`${from} wants to talk by video`, 'Open the Subloom app and tap the time that works for you.'],
   interview_picked: (from) => [`Your interview with ${from} is set`, 'Open the Subloom app to see when it is.'],
@@ -59,7 +82,7 @@ export function newsEmail(match: Match) {
   return words ? write(match, words[0], [`${words[0]}.`, words[1]], 'We send one email until you open the app again.') : null;
 }
 
-function write(match: Match, title: string, lines: string[], small: string) {
+function write(match: Pick<Match, 'to_name'>, title: string, lines: string[], small: string) {
   const first = plain(match.to_name);
   const hello = first ? `Hi ${first},` : 'Hi,';
   return {
@@ -68,6 +91,9 @@ function write(match: Match, title: string, lines: string[], small: string) {
     html: letter({ title, lines: [`${hello} ${lines[0]}`, ...lines.slice(1)], small }),
   };
 }
+
+/** "Mondays and Thursdays", whatever order they came in. */
+const everyWeek = (days: string[]) => listed(Object.keys(DAYS).filter((day) => days.includes(day)).map((day) => `${DAYS[day]}s`));
 
 /** "Mondays, Tuesdays and Fridays" */
 function listed(words: string[]): string {

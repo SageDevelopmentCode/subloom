@@ -1,3 +1,4 @@
+import { AlertsCard } from '@/components/day/alerts-card';
 import { ChoiceRows } from '@/components/ui/choices';
 import { EditScreen } from '@/components/ui/edit-screen';
 import { Note } from '@/components/ui/notice';
@@ -21,7 +22,8 @@ export default function EditAlerts() {
       done={edit.done}
       onSave={() => save(['alerts'], (current) => saveSub(current, { early_alerts: values.early === 'yes' }))}>
       <ChoiceRows options={EARLY_ALERTS} selected={values.early} onPress={(early) => change({ early })} />
-      <Note icon="bell">Alerts are not running yet. We save your choice for when they start.</Note>
+      <Note icon="moon">{values.early === 'yes' ? 'We may alert you from 5:30 in the morning.' : 'We never alert you before 7:00. An early job may be gone by then.'}</Note>
+      <AlertsCard school={false} />
     </EditScreen>
   );
 }

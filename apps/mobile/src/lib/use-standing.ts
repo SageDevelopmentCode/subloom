@@ -11,7 +11,7 @@ import type { Standing } from '@/lib/bench';
 export function useStanding(how: Standing, wait = 120): { up: SharedValue<number>; closed: SharedValue<number> } {
   const still = useReducedMotion();
   const stands = how === 'ran_out' ? 0 : 1;
-  const shut = how === 'paused' ? 1 : 0;
+  const shut = how === 'paused' || how === 'away' ? 1 : 0;
   const up = useSharedValue(stands);
   const closed = useSharedValue(shut);
   useFocusEffect(

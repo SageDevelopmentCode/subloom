@@ -24,6 +24,7 @@ import { requireAdmin } from '@/lib/require-admin';
 import { getSchool, type SchoolDetail } from '@/lib/schools';
 import { nextWaiting } from '@/lib/todo';
 import { proofName } from '@mobile/lib/proofs';
+import { daysWords, type Day } from '@mobile/lib/week';
 import { stateName } from '@mobile/lib/us-states';
 import { formatPhone } from '@mobile/lib/validate';
 
@@ -91,6 +92,7 @@ export default async function SchoolPage({ params, searchParams }: Props) {
           />
         </Card>
         {school.status === 'approved' && <Bench bench={school.bench} />}
+        {school.status === 'approved' && <Days days={school.days} />}
         <Files school={school} />
         <History reviews={school.reviews} />
       </div>
@@ -134,6 +136,25 @@ function Bench({ bench }: { bench: SchoolDetail['bench'] }) {
           ['Checks that ran out', `${bench.ran_out}`],
           ['On their way', `${bench.on_their_way}`],
           ['Open invites', `${bench.invites}`],
+          ['Subs can find it', bench.listed_days ? `Yes, for ${daysWords(bench.listed_days as Day[])}` : 'No'],
+          ['Subs asking to join', `${bench.requests}`],
+        ]}
+      />
+    </Card>
+  );
+}
+
+/** How its booked days went. A cancel or a no-show counts once the sub had two days to answer. */
+function Days({ days }: { days: SchoolDetail['days'] }) {
+  return (
+    <Card>
+      <h2>Days</h2>
+      <Facts
+        rows={[
+          ['Covered', `${days.covered}`],
+          ['Late cancels by subs', `${days.late_cancels}`],
+          ['Subs who did not come', `${days.no_shows}`],
+          ['Reviews from subs', `${days.reviews}`],
         ]}
       />
     </Card>

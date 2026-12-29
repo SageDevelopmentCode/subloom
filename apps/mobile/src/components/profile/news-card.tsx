@@ -52,7 +52,7 @@ function NewsRow({ news: { kind, title, line, href }, moving }: { news: News; mo
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${line}`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <View style={styles.spot}>{kind === 'checked' ? <CheckMark move={move} /> : <LandingBee move={move} />}</View>
+        <View style={styles.spot}>{kind === 'checked' ? <CheckMark move={move} /> : kind === 'nobody' ? <Calm /> : <LandingBee move={move} />}</View>
         <View style={styles.words}>
           <Text type="strong">{title}</Text>
           <Text type="body" numberOfLines={largeText ? undefined : 2}>
@@ -62,6 +62,15 @@ function NewsRow({ news: { kind, title, line, href }, moving }: { news: News; mo
         <Icon name="forward" size={18} color={Colors.leaf} />
       </Pressable>
       {((move && kind === 'checked') || landed) && <PetalBurst count={7} spread={0.42} from={{ x: 35, y: 34 }} />}
+    </View>
+  );
+}
+
+/** Not good news, so nothing flies in with it. */
+function Calm() {
+  return (
+    <View style={[styles.check, styles.calm]}>
+      <Icon name="calendar" size={24} color={Colors.waitInk} />
     </View>
   );
 }
@@ -128,6 +137,7 @@ const styles = StyleSheet.create({
   spot: { width: 50, height: 48, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   words: { flex: 1, gap: 1 },
   check: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 23, backgroundColor: Colors.leaf },
+  calm: { backgroundColor: Colors.sun },
   bee: { width: 48, height: 48, justifyContent: 'flex-end' },
   wings: { position: 'absolute', left: 6, top: 2, transformOrigin: 'bottom' },
 });
