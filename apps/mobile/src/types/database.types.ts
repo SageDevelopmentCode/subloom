@@ -2353,6 +2353,16 @@ export type Database = {
       forget_device: { Args: { token: string }; Returns: undefined }
       got_paid_anyway: { Args: { pay: string }; Returns: undefined }
       join_bench: { Args: { match: string }; Returns: undefined }
+      list_activity: {
+        Args: {
+          about?: string
+          page?: number
+          search?: string
+          show?: string
+          side?: string
+        }
+        Returns: Json
+      }
       known_invite_sent: { Args: { invite: string }; Returns: undefined }
       mark_paid: {
         Args: {

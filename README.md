@@ -227,18 +227,20 @@ select * from private.kept_reports;
 
 ## Alerts in Discord
 
-The database posts to two Discord channels:
+The database posts to three Discord channels:
 
 - **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone reports a chat, a school and a sub can't agree on the hours of a day or on a late cancel or no-show, or a sub has a problem with their pay. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
+- **Activity:** everything schools and subs get and do, in one post a minute. See [Activity](#activity).
 
-Both show the person's name, email and phone, except for a report about a chat, a day two people see differently and a pay problem, which only link to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
+Sign-ups and Errors show the person's name, email and phone, except for a report about a chat, a day two people see differently and a pay problem, which only link to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
 
 To turn them on, save each channel's webhook URL in the SQL editor. Keep them out of the `.env.local` files. Anyone who has one can post to the channel.
 
 ```sql
 select vault.create_secret('<sign-ups webhook URL>', 'DISCORD_SIGNUPS_WEBHOOK_URL');
 select vault.create_secret('<errors webhook URL>', 'DISCORD_ERRORS_WEBHOOK_URL');
+select vault.create_secret('<activity webhook URL>', 'DISCORD_ACTIVITY_BOT_WEBHOOK_URL');
 ```
 
 Links in a post open `http://localhost:3000`. When the team's website has a real address, save it the same way under the name `admin_url`.
@@ -256,7 +258,21 @@ If nothing arrives, check what Discord answered in the last few hours. `204` mea
 select created, status_code, error_msg, content from net._http_response order by created desc limit 20;
 ```
 
-A post that fails is not tried again. Errors that crash the app outside its JavaScript are not caught.
+A post to Sign-ups or Errors that fails is not tried again. Errors that crash the app outside its JavaScript are not caught.
+
+## Activity
+
+The **Activity** tab on the team's website lists what schools and subs get (every alert and email, and whether it went out as a push or an email) and what they do (join, match, cover days, clock in, pay). The Activity channel in Discord gets the same lines.
+
+- **Never in a line:** an email address, a phone number, what someone wrote, why they cancelled, stars, or an amount of money. A reported chat has no names.
+- **Kept for 90 days.** Someone who deletes their account leaves the list at once. Discord posts stay, so remove them by hand if someone asks. The first name of someone who left can stay in the title of an alert to the other side until the 90 days are over.
+- **Sent does not mean seen.** Apple and Google don't say if someone read it.
+- **Did not go out** is for alerts. An invite or another email that fails shows in the Errors channel. Sign-in codes are not in the list.
+- **Discord** hears only what happens after you save its webhook URL. A post it doesn't take is tried again with the next one, 5 times, and then the Errors channel hears about it. One post holds about 50 lines. More than that waits for the next minute.
+
+The triggers in `supabase/migrations/20270102000000_activity.sql` write it. For something new that people get or do, add its words to `private.note_activity()`. New kinds of alerts from `private.alert()` show up by themselves.
+
+To see a busy day on your own computer, run `supabase/samples/activity.sql`.
 
 ## Reviewing schools and subs
 

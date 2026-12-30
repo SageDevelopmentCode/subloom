@@ -93,3 +93,22 @@
     padding: 18px 16px 40px;
   }
 }
+/* Four items fit on a phone without their pictures. */
+@media (max-width: 560px) {
+  .nav {
+    gap: 2px;
+  }
+  .nav > a {
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 4px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .nav > a > svg {
+    display: none;
+  }
+  .nav > a > span {
+    margin-left: 0;
+  }
+}

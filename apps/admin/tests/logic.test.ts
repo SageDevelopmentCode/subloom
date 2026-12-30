@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { activityLink, byDay, clockWords, howItWent, iconOf, readActivityQuery, SHOWS, type ActivityLine } from '../src/lib/activity-text.ts';
 import { buildEmail } from '../src/lib/email-text.ts';
 import { emailsOff } from '../src/lib/env.ts';
 import { addressLines, clockAt, howLong, isLate, momentAt } from '../src/lib/format.ts';
@@ -130,4 +131,45 @@ test('a time is read on the clock of the school, also when that clock changes', 
   assert.equal(momentAt('2027-01-28', '7:45', 'America/Chicago'), null);
   assert.equal(momentAt('2027-01-28', '24:10', 'America/Chicago'), null);
   assert.equal(clockAt('2027-01-28T13:45:00.000Z', 'America/Chicago'), '07:45');
+});
+
+const everything = { show: 'all', side: null, search: '', about: null, page: 1 } as const;
+
+test('the list of activity reads its address, also an odd one', () => {
+  assert.deepEqual(readActivityQuery({}), everything);
+  assert.deepEqual(readActivityQuery({ show: 'nope', side: ['x'], q: '  ', about: "1'; drop", page: '-3' }), everything);
+  const id = '00000000-0000-4000-8000-000000000001';
+  assert.deepEqual(readActivityQuery({ show: 'failed', side: 'sub', q: ' Sam ', about: id, page: '2.9' }), { show: 'failed', side: 'sub', search: 'Sam', about: id, page: 2 });
+  assert.equal(readActivityQuery({ page: '1e99' }).page, 100_000);
+});
+
+test('a filter keeps the others and starts on the first page', () => {
+  const query = { ...everything, search: 'Sam & Co', page: 4 };
+  assert.equal(activityLink(query, { show: 'got' }), '/activity?show=got&q=Sam+%26+Co');
+  assert.equal(activityLink(query, { page: 5 }), '/activity?q=Sam+%26+Co&page=5');
+  assert.equal(activityLink(query, { search: '' }), '/activity');
+  for (const { value } of SHOWS) assert.equal(readActivityQuery(Object.fromEntries(new URL(activityLink(query, { show: value }), 'http://x').searchParams)).show, value);
+});
+
+test('it says how an alert went, and never that someone saw it', () => {
+  assert.equal(howItWent({ state: null, how: null }), null);
+  assert.deepEqual(
+    [howItWent({ state: 'sent', how: 'push' }), howItWent({ state: 'sent', how: 'email' }), howItWent({ state: 'sent', how: null }), howItWent({ state: 'waiting', how: null }), howItWent({ state: 'failed', how: null })].map((one) => one?.label),
+    ['Push', 'Email', 'Sent', 'Waiting', 'Did not go out']
+  );
+  assert.equal(iconOf({ what: 'got', how: 'email', kind: 'ask' }), 'mail');
+  assert.equal(iconOf({ what: 'got', how: null, kind: 'ask' }), 'bell');
+  assert.equal(iconOf({ what: 'did', how: null, kind: 'something new' }), 'dots');
+});
+
+test('lines go under their day in Central time, also around midnight and when the clock changes', () => {
+  const on = (at: string) => ({ at }) as ActivityLine;
+  // 12:30 AM on January 6 in Austin.
+  const now = Date.parse('2027-01-06T06:30:00Z');
+  const days = byDay([on('2027-01-06T06:10:00Z'), on('2027-01-06T05:50:00Z'), on('2027-01-05T07:00:00Z'), on('2027-01-04T20:00:00Z')], now);
+  assert.deepEqual(days.map((day) => [day.title, day.lines.length]), [['Today', 1], ['Yesterday', 2], ['Monday, January 4', 1]]);
+  assert.equal(clockWords('2027-01-06T06:10:00Z').replace(/\s/g, ' '), '12:10 AM');
+  assert.equal(byDay([on('2027-03-13T12:00:00Z')], Date.parse('2027-03-14T23:00:00Z'))[0].title, 'Yesterday');
+  assert.equal(byDay([on('2026-12-31T18:00:00Z')], Date.parse('2027-01-01T18:00:00Z'))[0].title, 'Yesterday');
+  assert.deepEqual(byDay([]), []);
 });

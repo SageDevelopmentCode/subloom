@@ -50,6 +50,9 @@ export default async function SubPage({ params, searchParams }: Props) {
         <h1>{sub.person?.full_name ?? 'No name yet'}</h1>
         <Badge tone={status.tone}>{status.label}</Badge>
         {sub.status === 'in_review' && <span className="muted">Waiting {howLong(sub.submitted_at!)}</span>}
+        <Link href={`/activity?about=${sub.id}`} className={styles.more}>
+          See activity
+        </Link>
       </header>
 
       <Result signUp={sub} justDone={justDone} next={next} sendAgain={sendAgain} />

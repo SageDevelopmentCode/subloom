@@ -1,0 +1,91 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+}
+.day {
+  margin-bottom: 22px;
+}
+.day h2 {
+  margin-bottom: 10px;
+  font-size: 19px;
+}
+.lines {
+  border: 1.5px solid var(--line);
+  border-radius: 24px;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--line-shade);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px 9px 12px;
+}
+.line + .line {
+  border-top: 1px solid var(--line-soft);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 13px;
+  background: var(--mint);
+  color: var(--leaf-dark);
+}
+.got {
+  background: var(--sun-soft);
+  color: var(--wait-ink);
+}
+.bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.words a {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+.words a:hover {
+  text-decoration: underline;
+}
+.about a {
+  font-weight: 600;
+}
+.time {
+  flex-shrink: 0;
+  min-width: 128px;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+.note {
+  margin-top: 18px;
+  font-size: 14px;
+}
+/* On a phone the badge and the time go under the words. */
+@media (max-width: 640px) {
+  .line {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 11px 14px 11px 12px;
+  }
+  .words {
+    flex-basis: calc(100% - 48px);
+  }
+  .time {
+    min-width: 0;
+    order: 1;
+    margin-left: 48px;
+  }
+  .line > :nth-child(3):not(.time) {
+    order: 2;
+  }
+}

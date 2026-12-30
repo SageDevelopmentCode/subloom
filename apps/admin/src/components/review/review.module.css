@@ -14,6 +14,10 @@
   margin-bottom: 20px;
   overflow-wrap: anywhere;
 }
+.more {
+  margin-left: auto;
+  font-weight: 800;
+}
 .result {
   display: flex;
   flex-wrap: wrap;

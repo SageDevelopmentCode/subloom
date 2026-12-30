@@ -32,6 +32,9 @@ export default async function ConsoleLayout({ children }: PropsWithChildren) {
           <NavLink href="/subs" icon="person">
             Subs
           </NavLink>
+          <NavLink href="/activity" icon="bell">
+            Activity
+          </NavLink>
         </nav>
         <div className={styles.me}>
           {isLocal(new URL(env.supabaseUrl).hostname) && <p className={styles.local}>Test data on this computer</p>}

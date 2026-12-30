@@ -55,6 +55,9 @@ export default async function SchoolPage({ params, searchParams }: Props) {
         <h1>{school.name ?? 'No name yet'}</h1>
         <Badge tone={status.tone}>{status.label}</Badge>
         {school.status === 'in_review' && <span className="muted">Waiting {howLong(school.submitted_at!)}</span>}
+        <Link href={`/activity?about=${school.id}`} className={styles.more}>
+          See activity
+        </Link>
       </header>
 
       <Result signUp={school} justDone={justDone} next={next} sendAgain={sendAgain} />

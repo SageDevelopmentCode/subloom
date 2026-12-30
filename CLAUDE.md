@@ -17,6 +17,10 @@ The team hears about errors in Discord. An error that is only shown to the perso
 
 Anything a person sends for the team to check posts to the sign-ups channel. Schools do this with the `announce_school` trigger in `supabase/migrations`. Do the same for subs when their sign-up is built, and for any new kind of request. A failed post must never stop the sign-up.
 
+## Activity
+
+Anything new that schools or subs get or do goes in the Activity list, which the team's website and Discord show. Add it to `private.note_activity()` with a trigger. Say who and what happened, never an email, a phone number, what someone wrote, a reason or an amount. It must never stop what the person is doing.
+
 ## Discord webhook URLs
 
-They live only in Supabase Vault, as `DISCORD_SIGNUPS_WEBHOOK_URL` and `DISCORD_ERRORS_WEBHOOK_URL`. Never put them in an app, an env file or git: anyone who has one can post to the channel. Post through `private.post_to_discord`.
+They live only in Supabase Vault, as `DISCORD_SIGNUPS_WEBHOOK_URL`, `DISCORD_ERRORS_WEBHOOK_URL` and `DISCORD_ACTIVITY_BOT_WEBHOOK_URL`. Never put them in an app, an env file or git: anyone who has one can post to the channel. Post through `private.post_to_discord`.
