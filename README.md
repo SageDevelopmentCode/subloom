@@ -243,7 +243,7 @@ select vault.create_secret('<errors webhook URL>', 'DISCORD_ERRORS_WEBHOOK_URL')
 select vault.create_secret('<activity webhook URL>', 'DISCORD_ACTIVITY_BOT_WEBHOOK_URL');
 ```
 
-Links in a post open `http://localhost:3000`. When the team's website has a real address, save it the same way under the name `admin_url`.
+Links in a post open `http://localhost:3000`. When the team's website has a real address, save it too. See [When the websites go online](#when-the-websites-go-online).
 
 The same error for the same person posts once every 15 minutes, and there are at most 20 error posts every 10 minutes. The log has everything, for 90 days:
 
@@ -276,7 +276,7 @@ To see a busy day on your own computer, run `supabase/samples/activity.sql`.
 
 ## Reviewing schools and subs
 
-`npm run admin` opens the team's website at http://localhost:3000. It only runs on your computer for now.
+`npm run admin` opens the team's website at http://localhost:3000. It only runs on your computer for now. See [When the websites go online](#when-the-websites-go-online).
 
 **To do today** lists everyone who is waiting, longest first. Open one, compare the photos with what they typed, and tick each thing that matches. Then pick an answer:
 
@@ -347,6 +347,31 @@ where user_id = (select id from auth.users where email = '<your email>');
 ```
 
 The database checks both the team list and the authenticator code before it shows anything, so the website needs no secret key. Don't add one.
+
+## When the websites go online
+
+**To do later.** Both websites only run on a computer for now. The plan is to put them on Vercel, as two projects from this repository:
+
+| Website | Folder | Who it is for |
+| --- | --- | --- |
+| Team | `apps/admin` | Only us: sign-ups, problems and Activity |
+| Vouching | `apps/web` | People a sub asks to vouch for them |
+
+Once they have an address:
+
+- [ ] **Team:** set what is in `apps/admin/.env.example` in Vercel, with the real email service.
+- [ ] **Team:** save its address in the SQL editor. Until then, links in Discord open `localhost`, so they only work on a computer that runs it.
+
+  ```sql
+  select vault.create_secret('https://<team website>', 'admin_url');
+  ```
+- [ ] **Vouching:** set what is in `apps/web/.env.example` in Vercel.
+- [ ] **Vouching:** tell the functions its address. Until then, subs can't ask anyone to vouch for them.
+
+  ```bash
+  npx supabase secrets set WEB_URL=https://<vouching website>
+  ```
+- [ ] Open a link from Discord and one from a vouching email to check both.
 
 ## Running the app
 
