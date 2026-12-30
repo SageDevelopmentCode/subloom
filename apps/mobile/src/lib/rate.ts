@@ -13,8 +13,14 @@ export function clampRate(rate: number): number {
   return Math.min(RATE_MAX, Math.max(RATE_MIN, Math.round(rate)));
 }
 
-/** What a shift pays, with cents only when there are any. */
-export function shiftPay(rate: number, hours: number): string {
-  const pay = rate * hours;
-  return `$${pay.toFixed(Number.isInteger(pay) ? 0 : 2)}`;
+/** In cents, by the minute. The database has the same rule in `private.pay_cents`. */
+export const payCents = (rate: number, minutes: number) => Math.round((rate * minutes * 100) / 60);
+
+/** "$175", "$178.33" or "$1,590", with cents only when there are any. */
+export function moneyWords(cents: number): string {
+  const [dollars, rest] = (cents / 100).toFixed(2).split('.');
+  return `$${dollars.replace(/\B(?=(\d{3})+$)/g, ',')}${rest === '00' ? '' : `.${rest}`}`;
 }
+
+/** What a shift pays. */
+export const shiftPay = (rate: number, hours: number) => moneyWords(payCents(rate, hours * 60));

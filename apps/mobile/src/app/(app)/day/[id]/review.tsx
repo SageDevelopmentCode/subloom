@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ConfirmSheet } from '@/components/day/confirm-sheet';
 import { DayGate } from '@/components/day/day-gate';
+import { canPay, usePayOf } from '@/components/pay/day-pay-row';
 import { Button } from '@/components/ui/button';
 import { ChoiceChips, Segmented } from '@/components/ui/choices';
 import { Problem, SlimCallout } from '@/components/ui/notice';
@@ -69,6 +70,7 @@ function Footer({ problem, busy, done, ready, onPost }: { problem: string | null
 function OfSub({ day, onSent }: { day: SchoolDay; onSent: () => void }) {
   const { doing, problem, run } = useDayAction();
   const { refresh, matches } = useMatches();
+  const owed = usePayOf(day.id);
   const now = useDaysNow();
   const largeText = useLargeText();
   const [stars, setStars] = useState(0);
@@ -96,8 +98,10 @@ function OfSub({ day, onSent }: { day: SchoolDay; onSent: () => void }) {
     if (low) haptics.press();
     else haptics.success();
     if (again === 'no' && canPause) setAsking(true);
-    else setTimeout(() => toDay(day.id), THANKS);
+    else setTimeout(onward, THANKS);
   }
+  /** The hours are agreed and they said how it was. What is left is paying. */
+  const onward = () => (canPay(owed) ? router.replace({ pathname: '/pay/mark', params: { day: owed.id } }) : toDay(day.id));
   async function pause() {
     if (
       await run('pause', 'pausing a sub after a review', async () => {
@@ -106,7 +110,7 @@ function OfSub({ day, onSent }: { day: SchoolDay; onSent: () => void }) {
       })
     ) {
       setAsking(false);
-      toDay(day.id);
+      onward();
     }
   }
 
@@ -138,7 +142,7 @@ function OfSub({ day, onSent }: { day: SchoolDay; onSent: () => void }) {
         onYes={pause}
         onClose={() => {
           setAsking(false);
-          toDay(day.id);
+          onward();
         }}
       />
     </Screen>

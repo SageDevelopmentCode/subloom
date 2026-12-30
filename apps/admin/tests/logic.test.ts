@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { buildEmail } from '../src/lib/email-text.ts';
 import { emailsOff } from '../src/lib/env.ts';
-import { addressLines, howLong, isLate } from '../src/lib/format.ts';
+import { addressLines, clockAt, howLong, isLate, momentAt } from '../src/lib/format.ts';
 import { CREDENTIAL_REASONS, draftMessage, missingChecks, missingSubChecks, REASONS, reasonsFor, SUB_REASONS, VOUCHES } from '../src/lib/review.ts';
 
 const papers = { proof_by_video: false, id_by_video: false };
@@ -121,4 +121,13 @@ test('every way to answer about a sub has words, and only good news needs nothin
 
 test('a credential we could not confirm says what to do', () => {
   for (const reason of CREDENTIAL_REASONS) assert.ok(reason.fix.length <= 1000 && /[.]$/.test(reason.fix));
+});
+
+test('a time is read on the clock of the school, also when that clock changes', () => {
+  assert.equal(momentAt('2027-01-28', '07:45', 'America/Chicago'), '2027-01-28T13:45:00.000Z');
+  assert.equal(momentAt('2027-07-01', '07:45', 'America/Chicago'), '2027-07-01T12:45:00.000Z');
+  assert.equal(momentAt('2027-03-14', '08:00', 'America/New_York'), '2027-03-14T12:00:00.000Z', 'the morning the clock moves');
+  assert.equal(momentAt('2027-01-28', '7:45', 'America/Chicago'), null);
+  assert.equal(momentAt('2027-01-28', '24:10', 'America/Chicago'), null);
+  assert.equal(clockAt('2027-01-28T13:45:00.000Z', 'America/Chicago'), '07:45');
 });

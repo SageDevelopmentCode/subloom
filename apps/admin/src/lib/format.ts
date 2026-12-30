@@ -27,6 +27,19 @@ const dayAndTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeS
 export const formatDay = (value: string | Date) => day.format(new Date(value));
 export const formatTime = (value: string | Date) => `${dayAndTime.format(new Date(value))} CT`;
 
+/** "07:45" on the clock of a school, as a moment. The clock can be an hour off UTC twice a year, so it looks twice. */
+export function momentAt(day: string, time: string, timeZone: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  const wanted = Date.parse(`${day}T${time}:00Z`);
+  const shows = (at: number) => Date.parse(`${new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short', timeStyle: 'medium' }).format(at).replace(' ', 'T')}Z`);
+  let at = wanted;
+  for (let i = 0; i < 2; i++) at += wanted - shows(at);
+  return new Date(at).toISOString();
+}
+
+/** The same the other way: what the clock of a school shows, for a time field. */
+export const clockAt = (iso: string, timeZone: string) => new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
 type Address = { street: string | null; street2: string | null; city: string | null; state: string | null; zip: string | null };
 
 export function addressLines({ street, street2, city, state, zip }: Address): string[] {

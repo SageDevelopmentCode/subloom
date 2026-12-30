@@ -6,7 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Bee, BeeWings } from '@/components/art/bee';
 import { PetalBurst } from '@/components/art/petals';
 import { Card } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
@@ -52,7 +52,7 @@ function NewsRow({ news: { kind, title, line, href }, moving }: { news: News; mo
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${line}`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <View style={styles.spot}>{kind === 'checked' ? <CheckMark move={move} /> : kind === 'nobody' ? <Calm /> : <LandingBee move={move} />}</View>
+        <View style={styles.spot}>{kind === 'checked' ? <CheckMark move={move} /> : kind === 'nobody' ? <Calm icon={href.startsWith('/pay') ? 'cash' : 'calendar'} /> : <LandingBee move={move} />}</View>
         <View style={styles.words}>
           <Text type="strong">{title}</Text>
           <Text type="body" numberOfLines={largeText ? undefined : 2}>
@@ -67,10 +67,10 @@ function NewsRow({ news: { kind, title, line, href }, moving }: { news: News; mo
 }
 
 /** Not good news, so nothing flies in with it. */
-function Calm() {
+function Calm({ icon }: { icon: IconName }) {
   return (
     <View style={[styles.check, styles.calm]}>
-      <Icon name="calendar" size={24} color={Colors.waitInk} />
+      <Icon name={icon} size={24} color={Colors.waitInk} />
     </View>
   );
 }

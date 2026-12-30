@@ -121,7 +121,7 @@ select is((public.my_days() -> 'days' -> 0 -> 'line' -> 0 ->> 'answer_by')::time
 select is((select string_agg(l ->> 'state', ' ') from jsonb_array_elements(public.my_days() -> 'days' -> 0 -> 'line') as l), 'waiting later next', 'Kim sees who is next, and who is later');
 select is(pg_temp.alerts('ann'), '{Can you cover today?}', 'Ann gets an alert');
 reset role;
-select is((select body from public.alerts), 'Kim School. 8:00 to 3:00, $175. Answer by 6:10.', 'with what matters');
+select is((select body from public.alerts), 'Kim School. 8:00 to 3:00. Answer by 6:10.', 'with what matters, and never the pay');
 select unalike((select string_agg(title || body, ' ') from public.alerts), '%Rivera%', 'and never the teacher');
 set local role authenticated;
 select pg_temp.sign_in('ann');

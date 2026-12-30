@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { AccountSheet } from '@/components/account-sheet';
 import { FullBloom } from '@/components/full-bloom';
 import { Checks } from '@/components/profile/checks';
 import { ProfileGarden } from '@/components/profile/garden';
@@ -50,7 +49,6 @@ export function MyProfile({ account }: { account: Account }) {
   const [moved, setMoved] = useState(false);
   // The tallest tab so far. A shorter one keeps that room, so the page never jumps under their finger.
   const [tallest, setTallest] = useState(0);
-  const [asking, setAsking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { profile, references, credentials } = account;
@@ -137,7 +135,7 @@ export function MyProfile({ account }: { account: Account }) {
             cheering={biggest?.kind === 'strong'}
             closed={shut}
             onPart={openPart}
-            onAccount={() => setAsking(true)}
+            onAccount={() => router.push('/settings')}
           />
         }
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={Colors.leaf} colors={[Colors.leaf]} onRefresh={pull} />}>
@@ -167,9 +165,6 @@ export function MyProfile({ account }: { account: Account }) {
           {tab === 'checks' && <Checks references={references} />}
         </Animated.View>
       </Screen>
-      <AccountSheet open={asking} title={profile.full_name ?? 'My account'} onClose={() => setAsking(false)}>
-        Your score is {scoreOf(open)} of 100. Only you see this.
-      </AccountSheet>
       {biggest?.kind === 'standout' && (
         // Over everything, the tabs too.
         <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>

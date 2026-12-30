@@ -1,9 +1,10 @@
 import 'server-only';
 
 import type { WaitingDispute } from '@/lib/days';
+import type { WaitingPay } from '@/lib/pay';
 import { requireAdmin } from '@/lib/require-admin';
 import type { WaitingReport } from '@/lib/reports';
-import { DISPUTES, reasonOf, VOUCHES } from '@/lib/review';
+import { DISPUTES, PAY_PROBLEMS, reasonOf, VOUCHES } from '@/lib/review';
 import type { IconName } from '@mobile/components/ui/icon-paths';
 import { credentialName } from '@mobile/lib/profile-options';
 
@@ -23,10 +24,10 @@ export type Waiting = {
   urgent?: string;
 };
 
-/** Everything waiting for the team: sign-ups, credentials, worrying answers, reports, and days two people see differently. Urgent first, then the longest wait. */
+/** Everything waiting for the team: sign-ups, credentials, worrying answers, reports, days two people see differently, and pay. Urgent first, then the longest wait. */
 export async function listWaiting(): Promise<Waiting[]> {
   const { supabase } = await requireAdmin();
-  const [schools, subs, credentials, answers, reports, days] = await Promise.all([
+  const [schools, subs, credentials, answers, reports, days, pay] = await Promise.all([
     supabase
       .from('schools')
       .select('id, name, city, state, submitted_at, proof_by_video, id_by_video, owner:profiles(full_name), reviews:school_reviews(id)')
@@ -48,6 +49,7 @@ export async function listWaiting(): Promise<Waiting[]> {
       .is('handled_at', null),
     supabase.rpc('waiting_reports'),
     supabase.rpc('waiting_disputes'),
+    supabase.rpc('waiting_pay_problems'),
   ]);
   if (schools.error) throw schools.error;
   if (subs.error) throw subs.error;
@@ -55,6 +57,7 @@ export async function listWaiting(): Promise<Waiting[]> {
   if (answers.error) throw answers.error;
   if (reports.error) throw reports.error;
   if (days.error) throw days.error;
+  if (pay.error) throw pay.error;
 
   // One row for each sub, however many cards they added.
   const cards = Map.groupBy(credentials.data, (card) => card.sub.id);
@@ -128,6 +131,17 @@ export async function listWaiting(): Promise<Waiting[]> {
       href: `/days/${one.id}`,
       name: one.sub ?? 'No name yet',
       about: `${DISPUTES[one.kind]} at ${one.school ?? 'a school'}`,
+      since: one.since,
+      byVideo: false,
+      again: false,
+    })),
+    ...((pay.data ?? []) as WaitingPay[]).map((one) => ({
+      key: one.id,
+      id: one.id,
+      icon: 'cash' as const,
+      href: `/pay/${one.id}`,
+      name: one.sub,
+      about: `Pay from ${one.school}: ${PAY_PROBLEMS[one.kind].toLowerCase()}${one.answer === 'team' ? '. The school asks us to decide' : ''}`,
       since: one.since,
       byVideo: false,
       again: false,

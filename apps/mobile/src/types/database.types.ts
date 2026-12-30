@@ -358,6 +358,147 @@ export type Database = {
           },
         ]
       }
+      day_pay: {
+        Row: {
+          came_in: string
+          cents: number
+          checking_since: string | null
+          day: string
+          hourly_rate: number
+          id: string
+          owed_at: string
+          reminded_at: string | null
+          reminders: number
+          school_id: string | null
+          school_name: string
+          shift_id: string | null
+          sub_id: string | null
+          sub_name: string
+          told_sub_at: string | null
+          went_out: string
+          why: string
+          zone: string
+        }
+        Insert: {
+          came_in: string
+          cents: number
+          checking_since?: string | null
+          day: string
+          hourly_rate: number
+          id?: string
+          owed_at: string
+          reminded_at?: string | null
+          reminders?: number
+          school_id?: string | null
+          school_name: string
+          shift_id?: string | null
+          sub_id?: string | null
+          sub_name: string
+          told_sub_at?: string | null
+          went_out: string
+          why?: string
+          zone: string
+        }
+        Update: {
+          came_in?: string
+          cents?: number
+          checking_since?: string | null
+          day?: string
+          hourly_rate?: number
+          id?: string
+          owed_at?: string
+          reminded_at?: string | null
+          reminders?: number
+          school_id?: string | null
+          school_name?: string
+          shift_id?: string | null
+          sub_id?: string | null
+          sub_name?: string
+          told_sub_at?: string | null
+          went_out?: string
+          why?: string
+          zone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_pay_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_pay_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: true
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_pay_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      day_payments: {
+        Row: {
+          answered_at: string | null
+          ask_at: string | null
+          batch: string
+          cents: number
+          close_at: string
+          how: string | null
+          id: string
+          marked_at: string
+          paid_on: string
+          pay_id: string
+          said_cents: number
+          status: string
+          told_at: string | null
+        }
+        Insert: {
+          answered_at?: string | null
+          ask_at?: string | null
+          batch: string
+          cents: number
+          close_at: string
+          how?: string | null
+          id?: string
+          marked_at: string
+          paid_on: string
+          pay_id: string
+          said_cents: number
+          status?: string
+          told_at?: string | null
+        }
+        Update: {
+          answered_at?: string | null
+          ask_at?: string | null
+          batch?: string
+          cents?: number
+          close_at?: string
+          how?: string | null
+          id?: string
+          marked_at?: string
+          paid_on?: string
+          pay_id?: string
+          said_cents?: number
+          status?: string
+          told_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_payments_pay_id_fkey"
+            columns: ["pay_id"]
+            isOneToOne: false
+            referencedRelation: "day_pay"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       devices: {
         Row: {
           platform: string
@@ -717,6 +858,78 @@ export type Database = {
             columns: ["sub_id"]
             isOneToOne: false
             referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pay_problems: {
+        Row: {
+          ended_at: string | null
+          ended_by: string | null
+          got_cents: number | null
+          id: string
+          kind: string
+          made_at: string
+          pay_id: string
+          payment_id: string | null
+          real_in: string | null
+          real_out: string | null
+          school_answer: string | null
+          school_at: string | null
+          school_words: string | null
+          settled: string | null
+          settled_by: string | null
+          words: string | null
+        }
+        Insert: {
+          ended_at?: string | null
+          ended_by?: string | null
+          got_cents?: number | null
+          id?: string
+          kind: string
+          made_at: string
+          pay_id: string
+          payment_id?: string | null
+          real_in?: string | null
+          real_out?: string | null
+          school_answer?: string | null
+          school_at?: string | null
+          school_words?: string | null
+          settled?: string | null
+          settled_by?: string | null
+          words?: string | null
+        }
+        Update: {
+          ended_at?: string | null
+          ended_by?: string | null
+          got_cents?: number | null
+          id?: string
+          kind?: string
+          made_at?: string
+          pay_id?: string
+          payment_id?: string | null
+          real_in?: string | null
+          real_out?: string | null
+          school_answer?: string | null
+          school_at?: string | null
+          school_words?: string | null
+          settled?: string | null
+          settled_by?: string | null
+          words?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_problems_pay_id_fkey"
+            columns: ["pay_id"]
+            isOneToOne: false
+            referencedRelation: "day_pay"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_problems_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "day_payments"
             referencedColumns: ["id"]
           },
         ]
@@ -2068,6 +2281,11 @@ export type Database = {
         Args: { answer: string; mark: string; words?: string }
         Returns: undefined
       }
+      answer_paid: { Args: { batch: string; got: boolean }; Returns: undefined }
+      answer_pay_problem: {
+        Args: { answer: string; problem: string; words?: string }
+        Returns: undefined
+      }
       answer_request: {
         Args: { request: string; yes: boolean }
         Returns: string
@@ -2133,8 +2351,19 @@ export type Database = {
         Returns: undefined
       }
       forget_device: { Args: { token: string }; Returns: undefined }
+      got_paid_anyway: { Args: { pay: string }; Returns: undefined }
       join_bench: { Args: { match: string }; Returns: undefined }
       known_invite_sent: { Args: { invite: string }; Returns: undefined }
+      mark_paid: {
+        Args: {
+          batch: string
+          days: string[]
+          how: string
+          paid_on: string
+          total: number
+        }
+        Returns: undefined
+      }
       match_emailed: {
         Args: { kind: string; match: string }
         Returns: undefined
@@ -2144,6 +2373,7 @@ export type Database = {
       my_known_invites: { Args: Record<PropertyKey, never>; Returns: Json }
       my_matches: { Args: Record<PropertyKey, never>; Returns: Json }
       my_opening: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_pay: { Args: { year?: number }; Returns: Json }
       my_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_saved_subs: { Args: Record<PropertyKey, never>; Returns: Json }
       my_teachers: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -2152,6 +2382,7 @@ export type Database = {
         Returns: undefined
       }
       open_dispute: { Args: { dispute: string }; Returns: Json }
+      open_pay_problem: { Args: { problem: string }; Returns: Json }
       open_report: { Args: { report: string }; Returns: Json }
       open_requests: { Args: { sub: string }; Returns: number }
       order_check: { Args: { match: string }; Returns: undefined }
@@ -2160,6 +2391,7 @@ export type Database = {
         Args: { match: string; paused: boolean }
         Returns: undefined
       }
+      pay_is_fixed: { Args: { problem: string }; Returns: undefined }
       pick_time: {
         Args: { kind: string; match: string; picked: string }
         Returns: undefined
@@ -2418,6 +2650,15 @@ export type Database = {
         Args: { agree: boolean; shift: string }
         Returns: undefined
       }
+      settle_pay_problem: {
+        Args: {
+          answer: string
+          came_in?: string
+          problem: string
+          went_out?: string
+        }
+        Returns: undefined
+      }
       settle_report: { Args: { report: string }; Returns: undefined }
       settle_vouch: { Args: { answer: string }; Returns: undefined }
       sub_email: { Args: { sub: string }; Returns: string }
@@ -2450,10 +2691,23 @@ export type Database = {
           token: string
         }[]
       }
+      tell_pay_problem: {
+        Args: {
+          got_cents?: number
+          kind: string
+          pay: string
+          real_in?: string
+          real_out?: string
+          words?: string
+        }
+        Returns: undefined
+      }
+      undo_paid: { Args: { batch: string }; Returns: undefined }
       use_plan_b: { Args: { plan: string; shift: string }; Returns: undefined }
       vouch_page: { Args: { token: string }; Returns: Json }
       vouch_sent: { Args: { vouch: string }; Returns: undefined }
       waiting_disputes: { Args: Record<PropertyKey, never>; Returns: Json }
+      waiting_pay_problems: { Args: Record<PropertyKey, never>; Returns: Json }
       waiting_reports: { Args: Record<PropertyKey, never>; Returns: Json }
       who_can: {
         Args: { days: string[]; part: string; teacher: string }

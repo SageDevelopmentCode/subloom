@@ -57,6 +57,14 @@ export function explain(error: unknown): string {
   if (hint === 'ask_gone') return 'This request is over.';
   if (hint === 'already_booked') return 'You are booked at another school at that time.';
   if (hint === 'check_ran_out') return 'Your background check runs out before that day. Ask the school for a new one.';
+  if (hint === 'pay_changed') return 'This just changed. Look at the amount again.';
+  if (hint === 'pay_gone') return 'This payment changed. Look again.';
+  if (hint === 'pay_answered') return 'They already answered, so it stays as it is.';
+  if (hint === 'pay_too_soon') return 'Give the school three days first.';
+  if (hint === 'date_odd') return 'That date does not fit. Pick one from the last day worked until today.';
+  if (hint === 'amount_odd') return 'Enter what you got. It has to be less than the full amount.';
+  if (hint === 'same_hours') return 'Those are the hours we already have.';
+  if (hint === 'already_told') return 'You already told them. See what they say first.';
   if (hint === 'code_not_sent') return 'We could not send your code. Your answers are safe. Try again in a few minutes.';
 
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || status === 429) {
@@ -80,6 +88,7 @@ export function isExpected(error: unknown): boolean {
     ...['you_paused', 'school_gone', 'in_touch', 'asked_school', 'too_many_requests', 'school_changed', 'request_gone', 'sub_paused', 'day_closed'],
     ...['day_booked', 'day_over', 'day_gone', 'day_started', 'already_out', 'teacher_gone', 'teacher_has_day', 'too_many_teachers'],
     ...['ask_gone', 'already_booked', 'check_ran_out', 'day_going', 'sub_is_in', 'wait_a_little', 'too_early', 'times_odd', 'review_closed', 'answer_late'],
+    ...['pay_changed', 'pay_gone', 'pay_answered', 'pay_too_soon', 'date_odd', 'amount_odd', 'same_hours', 'already_told'],
   ];
   return answered.includes(hint) || code === 'email_address_invalid' || isOffline(error);
 }

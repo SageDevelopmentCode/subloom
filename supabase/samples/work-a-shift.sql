@@ -50,6 +50,8 @@ begin
   if what <> all (array['eve', 'soon', 'late', 'on', 'over', 'changed', 'answered', 'disputed', 'agreed', 'cancelled', 'no_show']) then raise exception 'There is nothing called "%".', what; end if;
   if extract(isodow from today) > 5 then raise exception 'Schools are closed today. Move private.clock() to a weekday, as cover-a-day.sql says.'; end if;
 
+  -- What was paid outlives its day, so it goes first.
+  delete from public.day_pay d where d.school_id = school and d.sub_id = sub;
   delete from public.covers c where c.teacher_id = teacher and exists (select 1 from public.shifts x where x.cover_id = c.id and (x.day <= today + 3 or x.sub_id = sub));
   delete from public.alerts where user_id in (kim, sam);
 

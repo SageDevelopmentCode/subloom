@@ -1,6 +1,8 @@
 import type { News } from '@/lib/moments';
 import { canAnswerMark, schoolPhase, subPhase, toCount, type Mark } from '@/lib/on-shift';
-import { askTitle, coveredIsNew, coveredKey, dayInside, dayLine, inGroups, needsAnswer, needsSub, openDays, payWords, subLine, todayAt, type Ask, type SchoolDay, type SubDay } from '@/lib/shifts';
+import { byPerson, openProblem, owing, owedLine, problemLine, schoolMustAnswer, toConfirm, whichDays, type Pay } from '@/lib/pay';
+import { moneyWords } from '@/lib/rate';
+import { askTitle, coveredIsNew, coveredKey, dateWords, dayInside, dayLine, inGroups, needsAnswer, needsSub, openDays, payWords, subLine, todayAt, type Ask, type SchoolDay, type SubDay } from '@/lib/shifts';
 import { firstName } from '@/lib/sub-options';
 
 type Days = { schoolDays: readonly SchoolDay[] | null; asks: readonly Ask[] | null; subDays: readonly SubDay[] | null; marks: readonly Mark[] };
@@ -67,6 +69,39 @@ export function dayNews({ schoolDays, asks, subDays, marks }: Days, seen: readon
       title: askTitle(ask, now),
       line: `${ask.school} · ${payWords(ask.rate, days)}`,
       href: `/day/ask/${ask.id}`,
+    });
+  }
+  return news;
+}
+
+/** What pay needs from whoever is looking. What a school owes is one line, however many it is. */
+export function payNews(pay: Pay | null, school: boolean, now: number): News[] {
+  if (!pay) return [];
+  const news: News[] = [];
+  const asked = pay.days.filter((day) => openProblem(day));
+  if (!school) {
+    for (const day of asked.filter(({ problem }) => problem!.school_answer === 'reply')) {
+      news.push({ key: `payanswer:${day.problem!.id}:${day.problem!.school_at}`, kind: 'nobody', title: `${day.name} answered`, line: `About your pay for ${dateWords(day.day)}`, href: `/pay/problem/${day.id}` });
+    }
+    for (const one of toConfirm(pay.days, now)) {
+      news.push({ key: `paid:${one.key}`, kind: 'request', title: 'Did you get paid?', line: `${one.name} · ${moneyWords(one.cents)}`, href: `/pay/got/${one.batch}` });
+    }
+    return news;
+  }
+  for (const day of asked.filter(schoolMustAnswer)) {
+    news.push({ key: `payproblem:${day.problem!.id}`, kind: 'nobody', title: problemLine(day.problem!, day.name), line: `Pay for ${dateWords(day.day)}`, href: `/pay/problem/${day.id}` });
+  }
+  const people = byPerson(owing(pay.days).filter((day) => !openProblem(day)));
+  if (people.length > 0) {
+    const [first] = people;
+    const days = people.flatMap((one) => one.days);
+    const total = moneyWords(people.reduce((sum, { cents }) => sum + cents, 0));
+    news.push({
+      key: `owed:${days.map(({ id }) => id).sort().join()}`,
+      kind: 'nobody',
+      title: people.length === 1 ? `Pay ${firstName(first.name)} ${total}` : `Pay ${people.length} subs ${total}`,
+      line: people.length === 1 ? owedLine(first.days) : whichDays(days),
+      href: people.length === 1 ? `/pay/mark?who=${first.who}` : '/pay/mark',
     });
   }
   return news;

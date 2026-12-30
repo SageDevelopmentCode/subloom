@@ -8,6 +8,7 @@ import { Actions, call, directions, type Action } from '@/components/day/actions
 import { Facts, type Fact } from '@/components/day/facts';
 import { ReviewCard } from '@/components/day/review-card';
 import { WeekStrip } from '@/components/day/week-strip';
+import { DayPayRow, usePayOf } from '@/components/pay/day-pay-row';
 import { Button, TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -214,6 +215,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function After({ day, now, forgot }: PageProps & { forgot: boolean }) {
   const { marks, unsent, subDays, done } = useDays();
   const { art: Flower } = flowerOf(placeInRow(subDays ?? [], done, day.id) ?? 0);
+  const owed = usePayOf(day.id);
   const { times, offset } = day;
   const today = todayAt(now, offset);
   const final = settled(times);
@@ -261,11 +263,12 @@ function After({ day, now, forgot }: PageProps & { forgot: boolean }) {
           <View style={styles.fill}>
             <Text type="big">{day.school}</Text>
             <Text type="lead">{worked ? spanWords(worked, offset) : `Booked ${hoursWords(day)}`}</Text>
-            {!missed && <Text type="body" color="muted">{worked && !final ? `Booked for ${pay}` : `${pay} for the day`}</Text>}
+            {!missed && !owed && <Text type="body" color="muted">{worked && !final ? `Booked for ${pay}` : `${pay} for the day`}</Text>}
           </View>
         </View>
       </Card>
       <Facts facts={[status]} />
+      {owed && <DayPayRow pay={owed} />}
       <ReviewCard mine={day.review} theirs={day.their_review} who={day.school} />
     </Screen>
   );

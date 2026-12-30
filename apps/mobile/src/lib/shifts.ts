@@ -1,6 +1,6 @@
 // Days a teacher is out, from both sides. Every time is said in the school's own time, wherever this phone is.
 import { canAnswerMark, comingWords, schoolPhase, subPhase, toCount, type Mark, type Review, type SubRating, type Times } from '@/lib/on-shift';
-import { shiftPay } from '@/lib/rate';
+import { moneyWords, payCents } from '@/lib/rate';
 import { firstName } from '@/lib/sub-options';
 import { and } from '@/lib/week';
 
@@ -249,8 +249,8 @@ export function nextStepTime(steps: readonly Step[], starts: string): string {
 
 export const hoursOf = (days: readonly Pick<Hours, 'starts_at' | 'ends_at'>[]) => days.reduce((sum, { starts_at, ends_at }) => sum + (Date.parse(ends_at) - Date.parse(starts_at)) / HOUR, 0);
 
-/** "$175" */
-export const payWords = (rate: number, days: readonly Pick<Hours, 'starts_at' | 'ends_at'>[]) => shiftPay(rate, Math.round(hoursOf(days) * 100) / 100);
+/** "$175". Each day is rounded by itself, the way it is owed. */
+export const payWords = (rate: number, days: readonly Pick<Hours, 'starts_at' | 'ends_at'>[]) => moneyWords(days.reduce((sum, day) => sum + payCents(rate, Math.round(hoursOf([day]) * 60)), 0));
 
 /** "7 h at $25", "3 h 15 min at $25" */
 export const sumWords = (rate: number, days: readonly Pick<Hours, 'starts_at' | 'ends_at'>[]) => {

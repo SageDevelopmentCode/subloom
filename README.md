@@ -200,9 +200,21 @@ To try the day itself without waiting for it, run this next. It keeps both phone
 docker exec -i supabase_db_subloom psql -U postgres -v try=soon -v worked=0 < supabase/samples/work-a-shift.sql
 ```
 
+To try paying and getting paid, run this one. `try` picks the moment, such as `owed`, `several`, `last`, `marked`, `missing` or `history`, and the file lists them all:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres -v try=owed < supabase/samples/get-paid.sql
+```
+
+### Pay
+
+Schools pay subs themselves, outside the app. The app only keeps track: a day is owed once its hours are agreed, the school marks it as paid, and the sub says it arrived. There are no cards, bank details or fees. A pay problem is in "To do today" on the team's website from the moment a sub sends it, and the page has what both sides said and the ways to settle it.
+
+A payment nobody answers closes after 7 days. A late school gets two reminders, after 3 and after 7 days.
+
 ### Setting up account deletion
 
-A school can delete its account under Settings in the app. The `delete-account` function removes their files first, then the account and everything that belongs to it. Until it is deployed, the app says it did not work and nothing is deleted.
+A school or a sub can delete its account under Settings in the app. The `delete-account` function removes their files first, then the account and everything that belongs to it. Until it is deployed, the app says it did not work and nothing is deleted. The other side keeps a small pay record: the name, the day, the hours, the amount and how it was paid. Once both sides are gone, that goes too.
 
 1. Run `npm run db:push`.
 2. `npx supabase functions deploy delete-account`
@@ -217,10 +229,10 @@ select * from private.kept_reports;
 
 The database posts to two Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone reports a chat, or a school and a sub can't agree on the hours of a day or on a late cancel or no-show. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone reports a chat, a school and a sub can't agree on the hours of a day or on a late cancel or no-show, or a sub has a problem with their pay. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
 
-Both show the person's name, email and phone, except for a report about a chat and a day two people see differently, which only link to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
+Both show the person's name, email and phone, except for a report about a chat, a day two people see differently and a pay problem, which only link to it. Those messages stay in Discord after an account is deleted, so remove them by hand if someone asks to be forgotten.
 
 To turn them on, save each channel's webhook URL in the SQL editor. Keep them out of the `.env.local` files. Anyone who has one can post to the channel.
 

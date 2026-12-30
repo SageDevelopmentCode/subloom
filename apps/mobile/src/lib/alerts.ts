@@ -32,10 +32,10 @@ Notifications.setNotificationHandler({
   },
 });
 
-/** Only pages about days. What an alert holds comes from outside the app. */
+/** Only pages about days and pay. What an alert holds comes from outside the app. */
 function urlOf({ data }: Notifications.NotificationContent): string | null {
   const url = data?.url;
-  return typeof url === 'string' && /^\/(days|day\/[\w/-]+)$/.test(url) ? url : null;
+  return typeof url === 'string' && /^\/(days|pay|(day|pay)\/[\w/-]+)$/.test(url) ? url : null;
 }
 
 const askOf = (url: string) => /^\/day\/ask\/([\w-]+)$/.exec(url)?.[1];

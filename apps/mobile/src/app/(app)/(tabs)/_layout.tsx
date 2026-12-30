@@ -8,6 +8,7 @@ import { Colors, Radius } from '@/constants/theme';
 import { useToAnswer } from '@/lib/days';
 import { haptics } from '@/lib/haptics';
 import { useMatches } from '@/lib/matches';
+import { usePayToDo } from '@/lib/pays';
 import { useSession } from '@/lib/session';
 
 /** A school looks for subs and a sub looks for schools, so each has a tab the other never sees. */
@@ -15,6 +16,7 @@ export default function TabsLayout() {
   const { account } = useSession();
   const { matches } = useMatches();
   const days = useToAnswer();
+  const pay = usePayToDo();
   const insets = useSafeAreaInsets();
   const school = account?.profile.role === 'school';
   const news = matches?.filter(({ unseen }) => unseen).length ?? 0;
@@ -34,6 +36,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="find" options={school ? tab('Find subs', 'search') : { href: null }} />
       <Tabs.Screen name="schools" options={school ? { href: null } : tab('Schools', 'school')} />
       <Tabs.Screen name="chat" options={tab('Chat', 'chat', news)} />
+      <Tabs.Screen name="pay" options={tab('Pay', 'cash', pay)} />
     </Tabs>
   );
 }

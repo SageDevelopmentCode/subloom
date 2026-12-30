@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { ProfileRow, RowGroup } from '@/components/profile/row';
@@ -8,19 +8,23 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { PlainHeader, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Tints } from '@/constants/theme';
+import type { Sub } from '@/lib/account';
 import { useMatches } from '@/lib/matches';
 import { KID_COUNTS, TEACHING_STYLES } from '@/lib/school-options';
 import { useSession } from '@/lib/session';
 import { inLine, labelsOf } from '@/lib/sub-options';
 import { useSignOut } from '@/lib/use-sign-out';
-import { daysWords } from '@/lib/week';
+import { daysWords, weekWords, type Week } from '@/lib/week';
 
-/** A school's own settings: what subs read about it, who is signed in, and the ways out. */
+/** Their own settings: what others read about them, who is signed in, and the ways out. */
 export default function Settings() {
+  const { account } = useSession();
+  return account?.sub ? <SubSettings sub={account.sub} /> : <SchoolSettings />;
+}
+
+function SchoolSettings() {
   const { session, account } = useSession();
   const { opening } = useMatches();
-  const { leaving, leave } = useSignOut();
-  if (account && !account.school) return <Redirect href="/home" />;
   const school = account?.school;
   const kids = KID_COUNTS.find(({ value }) => value === school?.kid_count)?.label;
   const ages = school?.age_min === school?.age_max ? `age ${school?.age_min}` : `ages ${school?.age_min} to ${school?.age_max}`;
@@ -55,6 +59,37 @@ export default function Settings() {
         <View style={styles.line} />
         <Fact icon="person" tint={3} label={account?.profile.full_name ?? 'Your account'} note={session?.user.email ?? ''} />
       </Card>
+      <WaysOut />
+    </Screen>
+  );
+}
+
+/** What a sub changes most, without looking through their profile for it. */
+function SubSettings({ sub }: { sub: Sub }) {
+  const { session, account } = useSession();
+  const cards = account?.credentials.length ?? 0;
+  const week = weekWords({ mornings: sub.free_mornings, afternoons: sub.free_afternoons } as Week);
+  return (
+    <Screen gap={14} header={<PlainHeader title="Settings" back="/home" />}>
+      <RowGroup>
+        <ProfileRow first name="free" icon="calendar" tint={4} label="My week" note={week ?? 'Pick when you are free'} hint="Opens it so you can change it" onPress={() => router.push('/profile/free')} />
+        <ProfileRow name="alerts" icon="bell" tint={0} label="Alerts" note={sub.early_alerts ? 'Quiet until 5:30 a.m.' : 'Quiet until 7 a.m.'} hint="Opens it so you can change it" onPress={() => router.push('/profile/alerts')} />
+        <ProfileRow name="credentials" icon="award" tint={2} label="Credentials" note={cards === 0 ? 'None added yet' : `${cards} added`} hint="Opens them so you can change them" onPress={() => router.push('/profile/credentials')} />
+      </RowGroup>
+      <Card style={styles.facts}>
+        <Fact icon="person" tint={3} label={account?.profile.full_name ?? 'Your account'} note={session?.user.email ?? ''} />
+        <View style={styles.line} />
+        <Fact icon="id" tint={1} label="ID checked" note="Our team checked it, so it can't be changed here." />
+      </Card>
+      <WaysOut />
+    </Screen>
+  );
+}
+
+function WaysOut() {
+  const { leaving, leave } = useSignOut();
+  return (
+    <>
       <View style={styles.out}>
         <Button kind="secondary" label="Sign out" busyLabel="Signing out" busy={leaving} onPress={leave} />
         <Text type="note" style={styles.center}>
@@ -62,7 +97,7 @@ export default function Settings() {
         </Text>
       </View>
       <Button kind="secondary" danger label="Delete account" hint="Tells you what goes first" disabled={leaving} onPress={() => router.push('/settings/delete')} />
-    </Screen>
+    </>
   );
 }
 

@@ -38,7 +38,7 @@ export type News = {
   kind: 'vouched' | 'checked' | 'invite' | 'request' | 'yes' | 'nobody';
   title: string;
   line: string;
-  href: '/profile/experience' | '/profile/credentials' | '/bench/progress' | `/chat/${string}` | `/find/sub/${string}` | `/day/${string}`;
+  href: '/profile/experience' | '/profile/credentials' | '/bench/progress' | `/chat/${string}` | `/find/sub/${string}` | `/day/${string}` | `/pay/${'got' | 'problem'}/${string}` | '/pay/mark' | `/pay/mark?${string}`;
 };
 
 /** The good news as two lines at most, however much there is: who vouched, and what the team checked. */

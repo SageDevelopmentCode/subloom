@@ -249,3 +249,8 @@ export const NOTE_MAX = 2000;
 
 /** What the two sides of a booked day don't agree on. */
 export const DISPUTES = { hours: 'Different hours', cancel: 'Late cancel', no_show: 'Did not come' } as const;
+
+/** What a sub says is wrong with their pay. */
+export const PAY_PROBLEMS = { hours: 'Wrong hours', amount: 'Wrong amount', not_paid: 'Not paid yet', other: 'Something else' } as const;
+/** What the team can decide about it. */
+export const PAY_ENDS = { paid: 'We said it was paid', owed: 'We said it is still owed', hours: 'We changed the hours', close: 'We closed it' } as const;

@@ -75,7 +75,8 @@
           "cameraPermission": "Subloom uses the camera to photograph your ID and any papers you send us.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

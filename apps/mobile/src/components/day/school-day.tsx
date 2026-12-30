@@ -9,6 +9,7 @@ import { BudRow } from '@/components/day/bud-row';
 import { ConfirmSheet } from '@/components/day/confirm-sheet';
 import { Facts, type Fact } from '@/components/day/facts';
 import { ReviewCard } from '@/components/day/review-card';
+import { canPay, DayPayRow, usePayOf } from '@/components/pay/day-pay-row';
 import { TimeLeft } from '@/components/day/time-left';
 import { ProfileRow, RowGroup } from '@/components/profile/row';
 import { Button, TextLink } from '@/components/ui/button';
@@ -206,6 +207,7 @@ function Covered({ day, now }: PageProps) {
   const { placeOf, phoneOf } = useBench();
   const { matches } = useMatches();
   const phase = schoolPhase(day, now);
+  const owed = usePayOf(day.id);
   const { times, offset } = day;
   const name = firstName(day.name ?? 'Your sub');
   const phone = phoneOf(day.match_id);
@@ -231,7 +233,7 @@ function Covered({ day, now }: PageProps) {
     ? missingFacts(day, name)
     : before
       ? [pay, { icon: 'check', tint: 4, title: `${name} said yes`, line: `${upper(byWords(day.booked_at ?? said?.answered_at ?? day.day, offset, now))}, from ${list}` }]
-      : [...hoursFacts(day, phase, name), ...(phase === 'missed' ? [] : [pay])];
+      : [...hoursFacts(day, phase, name), ...(phase === 'missed' || owed ? [] : [pay])];
 
   const title = {
     coming: `${name} is coming`,
@@ -252,6 +254,8 @@ function Covered({ day, now }: PageProps) {
     <Button label={phase === 'check' ? 'Check the hours' : 'See both sides'} onPress={to('hours')} />
   ) : day.can_review && !day.review ? (
     <Button label={`How was ${name}?`} onPress={to('review')} />
+  ) : canPay(owed) ? (
+    <Button label={`Pay ${name}`} onPress={() => router.push({ pathname: '/pay/mark', params: { day: owed.id } })} />
   ) : undefined;
 
   return (
@@ -299,6 +303,7 @@ function Covered({ day, now }: PageProps) {
         </Card>
       )}
       <Facts facts={facts} />
+      {owed && <DayPayRow pay={owed} />}
       <ReviewCard mine={day.review} theirs={day.their_review} who={name} />
     </Screen>
   );

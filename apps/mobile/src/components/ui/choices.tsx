@@ -18,6 +18,8 @@ type ChoiceTilesProps<T extends string> = {
   /** Several tiles can be on at once. */
   multiple?: boolean;
   minHeight?: number;
+  /** How many to a row. */
+  columns?: 2 | 3;
   wrong?: boolean;
 };
 
@@ -28,9 +30,10 @@ export function ChoiceTiles<T extends string>({
   onPress,
   multiple,
   minHeight = 92,
+  columns: most = 3,
   wrong,
 }: ChoiceTilesProps<T>) {
-  const columns = useLargeText() ? 2 : 3;
+  const columns = useLargeText() ? 2 : most;
   const rows: TileOption<T>[][] = [];
   for (let i = 0; i < options.length; i += columns) rows.push(options.slice(i, i + columns));
 
