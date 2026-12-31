@@ -1,6 +1,6 @@
 // What a school owes, what it paid, and what arrived. Schools pay subs themselves. This only keeps track.
 import { moneyWords } from '@/lib/rate';
-import { dateWords, daysWords, sumWords } from '@/lib/shifts';
+import { dateWords, daysWords, sumWords, todayAt } from '@/lib/shifts';
 import { firstName } from '@/lib/sub-options';
 import { and } from '@/lib/week';
 
@@ -62,6 +62,8 @@ export type DayPay = {
   who: string;
   /** They deleted their account. */
   gone: boolean;
+  /** `short_notice`: the school cancelled late and pays for it. Nobody worked, so there are no hours to agree on. */
+  why: 'worked' | 'short_notice';
   day: string;
   came_in: string;
   went_out: string;
@@ -189,8 +191,9 @@ export const periodWords = (period: Period, today: string) => (period === 'week'
 
 export const howOf = (how: How | null) => HOWS.find(({ value }) => value === how) ?? null;
 
-/** "7 h 8 min at $25" */
-export const workedWords = ({ rate, came_in, went_out }: Pick<DayPay, 'rate' | 'came_in' | 'went_out'>) => sumWords(rate, [{ starts_at: came_in, ends_at: went_out }]);
+/** "7 h 8 min at $25", or "Short notice, 2 h at $25" */
+export const workedWords = ({ why, rate, came_in, went_out }: Pick<DayPay, 'why' | 'rate' | 'came_in' | 'went_out'>) =>
+  `${why === 'short_notice' ? 'Short notice, ' : ''}${sumWords(rate, [{ starts_at: came_in, ends_at: went_out }])}`;
 
 /** "Thu, Jan 28", "Jan 28 and 29" or "5 days" */
 export function whichDays(days: readonly { day: string }[]): string {
@@ -267,9 +270,10 @@ export function centsOf(text: string): number | null {
   return Math.round(Number(clean) * 100);
 }
 
-/** The dates it can have been paid on, today first: never before the last day worked. */
-export function payDates(days: readonly { day: string }[], today: string): string[] {
-  const last = days.map(({ day }) => day).sort().at(-1) ?? today;
+/** The dates it can have been paid on, today first: never before the last day worked. Pay for short notice can come before the day itself. */
+export function payDates(days: readonly Pick<DayPay, 'why' | 'day' | 'owed_at' | 'offset'>[], today: string): string[] {
+  const first = ({ why, day, owed_at, offset }: (typeof days)[number]) => (why === 'worked' ? day : [day, todayAt(Date.parse(owed_at), offset)].sort()[0]);
+  const last = days.map(first).sort().at(-1) ?? today;
   const dates: string[] = [];
   const at = new Date(`${today}T00:00:00Z`);
   while (dates.length < 60) {

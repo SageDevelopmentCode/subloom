@@ -8,6 +8,8 @@ import type { Match } from '@/lib/match';
 import { fetchMatches, seeMatch } from '@/lib/match-api';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
+import type { Report } from '@/lib/safety';
+import { fetchReports } from '@/lib/safety-api';
 import type { BenchRequest, Opening } from '@/lib/schools';
 import { fetchOpening, fetchRequests } from '@/lib/schools-api';
 import { supabase } from '@/lib/supabase';
@@ -21,6 +23,8 @@ type MatchesState = {
   requests: BenchRequest[];
   /** Whether subs can find this school. Null when it never turned that on. */
   opening: Opening | null;
+  /** What they told our team, the newest first. */
+  reports: Report[];
   /** Why they could not be loaded. What was there before stays. */
   loadError: unknown;
   /** Reads them again. Throws when that fails. */
@@ -28,6 +32,8 @@ type MatchesState = {
   /** Takes the dot off one that was just opened. */
   see: (match: Match) => void;
 };
+
+const NO_REPORTS: Report[] = [];
 
 const MatchesContext = createContext<MatchesState | null>(null);
 
@@ -42,11 +48,11 @@ export function useMatches() {
  * app works without it, so a failure is only shown where the matches are.
  */
 export function MatchesProvider({ children }: PropsWithChildren) {
-  const { account } = useSession();
+  const { account, refresh: openAccount } = useSession();
   // Nobody has any before they are approved.
   const who = signUpOf(account)?.status === 'approved' ? account!.profile.id : null;
   const asSchool = !!account?.school;
-  const [loaded, setLoaded] = useState<{ who: string; matches: Match[]; invites: KnownInvite[]; requests: BenchRequest[]; opening: Opening | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ who: string; matches: Match[]; invites: KnownInvite[]; requests: BenchRequest[]; opening: Opening | null; reports: Report[] } | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   // A slow answer must not put back what a newer one already changed.
   const newest = useRef(0);
@@ -55,14 +61,15 @@ export function MatchesProvider({ children }: PropsWithChildren) {
     if (!who) return [];
     const turn = ++newest.current;
     try {
-      const [matches, invites, requests, opening] = await Promise.all([
+      const [matches, invites, requests, opening, reports] = await Promise.all([
         fetchMatches(),
         asSchool ? fetchKnownInvites() : [],
         fetchRequests(),
         asSchool ? fetchOpening() : null,
+        fetchReports(),
       ]);
       if (turn === newest.current) {
-        setLoaded({ who, matches, invites, requests, opening });
+        setLoaded({ who, matches, invites, requests, opening, reports });
         setLoadError(null);
       }
       return matches;
@@ -101,6 +108,9 @@ export function MatchesProvider({ children }: PropsWithChildren) {
       .channel(`person:${who}`, { config: { private: true } })
       .on('broadcast', { event: 'match' }, soon)
       .on('broadcast', { event: 'days' }, daysChanged)
+      // Our team paused them, asked them something, or let them back.
+      // eslint-disable-next-line no-restricted-syntax -- refresh reports it.
+      .on('broadcast', { event: 'account' }, () => void openAccount().catch(() => {}))
       .subscribe((status, error) => {
         // Also after a lost connection, when something may have been missed.
         if (status === 'SUBSCRIBED') {
@@ -114,7 +124,7 @@ export function MatchesProvider({ children }: PropsWithChildren) {
       clearTimeout(timer);
       supabase.removeChannel(channel).catch((error) => report(error, 'closing the line for chat news'));
     };
-  }, [who, refresh]);
+  }, [who, refresh, openAccount]);
 
   const see = useCallback((match: Match) => {
     if (!match.unseen) return;
@@ -131,6 +141,7 @@ export function MatchesProvider({ children }: PropsWithChildren) {
         invites: mine?.invites ?? [],
         requests: mine?.requests ?? [],
         opening: mine?.opening ?? null,
+        reports: mine?.reports ?? NO_REPORTS,
         loadError,
         refresh,
         see,

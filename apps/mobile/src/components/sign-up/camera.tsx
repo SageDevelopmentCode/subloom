@@ -18,6 +18,7 @@ import { cropToViewfinder } from '@/lib/crop';
 import { haptics } from '@/lib/haptics';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
+import { soft } from '@/lib/soft';
 import type { Picked } from '@/lib/upload';
 import { useUploads } from '@/lib/uploads';
 
@@ -150,7 +151,7 @@ export function CameraScreen({ side }: { side: Side }) {
           />
         )}
         {shot ? (
-          <Animated.View entering={FadeIn.duration(180)} style={StyleSheet.absoluteFill}>
+          <Animated.View entering={soft(FadeIn.duration(180))} style={StyleSheet.absoluteFill}>
             <Image
               source={{ uri: shot.uri }}
               // The whole ID has to show here, or nobody could check its corners.

@@ -4,7 +4,9 @@ import type { WaitingDispute } from '@/lib/days';
 import type { WaitingPay } from '@/lib/pay';
 import { requireAdmin } from '@/lib/require-admin';
 import type { WaitingReport } from '@/lib/reports';
-import { DISPUTES, PAY_PROBLEMS, reasonOf, VOUCHES } from '@/lib/review';
+import { ASKS, DISPUTES, PAY_PROBLEMS, reasonOf, VOUCHES } from '@/lib/review';
+import type { WaitingPerson } from '@/lib/safety';
+import { dueWords, isLate, type Due } from '@/lib/format';
 import type { IconName } from '@mobile/components/ui/icon-paths';
 import { credentialName } from '@mobile/lib/profile-options';
 
@@ -22,12 +24,19 @@ export type Waiting = {
   again: boolean;
   /** Goes first, however short the wait. */
   urgent?: string;
+  /** What we promised, instead of how long they wait. */
+  due?: Due;
 };
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Goes on top: someone may not be safe, or a promise runs out. */
+export const isFirst = (one: Waiting) => !!one.urgent || (one.due ? dueWords(one.due).soon : isLate(one.since));
 
 /** Everything waiting for the team: sign-ups, credentials, worrying answers, reports, days two people see differently, and pay. Urgent first, then the longest wait. */
 export async function listWaiting(): Promise<Waiting[]> {
   const { supabase } = await requireAdmin();
-  const [schools, subs, credentials, answers, reports, days, pay] = await Promise.all([
+  const [schools, subs, credentials, answers, reports, days, pay, people] = await Promise.all([
     supabase
       .from('schools')
       .select('id, name, city, state, submitted_at, proof_by_video, id_by_video, owner:profiles(full_name), reviews:school_reviews(id)')
@@ -50,6 +59,7 @@ export async function listWaiting(): Promise<Waiting[]> {
     supabase.rpc('waiting_reports'),
     supabase.rpc('waiting_disputes'),
     supabase.rpc('waiting_pay_problems'),
+    supabase.rpc('waiting_people'),
   ]);
   if (schools.error) throw schools.error;
   if (subs.error) throw subs.error;
@@ -58,6 +68,7 @@ export async function listWaiting(): Promise<Waiting[]> {
   if (reports.error) throw reports.error;
   if (days.error) throw days.error;
   if (pay.error) throw pay.error;
+  if (people.error) throw people.error;
 
   // One row for each sub, however many cards they added.
   const cards = Map.groupBy(credentials.data, (card) => card.sub.id);
@@ -121,9 +132,22 @@ export async function listWaiting(): Promise<Waiting[]> {
         since: one.created_at,
         byVideo: false,
         again: false,
-        urgent: reason.urgent ? 'Safety report' : undefined,
+        urgent: one.pauses ? 'Paused now' : reason.urgent || one.danger ? 'Safety report' : undefined,
+        due: one.read_at ? { what: 'Decide', by: one.decide_by } : { what: 'Read', by: new Date(Date.parse(one.created_at) + DAY).toISOString() },
       };
     }),
+    ...((people.data ?? []) as WaitingPerson[]).map((one) => ({
+      key: `${one.kind}-${one.page_id}`,
+      id: one.page_id,
+      icon: one.kind === 'pause' ? ('pause' as const) : one.kind === 'call' ? ('phone' as const) : ('eye' as const),
+      href: `/${one.side === 'school' ? 'schools' : 'subs'}/${one.page_id}#safety`,
+      name: one.name ?? 'No name yet',
+      about: one.kind === 'pause' ? 'Paused by us. Decide what happens next' : ASKS[one.kind],
+      since: one.since,
+      byVideo: false,
+      again: false,
+      due: one.decide_by ? { what: 'Decide', by: one.decide_by } : undefined,
+    })),
     ...((days.data ?? []) as WaitingDispute[]).map((one) => ({
       key: one.id,
       id: one.id,
@@ -146,7 +170,7 @@ export async function listWaiting(): Promise<Waiting[]> {
       byVideo: false,
       again: false,
     })),
-  ].sort((a: Waiting, b: Waiting) => Number(!!b.urgent) - Number(!!a.urgent) || Date.parse(a.since) - Date.parse(b.since));
+  ].sort((a: Waiting, b: Waiting) => Number(isFirst(b)) - Number(isFirst(a)) || Number(!!b.urgent) - Number(!!a.urgent) || Date.parse(a.since) - Date.parse(b.since));
 }
 
 /** Where to go after answering this one. */

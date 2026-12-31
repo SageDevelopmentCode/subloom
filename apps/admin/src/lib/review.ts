@@ -187,14 +187,28 @@ export const SUB_REASONS: readonly Reason[] = [
   },
 ];
 
+/** The only one that is about what happened after they were let in. */
+const SAFETY: Reason = {
+  id: 'safety',
+  label: 'Safety',
+  icon: 'flag',
+  when: () => true,
+  fix: 'We need to talk with you first. Reply to our email.',
+  wrong: 'We looked into something we were told, and we cannot keep you on. Reply to our email if you think this is wrong.',
+};
+const listFor = (side: Side, wasApproved: boolean) => [...(wasApproved ? [SAFETY] : []), ...(side === 'sub' ? SUB_REASONS : REASONS)];
+
 /** The reasons that can apply to this sign-up. */
-export function reasonsFor(side: Side, signUp: Partial<ByVideo>): readonly Reason[] {
+export function reasonsFor(side: Side, signUp: Partial<ByVideo>, wasApproved = false): readonly Reason[] {
   const how = { proof_by_video: false, id_by_video: false, ...signUp };
-  return (side === 'sub' ? SUB_REASONS : REASONS).filter((reason) => reason.when(how));
+  return listFor(side, wasApproved).filter((reason) => reason.when(how));
 }
 
+/** Every reason an answer may be saved with. */
+export const allReasons = (side: Side) => listFor(side, true);
+
 export function reasonLabel(id: string): string {
-  return [...REASONS, ...SUB_REASONS].find((reason) => reason.id === id)?.label ?? id;
+  return [SAFETY, ...REASONS, ...SUB_REASONS].find((reason) => reason.id === id)?.label ?? id;
 }
 
 /** What a decline starts with. The email leaves it out when its title already says it. */
@@ -206,7 +220,7 @@ const TAKEN_OFF = 'We took you off Subloom.';
 
 /** A first draft of the message to them. The reviewer can change every word. */
 export function draftMessage(decision: Decision, picked: readonly string[], side: Side = 'school', wasApproved = false): string {
-  const reasons = (side === 'sub' ? SUB_REASONS : REASONS).filter((reason) => picked.includes(reason.id));
+  const reasons = listFor(side, wasApproved).filter((reason) => picked.includes(reason.id));
   if (decision === 'approved' || reasons.length === 0) return '';
   if (decision === 'needs_more') return reasons.map((reason) => reason.fix).join(' ');
   return [wasApproved ? TAKEN_OFF : DECLINED[side], ...reasons.map((reason) => reason.wrong)].join(' ');
@@ -232,9 +246,13 @@ export const VOUCHES: Record<string, Vouched> = {
 
 type ReportReason = { label: string; urgent: boolean; next: string };
 
-/** Why someone reported a chat, as the app asks it. */
+/** Why someone reported the other side, as the app asks it. `unsafe` is from before the app asked what kind. */
 const REPORTS: Record<string, ReportReason> = {
-  unsafe: { label: 'Feels unsafe', urgent: true, next: 'Call the person who told us today. If anyone may not be safe, take who they told us about off Subloom first.' },
+  child: { label: 'Child hurt or at risk', urgent: true, next: 'Call the person who told us now. Ask if they called the hotline, 1-800-252-5400. Texas gives them 24 hours, and we cannot call for them.' },
+  person: { label: 'Unsafe person', urgent: true, next: 'Call the person who told us today. If anyone may not be safe, pause them while you look into it.' },
+  place: { label: 'Unsafe place', urgent: true, next: 'Call the person who told us today. If anyone may not be safe there, pause the school while you look into it.' },
+  harass: { label: 'Harassment', urgent: true, next: 'Call the person who told us today, and read the chat.' },
+  unsafe: { label: 'Feels unsafe', urgent: true, next: 'Call the person who told us today. If anyone may not be safe, pause them while you look into it.' },
   rude: { label: 'Rude or mean', urgent: false, next: 'Read the chat, and decide if both can stay.' },
   money: { label: 'Asked for money', urgent: false, next: 'Read the chat, and check who asked for what.' },
   fake: { label: 'Not who they say', urgent: false, next: 'Compare their ID with what the chat says.' },
@@ -242,6 +260,56 @@ const REPORTS: Record<string, ReportReason> = {
 };
 
 export const reasonOf = (value: string): ReportReason => REPORTS[value] ?? REPORTS.other;
+
+/** What someone does before deciding about a report. None is a must: a chat about manners needs no hotline. */
+export const reportChecks = (school: string, sub: string) => [
+  { id: 'hotline', label: 'Hotline called, if it was needed' },
+  { id: 'school', label: `Talked to ${school}` },
+  { id: 'sub', label: `Talked to ${sub}` },
+];
+
+export type ReportDecision = 'none' | 'back' | 'keep' | 'off';
+type DecisionWords = { value: ReportDecision; label: string; then: string; save: string; toSender: string; toOther: string };
+
+/** What the team can decide about a report, and what it does. `name` is who it is about. Every message is a first draft. */
+export function reportDecisions(name: string, { paused, approved }: { paused: boolean; approved: boolean }): DecisionWords[] {
+  const none: DecisionWords = {
+    value: 'none',
+    label: 'Nothing more to do',
+    then: `Closes the report. ${name} never hears about it.`,
+    save: 'Close it and tell them',
+    toSender: 'Thank you for telling us. We read everything and looked into it. We do not need to do more right now. Please tell us if anything changes.',
+    toOther: '',
+  };
+  const back: DecisionWords = {
+    value: 'back',
+    label: `Let ${name} back`,
+    then: 'Everything opens again. Days someone else took stay with them.',
+    save: 'Save and tell them both',
+    toSender: `Thank you for telling us. We looked into it, and ${name} can use Subloom again. You can stop working together in the app at any time.`,
+    toOther: 'Thank you for waiting. We looked into it, and you can use Subloom again.',
+  };
+  const keep: DecisionWords = paused
+    ? { value: 'keep', label: 'Keep paused', then: 'Nothing changes yet, and the report stays on your list.', save: 'Save', toSender: '', toOther: '' }
+    : { value: 'keep', label: `Pause ${name} while we look`, then: `${name} cannot use Subloom for now. Booked days in the next 3 days go to someone else. The report stays on your list.`, save: `Pause ${name}`, toSender: '', toOther: '' };
+  const off: DecisionWords = {
+    value: 'off',
+    label: `Take ${name} off Subloom`,
+    then: `Ends every match and cancels every booked day of ${name}. They get an email.`,
+    save: `Take ${name} off and tell them both`,
+    toSender: `Thank you for telling us. We looked into it, and ${name} is not on Subloom any more.`,
+    toOther: `${TAKEN_OFF} We looked into something we were told, and we cannot keep you on. Reply to our email if you think this is wrong.`,
+  };
+  if (paused) return [back, keep, off];
+  return approved ? [none, keep, off] : [none];
+}
+
+/** What someone who was not approved asked for. */
+export const ASKS: Record<string, string> = { look_again: 'Asks us to look again', not_me: 'Says the match on the list is not them', call: 'Asks us to call' };
+
+/** Why someone may be known to us. */
+export const alikeWords = (same: string[]) => `Same ${same.join(' and ')}`;
+
 
 export const EMAILS_OFF = 'Saved, but emails are not set up. Add your email service to .env.local, restart, then send again.';
 export const MESSAGE_MAX = 1000;

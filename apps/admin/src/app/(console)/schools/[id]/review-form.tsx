@@ -30,6 +30,12 @@ export function ReviewForm({ school }: { school: ReviewSchool }) {
     </Notice>
   );
 
+  const answer = (
+    <Decide side="school" signUp={school} firstName={school.ownerFirstName} ticked={ticked} left={missingChecks(school, ticked).length} decide={decide} />
+  );
+  // Their papers are gone by then. What is left is taking them off.
+  if (school.status === 'approved') return <div className={styles.review}>{answer}</div>;
+
   return (
     <div className={styles.review}>
       <Card className={styles.section}>
@@ -101,14 +107,7 @@ export function ReviewForm({ school }: { school: ReviewSchool }) {
         )}
       </Card>
 
-      <Decide
-        side="school"
-        signUp={school}
-        firstName={school.ownerFirstName}
-        ticked={ticked}
-        left={missingChecks(school, ticked).length}
-        decide={decide}
-      />
+      {answer}
     </div>
   );
 }

@@ -2,28 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { decideAt, sendAgainAt, type DecisionInput, type Desk } from '@/lib/decide';
+import { decideAt, sendAgainAt, type DecisionInput } from '@/lib/decide';
+import { SUBS } from '@/lib/desks';
 import { report } from '@/lib/report';
 import { requireAdmin } from '@/lib/require-admin';
-import { MESSAGE_MAX, missingSubChecks, NOTE_MAX, SUB_REASONS } from '@/lib/review';
-import { getSub, type SubDetail } from '@/lib/subs';
-
-const SUBS: Desk<SubDetail> = {
-  path: '/subs',
-  thing: 'sub',
-  reviews: 'sub_reviews',
-  load: getSub,
-  reasons: SUB_REASONS,
-  missing: missingSubChecks,
-  save: (supabase, sub, answer) => supabase.rpc('review_sub', { sub, ...answer }),
-  letter: (sub, decision, message, before) => ({
-    side: 'sub',
-    decision,
-    message,
-    to: sub.person?.full_name ?? null,
-    wasApproved: before === 'approved',
-  }),
-};
+import { MESSAGE_MAX, NOTE_MAX } from '@/lib/review';
 
 export async function decide(input: DecisionInput): Promise<string> {
   return decideAt(SUBS, input);

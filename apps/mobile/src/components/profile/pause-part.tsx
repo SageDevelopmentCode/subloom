@@ -17,6 +17,7 @@ import { shortDay } from '@/lib/month';
 import { report } from '@/lib/report';
 import { pauseMe } from '@/lib/schools-api';
 import { useSession } from '@/lib/session';
+import { soft } from '@/lib/soft';
 
 /** Hides them, or brings them back. The garden above closes or opens at the same time. */
 function usePause() {
@@ -108,7 +109,7 @@ export function PausePart({ sub }: { sub: Sub }) {
 export function PausedCard({ sub }: { sub: Sub }) {
   const { busy, problem, pause } = usePause();
   return (
-    <Animated.View entering={FadeInDown.duration(240)}>
+    <Animated.View entering={soft(FadeInDown.duration(240))}>
       <Card style={styles.card}>
         <View style={styles.fact}>
           <Icon name="pause" size={24} color={Colors.waitInk} />

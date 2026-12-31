@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import type { Line } from '@/lib/chat';
+import { soft } from '@/lib/soft';
 import { clockWords } from '@/lib/when';
 
 type BubbleProps = {
@@ -38,7 +39,7 @@ export const Bubble = memo(function Bubble({ line, from, fresh, onRetry }: Bubbl
     </Text>
   );
   return (
-    <Animated.View entering={fresh ? FadeIn.duration(180) : undefined} style={[styles.line, mine && styles.mine, last && styles.last]}>
+    <Animated.View entering={fresh ? soft(FadeIn.duration(180)) : undefined} style={[styles.line, mine && styles.mine, last && styles.last]}>
       {failed ? (
         <Pressable
           onPress={() => onRetry(key)}

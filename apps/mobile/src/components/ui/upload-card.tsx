@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 import type { Upload } from '@/lib/uploads';
 
 /** The big dashed box that starts an upload. */
@@ -39,7 +40,7 @@ export function UploadRow({ upload, fallbackName, onRetry, onReplace }: UploadRo
   const { status, progress, name, preview, message } = upload;
   const failed = status === 'failed';
   return (
-    <Animated.View entering={FadeIn} style={[styles.row, failed && styles.rowFailed]} accessibilityLiveRegion="polite">
+    <Animated.View entering={soft(FadeIn)} style={[styles.row, failed && styles.rowFailed]} accessibilityLiveRegion="polite">
       <View style={styles.line}>
         {preview ? (
           <Image source={{ uri: preview }} contentFit="cover" style={styles.preview} accessible={false} />

@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { ProgressBar } from '@/components/ui/upload-card';
 import { Colors } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 import type { Upload } from '@/lib/uploads';
 
 type PhotoCardProps = { label: string; icon: IconName; upload: Upload; wrong?: boolean; onPress: () => void };
@@ -39,7 +40,7 @@ export function PhotoCard({ label, icon, upload, wrong, onPress }: PhotoCardProp
         </Text>
       )}
       {status === 'done' && (
-        <Animated.View entering={ZoomIn.duration(220)} style={styles.tick}>
+        <Animated.View entering={soft(ZoomIn.duration(220))} style={styles.tick}>
           <Icon name="check" size={14} strokeWidth={3.5} color={Colors.white} />
         </Animated.View>
       )}

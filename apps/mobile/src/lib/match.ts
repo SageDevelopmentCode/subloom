@@ -22,6 +22,8 @@ export type Match = {
   emailed: boolean;
   /** Something the other side did since this person last looked. */
   unseen: boolean;
+  /** Our team paused the other side, so nobody can write to them or ask them. We never say why. */
+  unavailable?: boolean;
   /** The last thing said in the chat. */
   last?: { body: string; mine: boolean; at: string } | null;
   interview?: Meeting | null;

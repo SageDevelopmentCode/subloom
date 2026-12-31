@@ -22,6 +22,7 @@ import { usePayAction } from '@/lib/pays';
 import { moneyWords } from '@/lib/rate';
 import { useSession } from '@/lib/session';
 import { dayWords } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { usePlaces } from '@/lib/use-places';
 
@@ -155,7 +156,7 @@ function Tick({ first, on, title, line, amount, onPress }: { first: boolean; on:
     <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={[title, line, amount].filter(Boolean).join('. ')} style={({ pressed }) => [styles.tick, !first && styles.line, pressed && styles.down]}>
       <View style={[styles.box, on && styles.boxOn]}>
         {on && (
-          <Animated.View entering={FadeIn.duration(120)}>
+          <Animated.View entering={soft(FadeIn.duration(120))}>
             <Icon name="check" size={16} strokeWidth={3.5} color={Colors.white} />
           </Animated.View>
         )}

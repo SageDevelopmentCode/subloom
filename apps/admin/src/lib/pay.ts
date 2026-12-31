@@ -23,6 +23,8 @@ export type PayQuestion = {
   ended_at: string | null;
   ended_by: 'school' | 'sub' | 'team' | null;
   settled: PayAnswer | null;
+  /** Pay for hours at work, or for a day the school cancelled with less than 24 hours to go. */
+  why: 'worked' | 'short_notice';
   day: string;
   /** Times are said on the clock of the school. */
   zone: string;
@@ -31,7 +33,7 @@ export type PayQuestion = {
   rate: number;
   cents: number;
   paid_cents: number;
-  /** The booked day is still there, so its hours can change. */
+  /** The booked day is still there and was worked, so its hours can change. */
   has_day: boolean;
   checking: boolean;
   payments: { id: string; cents: number; said_cents: number; how: 'cash' | 'check' | 'app' | 'payroll' | null; paid_on: string; marked_at: string; status: 'marked' | 'got' | 'closed' | 'missing' | 'undone' }[];

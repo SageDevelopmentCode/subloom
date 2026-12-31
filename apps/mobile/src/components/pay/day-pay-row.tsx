@@ -6,10 +6,10 @@ import { usePays } from '@/lib/pays';
 import { moneyWords } from '@/lib/rate';
 import { firstName } from '@/lib/sub-options';
 
-/** The pay of this day, once its hours are agreed. */
-export function usePayOf(shift: string): DayPay | null {
+/** The pay of this day: once its hours are agreed, or for the short notice when it was cancelled. */
+export function usePayOf(shift: string, why: DayPay['why'] = 'worked'): DayPay | null {
   const { pay } = usePays();
-  return pay?.days.find(({ shift_id }) => shift_id === shift) ?? null;
+  return pay?.days.find((day) => day.shift_id === shift && day.why === why) ?? null;
 }
 
 /** What can be paid now, without a question that is still open. */
@@ -29,7 +29,7 @@ export function DayPayRow({ pay }: { pay: DayPay }) {
     : pay.checking
       ? ['The hours are looked at again', toDay, 2]
       : owed > 0
-        ? [school ? `You owe this. ${workedWords(pay)}` : 'The school pays you next', school ? { pathname: '/pay/mark', params: { day: pay.id } } : toDay, 0]
+        ? [school ? `You owe this. ${workedWords(pay)}` : pay.why === 'short_notice' ? 'For the short notice. The school pays you next' : 'The school pays you next', school ? { pathname: '/pay/mark', params: { day: pay.id } } : toDay, 0]
         : marked
           ? school
             ? [`Marked paid. ${who} confirms next`, { pathname: '/pay/paid/[batch]', params: { batch: marked.batch } }, 0]

@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
-import { signUpOf } from '@/lib/account';
+import { maySettle, signUpOf } from '@/lib/account';
 import { fetchDays, fetchTeachers } from '@/lib/days-api';
 import { onDaysChanged } from '@/lib/days-live';
 import { isOffline } from '@/lib/errors';
@@ -16,6 +16,8 @@ import { useNow } from '@/lib/use-now';
 type DaysState = {
   /** For a school: the days its teachers are out. Null until they are loaded, and for a sub. */
   schoolDays: SchoolDay[] | null;
+  /** Days the school is closed, from today on. */
+  closed: readonly string[];
   /** For a sub: who is asking, and what it said yes to. */
   asks: Ask[] | null;
   subDays: SubDay[] | null;
@@ -26,8 +28,10 @@ type DaysState = {
   rating: SubRating | null;
   /** Clocks in or out. True when the server has it, false when it waits for a connection. Throws when the server said no. */
   tap: (tap: Tap) => Promise<boolean>;
-  /** The days with a tap that is still on this phone. */
+  /** The days with a clock in or out that is still on this phone. */
   unsent: readonly string[];
+  /** The days where the school does not know yet that they have to leave. */
+  untold: readonly string[];
   /** Minutes from UTC on the school's clock. Only a school has one of its own. */
   offset: number;
   /** How far this phone's clock is behind the server's. */
@@ -50,16 +54,19 @@ export function useDays() {
   return value;
 }
 
-type Loaded = { who: string; schoolDays: SchoolDay[] | null; asks: Ask[] | null; subDays: SubDay[] | null; marks: Mark[]; done: number; rating: SubRating | null; offset: number; skew: number };
+type Loaded = { who: string; schoolDays: SchoolDay[] | null; closed: string[]; asks: Ask[] | null; subDays: SubDay[] | null; marks: Mark[]; done: number; rating: SubRating | null; offset: number; skew: number };
 
 const NO_TAPS: Tap[] = [];
+const NONE: string[] = [];
 /** How often a tap that could not be sent is tried again while the app is open. */
 const AGAIN = 15_000;
 
 /** Every day a teacher is out, or a sub is asked for. It works like `MatchesProvider`, and hears about news through it. */
 export function DaysProvider({ children }: PropsWithChildren) {
   const { account } = useSession();
-  const who = signUpOf(account)?.status === 'approved' ? account!.profile.id : null;
+  const who = maySettle(account) ? account!.profile.id : null;
+  // A pause, or being taken off, changes what a day says. The line for news closes then, so this can't wait for it.
+  const standing = `${signUpOf(account)?.status}:${account?.pause?.id}:${account?.pause?.ended_at}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [teachers, setTeachers] = useState<{ who: string; list: Teacher[] } | null>(null);
@@ -78,8 +85,8 @@ export function DaysProvider({ children }: PropsWithChildren) {
       if (turn !== newest.current) return;
       const skew = Date.parse(all.now) - Date.now();
       setLoaded(all.offset === null
-        ? { who, schoolDays: null, asks: all.asks, subDays: all.days, marks: all.marks, done: all.done, rating: all.rating, offset: 0, skew }
-        : { who, schoolDays: all.days, asks: null, subDays: null, marks: [], done: 0, rating: null, offset: all.offset, skew });
+        ? { who, schoolDays: null, closed: NONE, asks: all.asks, subDays: all.days, marks: all.marks, done: all.done, rating: all.rating, offset: 0, skew }
+        : { who, schoolDays: all.days, closed: all.closed ?? NONE, asks: null, subDays: null, marks: [], done: 0, rating: null, offset: all.offset, skew });
       setLoadError(null);
     } catch (error) {
       report(error, 'loading days to cover');
@@ -118,7 +125,7 @@ export function DaysProvider({ children }: PropsWithChildren) {
   const waiting = taps.length > 0;
   useEffect(() => {
     if (!waiting) return;
-    const again = () => void send().catch((error) => report(error, 'sending a clock in or out'));
+    const again = () => void send().catch((error) => report(error, 'sending a clock in, a clock out or that they have to leave'));
     const first = setTimeout(again, 1000);
     const timer = setInterval(again, AGAIN);
     return () => {
@@ -158,19 +165,21 @@ export function DaysProvider({ children }: PropsWithChildren) {
       stop();
       listener.remove();
     };
-  }, [who, refresh]);
+  }, [who, refresh, standing]);
 
   const value = useMemo<DaysState>(() => {
     const mine = who && loaded?.who === who ? loaded : null;
     return {
       schoolDays: mine?.schoolDays ?? null,
+      closed: mine?.closed ?? NONE,
       asks: mine?.asks ?? null,
       subDays: mine?.subDays?.map((day) => tapped(day, taps)) ?? null,
       marks: mine?.marks ?? [],
       done: (mine?.done ?? 0) + taps.filter(({ shift, out }) => out && !mine?.subDays?.find(({ id }) => id === shift)?.times?.out_at).length,
       rating: mine?.rating ?? null,
       tap,
-      unsent: taps.map(({ shift }) => shift),
+      unsent: taps.filter(({ in_at, out }) => in_at || out).map(({ shift }) => shift),
+      untold: taps.filter(({ leave }) => leave).map(({ shift }) => shift),
       offset: mine?.offset ?? 0,
       skew: mine?.skew ?? 0,
       loadError,

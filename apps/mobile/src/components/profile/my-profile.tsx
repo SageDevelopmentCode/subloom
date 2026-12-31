@@ -27,6 +27,7 @@ import { nextStep, partsDone, scoreOf, type Part } from '@/lib/profile';
 import { credentialState } from '@/lib/profile-options';
 import { report } from '@/lib/report';
 import { weekIsFresh } from '@/lib/schools';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { useMatchNews } from '@/lib/use-match-news';
 import { useMoments } from '@/lib/use-moments';
@@ -157,7 +158,7 @@ export function MyProfile({ account }: { account: Account }) {
         />
         <Animated.View
           key={tab}
-          entering={moved ? FadeIn.duration(180) : undefined}
+          entering={moved ? soft(FadeIn.duration(180)) : undefined}
           onLayout={(e) => setTallest(Math.max(tallest, Math.floor(e.nativeEvent.layout.height)))}
           style={[styles.tab, { minHeight: tallest }]}>
           {tab === 'stand-out' && <StandOut account={account} done={done} toFix={toFix} step={step} />}

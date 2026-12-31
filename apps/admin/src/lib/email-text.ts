@@ -2,8 +2,8 @@
 import type { Decision } from './review';
 
 export type Letter = { decision: Decision; /** Their full name. */ to: string | null; message: string | null } & (
-  | { side: 'school'; school: string }
-  | { side: 'sub'; /** Approved before, and now taken off. */ wasApproved?: boolean }
+  | { side: 'school'; school: string; /** Approved before, and now taken off. */ wasApproved?: boolean }
+  | { side: 'sub'; wasApproved?: boolean }
 );
 
 type Words = { subject: string; title: string; about: string | null; end: string };
@@ -11,7 +11,7 @@ type Words = { subject: string; title: string; about: string | null; end: string
 const FIX_IT = 'Open the Subloom app to fix it, then send it again. Your other answers are saved.';
 const ALSO_IN_APP = 'You can see this in the Subloom app too.';
 
-function schoolWords(decision: Decision, school: string): Words {
+function schoolWords(decision: Decision, school: string, wasApproved: boolean): Words {
   switch (decision) {
     case 'approved':
       return {
@@ -23,6 +23,7 @@ function schoolWords(decision: Decision, school: string): Words {
     case 'needs_more':
       return { subject: `One more thing for ${school}`, title: 'We need one more thing', about: `This is about ${school}.`, end: FIX_IT };
     case 'declined':
+      if (wasApproved) return { subject: `${school} on Subloom`, title: 'We took your school off Subloom', about: `This is about ${school}.`, end: ALSO_IN_APP };
       return {
         subject: `Your Subloom sign-up for ${school}`,
         title: 'We could not approve your school',
@@ -58,13 +59,13 @@ function subWords(decision: Decision, wasApproved: boolean): Words {
 /** Matches supabase/templates/code.html, so every Subloom email looks the same. */
 export function buildEmail(letter: Letter) {
   const words =
-    letter.side === 'school' ? schoolWords(letter.decision, letter.school) : subWords(letter.decision, letter.wasApproved ?? false);
+    letter.side === 'school' ? schoolWords(letter.decision, letter.school, letter.wasApproved ?? false) : subWords(letter.decision, letter.wasApproved ?? false);
   const first = letter.to?.trim().split(/\s+/)[0];
   const hello = first ? `Hi ${first},` : 'Hi,';
   const { about } = words;
   // The title already says this, so don't say it twice in a decline.
-  const opening = `${words.title}.`;
-  const note = (letter.message?.startsWith(opening) ? letter.message.slice(opening.length) : letter.message)?.trim() || null;
+  const opening = [`${words.title}.`, 'We took you off Subloom.'].find((said) => letter.message?.startsWith(said));
+  const note = (opening ? letter.message?.slice(opening.length) : letter.message)?.trim() || null;
 
   return {
     subject: words.subject.replace(/[\r\n]+/g, ' '),

@@ -4,13 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Actions, call } from '@/components/day/actions';
-import { ConfirmSheet } from '@/components/day/confirm-sheet';
 import { DayGate } from '@/components/day/day-gate';
 import { PickHours } from '@/components/day/pick-hours';
 import { Button, TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/choices';
 import { Note, Problem, SlimCallout } from '@/components/ui/notice';
+import { Sheet } from '@/components/ui/sheet';
 import { PlainHeader, Screen, type ScreenHandle } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -21,6 +21,7 @@ import { useMatches } from '@/lib/matches';
 import { shortTime, spanWords, subPhase, type Went } from '@/lib/on-shift';
 import { report } from '@/lib/report';
 import { hoursWords, payWords, type SubDay } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { useLargeText } from '@/lib/use-large-text';
 
 /** The end of the day, or the times of one they forgot to clock. */
@@ -69,6 +70,7 @@ function Form({ day, now, onLeave }: { day: SubDay; now: number; onLeave: (leavi
   const order = Date.parse(shown.to) - Date.parse(shown.from) >= 60_000;
 
   // The kids' details close for good, so a slip of the thumb must not end the day.
+  const told = day.times?.leaving;
   const early = !!cameIn && Date.parse(day.ends_at) - Date.parse(shown.to) > EARLY;
 
   async function clockOut(sure = false) {
@@ -78,7 +80,7 @@ function Form({ day, now, onLeave }: { day: SubDay; now: number; onLeave: (leavi
       haptics.error();
       return setProblem('The end has to be after the start.');
     }
-    if (early && !sure) return setAsking(true);
+    if (early && !told?.taken_at && !sure) return setAsking(true);
     setAsking(false);
     setBusy(true);
     setProblem(null);
@@ -86,8 +88,8 @@ function Form({ day, now, onLeave }: { day: SubDay; now: number; onLeave: (leavi
     try {
       const at = byHand ? hours.to : new Date(Date.now() + skew).toISOString();
       await tap({ shift: day.id, out: { at, came_in: byHand || !cameIn ? hours.from : null, went, note: note.trim() } });
-      // Something hard is no moment for petals.
-      router.replace({ pathname: went === 'happened' ? '/day/[id]' : '/day/[id]/done', params: { id: day.id } });
+      // Something hard, or having to leave, is no moment for petals.
+      router.replace({ pathname: went === 'happened' || told ? '/day/[id]' : '/day/[id]/done', params: { id: day.id } });
     } catch (error) {
       report(error, 'clocking out');
       haptics.error();
@@ -116,7 +118,7 @@ function Form({ day, now, onLeave }: { day: SubDay; now: number; onLeave: (leavi
       smallPrint={!largeText && closes}>
       <Segmented options={WENT} selected={went} onPress={setWent} />
       {went === 'happened' && (
-        <Animated.View entering={FadeInDown.duration(200)} style={styles.hard}>
+        <Animated.View entering={soft(FadeInDown.duration(200))} style={styles.hard}>
           <Note icon="phone">Call the school first. They also get your note right away.</Note>
           {phone && <Actions actions={[{ icon: 'phone', label: 'Call the school', onPress: () => call(phone) }]} />}
         </Animated.View>
@@ -135,7 +137,7 @@ function Form({ day, now, onLeave }: { day: SubDay; now: number; onLeave: (leavi
         <View style={styles.row}>
           <View style={styles.fill} accessible>
             <Text type="big">{spanWords(shown, day.offset)}</Text>
-            <Text type="body" color="muted">{`Booked ${hoursWords(day)} · ${payWords(day.rate, [day])}`}</Text>
+            <Text type="body" color="muted">{told ? `You get paid for these hours, $${day.rate} an hour` : `Booked ${hoursWords(day)} · ${payWords(day.rate, [day])}`}</Text>
           </View>
           {!byHand && (
             <TextLink
@@ -150,17 +152,20 @@ function Form({ day, now, onLeave }: { day: SubDay; now: number; onLeave: (leavi
         {byHand && <PickHours value={hours} onChange={setHours} day={day} now={now} />}
       </Card>
       {largeText && closes}
-      <ConfirmSheet
-        open={asking}
-        title="Leaving early?"
-        line={`You are booked until ${shortTime(day.ends_at, day.offset)}. Stay with the kids until someone takes over.`}
-        yes="Clock out"
-        no="Stay"
-        busy={false}
-        problem={null}
-        onYes={() => void clockOut(true)}
-        onClose={() => setAsking(false)}
-      />
+      <Sheet open={asking} title={told ? 'Is someone with the kids?' : 'Leaving early?'} onClose={() => setAsking(false)}>
+        <Text type="lead">{told ? `Nobody at ${day.school} told us yet. Stay until someone is there.` : `You are booked until ${shortTime(day.ends_at, day.offset)}. Stay with the kids until someone takes over.`}</Text>
+        {!told && !day.stop && (
+          <Button
+            label="Tell the school first"
+            onPress={() => {
+              setAsking(false);
+              router.replace({ pathname: '/day/[id]/leave', params: { id: day.id } });
+            }}
+          />
+        )}
+        <Button kind="secondary" danger label={told ? 'Yes. Clock out' : 'Clock out now'} onPress={() => void clockOut(true)} />
+        <Button kind={told ? 'primary' : 'secondary'} label="Stay" onPress={() => setAsking(false)} />
+      </Sheet>
     </Screen>
   );
 }

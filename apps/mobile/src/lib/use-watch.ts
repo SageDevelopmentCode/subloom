@@ -19,9 +19,10 @@ export function useWatch(here: ReturnType<typeof landing>[0] | null) {
 
   const look = useCallback(async () => {
     const paths = landing(await refresh());
-    if (paths[0] === here) return;
-    // Leaving home means being taken off, which is nothing to celebrate.
-    if (here !== '/home') haptics.success();
+    // Inside the app, `useGuard` moves them.
+    if (paths[0] === here || here === '/home') return;
+    // Only a yes is good news.
+    if (paths[0] === '/home') haptics.success();
     land(paths);
   }, [refresh, here]);
 

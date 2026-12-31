@@ -45,3 +45,9 @@ export async function getDispute(id: string): Promise<Dispute | null> {
 
 /** How the booked days of a school or a sub went, only in numbers. */
 export type DayRecord = { covered: number; late_cancels: number; no_shows: number; stars: number | null; reviews: number };
+/** A school's own, too. Only our team sees these two. */
+export type SchoolRecord = DayRecord & {
+  /** Days it cancelled less than 24 hours before, not counting closed days. */
+  cancelled_late: number;
+  closed_days: number;
+};

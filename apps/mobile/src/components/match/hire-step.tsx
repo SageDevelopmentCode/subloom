@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 
 type HireStepCardProps = PropsWithChildren<{
   number: number;
@@ -49,7 +50,7 @@ export function HireStepCard({ number, title, done, flower, opening, open, onPre
         {done && !open ? <Icon name="check" size={20} strokeWidth={3.2} color={Colors.leaf} /> : !open && <Icon name="down" size={18} color={Colors.field} />}
       </Pressable>
       {open && (
-        <Animated.View entering={FadeIn.duration(200)} style={styles.body}>
+        <Animated.View entering={soft(FadeIn.duration(200))} style={styles.body}>
           {children}
         </Animated.View>
       )}

@@ -35,7 +35,13 @@ export type Times = {
   final_in: string | null;
   final_out: string | null;
   agreed_by: 'school' | 'sub' | 'time' | 'team' | null;
+  /** They have to leave before the end. Null once they can stay after all. */
+  leaving?: Leaving | null;
 };
+
+export type LeaveHow = 'until' | 'half_hour' | 'ten' | 'now';
+/** Never why. `taken_at`: someone is with the kids. */
+export type Leaving = { how: LeaveHow; said_at: string; leave_by: string | null; taken_at: string | null };
 
 export type SchoolAnswer = 'yes' | 'somewhat' | 'no';
 export type SchoolQuestion = 'plan' | 'friendly' | 'safe' | 'described';
@@ -113,8 +119,8 @@ export const toCount = (marks: readonly Mark[]): Mark | undefined => marks.find(
 /** They have two days to give their side. */
 export const canAnswerMark = ({ counted, answer, answer_by }: Mark, now: number) => counted === true && answer === null && !!answer_by && Date.parse(answer_by) > now;
 
-/** The hours a school checks: what the clock says, or else what was booked. */
-export const claimed = ({ times, starts_at, ends_at }: Booked) => ({ from: times?.in_at ?? toMinute(starts_at), to: times?.out_at ?? toMinute(ends_at) });
+/** The hours a school checks: what the clock says, or else what was booked. Someone who left early without a clock out ends when they went. */
+export const claimed = ({ times, starts_at, ends_at }: Booked) => ({ from: times?.in_at ?? toMinute(starts_at), to: times?.out_at ?? toMinute([ends_at, times?.leaving?.taken_at, times?.leaving?.leave_by].filter((at) => !!at).sort((a, b) => Date.parse(a!) - Date.parse(b!))[0]!) });
 
 /** The hours that count, once they are settled. */
 export const settled = (times: Times | null) => (times?.state === 'agreed' && times.final_in && times.final_out ? { from: times.final_in, to: times.final_out } : null);
@@ -227,23 +233,34 @@ export const againWords = ({ again, count }: SchoolRating) => `${again} of ${cou
 export type Tap = {
   shift: string;
   in_at?: string;
+  /** Null takes back one that was not sent. */
+  leave?: { how: LeaveHow; at: string } | null;
   out?: { at: string; came_in: string | null; went: Went | null; note: string };
 };
 
-/** A new tap on top of what is already waiting. The first time they clocked in stays. */
+/** A new tap on top of what is already waiting. The first time they clocked in stays, and the last word about leaving counts. */
 export function withTap(waiting: readonly Tap[], tap: Tap): Tap[] {
   const before = waiting.find(({ shift }) => shift === tap.shift);
-  return [...waiting.filter((one) => one !== before), { ...tap, in_at: before?.in_at ?? tap.in_at, out: before?.out ?? tap.out }];
+  const all: Tap = { ...tap, in_at: before?.in_at ?? tap.in_at, leave: (tap.leave === undefined ? before?.leave : tap.leave) ?? undefined, out: before?.out ?? tap.out };
+  return [...waiting.filter((one) => one !== before), ...(all.in_at || all.leave || all.out ? [all] : [])];
+}
+
+const STAYS: Record<LeaveHow, number | null> = { until: null, half_hour: 30, ten: 10, now: 0 };
+
+/** The same as the database makes of it. */
+export function leavingFrom({ how, at }: NonNullable<Tap['leave']>, ends_at: string): Leaving {
+  const stays = STAYS[how];
+  return { how, said_at: at, leave_by: stays === null ? null : new Date(Math.min(Date.parse(at) + stays * MINUTE, Date.parse(ends_at))).toISOString(), taken_at: null };
 }
 
 /** Shows a day the way it will be once the taps have arrived. */
-export function tapped<T extends { id: string; times: Times | null }>(day: T, waiting: readonly Tap[]): T {
+export function tapped<T extends { id: string; ends_at: string; times: Times | null }>(day: T, waiting: readonly Tap[]): T {
   const tap = waiting.find(({ shift }) => shift === day.id);
   if (!tap || !day.times) return day;
   const in_at = tap.out?.came_in ?? day.times.in_at ?? tap.in_at ?? null;
   return {
     ...day,
-    times: { ...day.times, in_at, in_by: day.times.in_by ?? 'sub', out_at: day.times.out_at ?? tap.out?.at ?? null, went: day.times.went ?? tap.out?.went ?? null, note: day.times.note ?? (tap.out?.note || null) },
+    times: { ...day.times, leaving: tap.leave ? leavingFrom(tap.leave, day.ends_at) : day.times.leaving, in_at, in_by: day.times.in_by ?? 'sub', out_at: day.times.out_at ?? tap.out?.at ?? null, went: day.times.went ?? tap.out?.went ?? null, note: day.times.note ?? (tap.out?.note || null) },
   };
 }
 

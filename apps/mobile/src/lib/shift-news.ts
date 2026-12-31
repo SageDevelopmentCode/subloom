@@ -28,6 +28,10 @@ export function dayNews({ schoolDays, asks, subDays, marks }: Days, seen: readon
       href: `/day/${day.id}`,
     });
   }
+  // A pause by our team took their sub. Asking goes on by itself, so this is only to know.
+  for (const day of (schoolDays ?? []).filter(({ status, lost }) => status === 'asking' && !!lost && lost.how === 'off' && !lost.back)) {
+    news.push({ key: `lost:${day.id}:${day.lost!.at}`, kind: 'nobody', title: `${day.lost!.name} cannot come ${dayInside(day.day, todayAt(now, day.offset))}`, line: 'We are asking your bench', href: `/day/${day.id}` });
+  }
   // One yes can cover more than one day.
   const said = new Set<string>();
   for (const day of ready) {
@@ -38,7 +42,7 @@ export function dayNews({ schoolDays, asks, subDays, marks }: Days, seen: readon
       key: `news:${coveredKey(day)}`,
       kind: 'yes',
       title: `${firstName(day.name ?? 'A sub')} said yes!`,
-      line: `${day.teacher.room ?? day.teacher.name} is covered`,
+      line: `${day.teacher.room ?? day.teacher.name} is covered${day.again ? ' again' : ''}`,
       href: `/day/${day.id}/covered`,
     });
   }
@@ -51,6 +55,9 @@ export function dayNews({ schoolDays, asks, subDays, marks }: Days, seen: readon
       line: `${day.school}, ${dayInside(day.day, todayAt(now, day.offset))}`,
       href: `/day/${day.id}${changed ? '/hours' : ''}`,
     });
+  }
+  for (const day of (subDays ?? []).filter((one) => one.school_paused && Date.parse(one.ends_at) > now)) {
+    news.push({ key: `off:${day.id}`, kind: 'nobody', title: `Your shift ${dayInside(day.day, todayAt(now, day.offset))} is off`, line: `${day.school}. It never counts against you`, href: `/day/${day.id}` });
   }
   for (const mark of marks.filter((one) => canAnswerMark(one, now))) {
     news.push({

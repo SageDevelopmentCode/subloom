@@ -6,7 +6,9 @@ import type { QuestionId as SchoolQuestionId } from '@/lib/questions';
 import type { SubQuestionId } from '@/lib/sub-questions';
 
 /** The two sign-ups share their first questions, so a name typed in one is there in the other. */
-type QuestionId = SchoolQuestionId | SubQuestionId;
+type QuestionId = SchoolQuestionId | SubQuestionId | SafetyDraft;
+/** Something for our team that is not sent yet, by what it is about. */
+type SafetyDraft = `safety:${string}`;
 
 const PREFIX = 'school-draft:';
 const HOUR = 60 * 60 * 1000;

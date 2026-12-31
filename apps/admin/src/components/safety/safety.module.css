@@ -1,0 +1,81 @@
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.words {
+  display: inline-block;
+  max-width: 720px;
+  margin-top: 4px;
+  padding: 10px 15px;
+  border-radius: 20px;
+  background: var(--sand);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.theirs {
+  background: var(--selected);
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.choice:has(:checked) {
+  border-color: var(--leaf);
+  background: var(--selected);
+}
+.choice input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--leaf);
+  cursor: pointer;
+}
+.choice strong,
+.choice span {
+  display: block;
+}
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 22px;
+  scroll-margin-top: 20px;
+}
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.call {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 20px;
+  border: 2px solid var(--secondary-line);
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--secondary-line);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}

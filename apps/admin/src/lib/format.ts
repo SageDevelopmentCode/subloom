@@ -16,6 +16,15 @@ export function howLong(since: string, now = Date.now()): string {
   return count(Math.floor(passed / DAY), 'day');
 }
 
+/** A promise we made: "Read within 5 hours", or how late it is. */
+export type Due = { what: string; by: string };
+export function dueWords({ what, by }: Due, now = Date.now()): { label: string; tone: 'wait' | 'fix'; soon: boolean } {
+  const left = Date.parse(by) - now;
+  if (left <= 0) return { label: `${what} now · ${howLong(by, now)} late`, tone: 'fix', soon: true };
+  const soon = left <= 12 * HOUR;
+  return { label: `${what} within ${howLong(new Date(now - left).toISOString(), now)}`, tone: soon ? 'fix' : 'wait', soon };
+}
+
 export function count(amount: number, thing: string): string {
   return `${amount} ${thing}${amount === 1 ? '' : 's'}`;
 }

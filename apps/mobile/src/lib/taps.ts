@@ -1,10 +1,10 @@
 import 'expo-sqlite/localStorage/install';
 
-import { clockIn, clockOut } from '@/lib/days-api';
+import { clockIn, clockOut, leaveEarly } from '@/lib/days-api';
 import { isOffline } from '@/lib/errors';
 import { withTap, type Tap } from '@/lib/on-shift';
 
-/** Clock-ins and clock-outs that have not arrived yet. They are gone from the phone as soon as they have. */
+/** Clock-ins, clock-outs and leaving early, when they have not arrived yet. They are gone from the phone as soon as they have. */
 const keyOf = (userId: string) => `taps:${userId}`;
 
 export function savedTaps(userId: string): Tap[] {
@@ -59,7 +59,9 @@ async function sendAll(userId: string) {
       }
       change(sent);
     };
-    if (tap.in_at) await step(() => clockIn(tap.shift, tap.in_at!), ({ in_at: _, ...rest }) => (rest.out ? rest : null));
+    if (tap.in_at) await step(() => clockIn(tap.shift, tap.in_at!), ({ in_at: _, ...rest }) => (rest.leave || rest.out ? rest : null));
+    // They can change how long they stay while this one is on its way. Then the new one is sent next.
+    if (tap.leave) await step(() => leaveEarly(tap.shift, tap.leave!), ({ leave, ...rest }) => (leave && leave.at !== tap.leave!.at ? { ...rest, leave } : rest.in_at || rest.out ? rest : null));
     if (tap.out) await step(() => clockOut(tap.shift, tap.out!), () => null);
   }
   if (refused) throw refused;

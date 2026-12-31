@@ -17,7 +17,8 @@ import { takeTapped } from '@/lib/alerts';
 import { useDayAction, useDays, useDaysNow } from '@/lib/days';
 import { answerAsk } from '@/lib/days-api';
 import { haptics } from '@/lib/haptics';
-import { askTitle, canAnswer, dateWords, dayWords, hoursWords, milesWords, openDays, payWords, sumWords, todayAt, whyWords, type Ask } from '@/lib/shifts';
+import { askTimes, askTitle, canAnswer, dateWords, dayWords, hoursWords, milesWords, openDays, payWords, sumWords, todayAt, whyWords, type Ask } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { useLargeText } from '@/lib/use-large-text';
 
 /** A school asks for a day. Everything to decide on, and two buttons. */
@@ -69,7 +70,7 @@ function OneAsk({ ask, tap }: { ask: Ask; tap?: string }) {
   if (passed || (ask.status === 'passed' && open)) {
     return (
       <Screen gap={14} header={<PlainHeader title="No problem" back="/days" />} footer={<Button label="Done" onPress={() => router.dismissTo('/days')} />}>
-        <Animated.View entering={FadeIn.duration(260)} style={styles.passed}>
+        <Animated.View entering={soft(FadeIn.duration(260))} style={styles.passed}>
           <Bud tip="#F48FB2" shade="#E0668F" width={62} height={75} />
           <Text type="lead" style={styles.center}>
             We ask someone else. Passing never counts against you.
@@ -82,13 +83,14 @@ function OneAsk({ ask, tap }: { ask: Ask; tap?: string }) {
   }
   if (!open) {
     const { title, line } = whyWords(ask);
+    const times = askTimes(ask, now);
     const mine = ask.status === 'yes' && ask.days[0];
     return (
       <Screen
         gap={14}
         header={<PlainHeader title={title} back="/days" />}
         footer={<Button label={mine ? 'See the day' : 'Done'} onPress={() => (mine ? router.replace({ pathname: '/day/[id]', params: { id: mine.id } }) : router.dismissTo('/days'))} />}>
-        <Animated.View entering={FadeIn.duration(260)} style={styles.passed} accessibilityLiveRegion="polite">
+        <Animated.View entering={soft(FadeIn.duration(260))} style={styles.passed} accessibilityLiveRegion="polite">
           <Bud tip="#C9A5EA" shade="#A47CD0" width={62} height={75} />
           <Text type="lead" style={styles.center}>
             {line}
@@ -97,6 +99,7 @@ function OneAsk({ ask, tap }: { ask: Ask; tap?: string }) {
             {[ask.school, ...ask.days.map(({ day }) => dateWords(day))].join(' · ')}
           </Text>
         </Animated.View>
+        {times.length > 0 && <Facts facts={times} />}
       </Screen>
     );
   }

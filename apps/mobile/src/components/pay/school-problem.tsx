@@ -17,6 +17,7 @@ import { answerPayProblem } from '@/lib/pay-api';
 import { usePayAction } from '@/lib/pays';
 import { moneyWords, payCents } from '@/lib/rate';
 import { dateWords } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 
 const YOU = { paid: 'You said it was paid', reply: 'You answered', team: 'You asked our team to look' };
@@ -90,7 +91,7 @@ export function SchoolAnswers({ day }: { day: DayPay }) {
         {!open && <Side after who="How it ended" title={problem.ended_by === 'school' ? 'You used the new hours' : problem.ended_by === 'sub' ? `${name} says it is fixed` : endedLine(problem)} />}
       </Card>
       {writing && (
-        <Animated.View entering={FadeIn.duration(180)}>
+        <Animated.View entering={soft(FadeIn.duration(180))}>
           <TextField name="words" label={`Your answer to ${name}`} placeholder="I put the check in the mail on Monday" value={words} onChangeText={setWords} error={tried && !words.trim() ? 'Write your answer.' : null} multiline maxLength={500} autoFocus />
         </Animated.View>
       )}

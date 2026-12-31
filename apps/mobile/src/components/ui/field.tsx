@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
+import { soft } from '@/lib/soft';
 
 export type FieldTarget = { view: RefObject<ComponentRef<typeof View> | null>; focus?: () => void };
 
@@ -64,7 +65,7 @@ export function Field({ name, label, aside, error, focus, children }: FieldProps
 export function FieldError({ children }: { children: string }) {
   return (
     <Animated.View
-      entering={FadeIn.duration(160)}
+      entering={soft(FadeIn.duration(160))}
       exiting={FadeOut.duration(100)}
       accessibilityLiveRegion="polite"
       style={styles.error}>

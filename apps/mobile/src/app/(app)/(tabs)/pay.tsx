@@ -13,10 +13,12 @@ import { explainBriefly } from '@/lib/errors';
 import { paidIn, paidList, periodWords } from '@/lib/pay';
 import { usePays } from '@/lib/pays';
 import { report } from '@/lib/report';
+import { useIsHeld } from '@/lib/use-held';
 
 /** What is owed and what was paid. The app only keeps track: schools pay subs themselves. */
 export default function PayTab() {
   const { pay, school, loadError, refresh } = usePays();
+  const held = useIsHeld();
   const [pulling, setPulling] = useState(false);
   const days = pay ? paidIn(paidList(pay.days), 'month', pay.today).reduce((sum, one) => sum + one.days.length, 0) : 0;
 
@@ -34,7 +36,7 @@ export default function PayTab() {
   return (
     <Screen
       gap={18}
-      hero={<PayTop title={school ? 'Pay' : 'My pay'} above={pay ? periodWords('month', pay.today) : ' '} fruit={days} />}
+      hero={<PayTop title={school ? 'Pay' : 'My pay'} above={pay ? periodWords('month', pay.today) : ' '} fruit={days} back={held} />}
       refreshControl={<RefreshControl refreshing={pulling} tintColor={Colors.leaf} colors={[Colors.leaf]} onRefresh={pull} />}>
       {!!loadError && (
         <>

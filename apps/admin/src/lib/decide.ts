@@ -21,7 +21,7 @@ export type DecisionInput = {
   privateNote: string;
 };
 
-type Review = { id: string; decision: string; message: string | null; emailed_at: string | null };
+type Review = { id: string; decision: string; message: string | null; reasons: string[]; emailed_at: string | null };
 type SignUp = { id: string; status: string; email: string | null; reviews: Review[] };
 type Client = Awaited<ReturnType<typeof requireAdmin>>['supabase'];
 type Failure = { message: string; code?: string; hint?: string };
@@ -92,7 +92,9 @@ export async function sendAgainAt<T extends SignUp>(desk: Desk<T>, id: string): 
   const latest = signUp?.reviews[0];
   // Only the newest answer still holds.
   if (!signUp || !latest || latest.emailed_at || latest.decision !== signUp.status) return changed(desk.thing);
-  const letter = desk.letter(signUp, latest.decision as Decision, latest.message, signUp.reviews[1]?.decision);
+  // 'safety' is only for someone who was approved.
+  const before = latest.reasons.includes('safety') ? 'approved' : signUp.reviews[1]?.decision;
+  const letter = desk.letter(signUp, latest.decision as Decision, latest.message, before);
   const sent = await email(desk, signUp, latest.id, letter);
   revalidatePath('/', 'layout');
   if (sent) return null;

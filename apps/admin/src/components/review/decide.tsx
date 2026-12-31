@@ -41,10 +41,9 @@ export function Decide({ side, signUp, firstName, ticked, left, decide }: Decide
   }, [asking]);
 
   const declined = signUp.status === 'declined';
-  // Only subs can be taken off again: a reference can still answer after they are approved.
   const approved = signUp.status === 'approved';
   const off = approved ? 'Take off Subloom' : 'Decline';
-  const offered = reasonsFor(side, signUp);
+  const offered = reasonsFor(side, signUp, approved);
   const message = typed ?? (asking ? draftMessage(asking, reasons, side, approved) : '');
 
   function send(decision: Decision) {

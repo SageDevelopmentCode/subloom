@@ -47,7 +47,7 @@ function Covered({ day, all }: { day: SchoolDay; all: SchoolDay[] }) {
   const clock = useSharedValue<number>(plays && !still ? 0 : COVERED.length);
   const place = onBench(matches ?? []).findIndex((match) => match.id === day.match_id);
   const name = firstName(day.name ?? 'Your sub');
-  const title = all.length > 1 ? `${all.length} days are\u00a0covered!` : 'Your day is\u00a0covered!';
+  const title = day.again ? 'Covered\u00a0again!' : all.length > 1 ? `${all.length} days are\u00a0covered!` : 'Your day is\u00a0covered!';
   const line = `${name} is coming ${lower(daysWords(all.map((one) => one.day), todayAt(now, day.offset)))}, ${hoursWords(day)}.`;
 
   useEffect(() => {

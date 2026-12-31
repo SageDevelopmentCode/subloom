@@ -64,14 +64,6 @@ export async function sendMessage(match: string, id: string, body: string) {
   if (error) throw error;
 }
 
-export type ReportReason = 'unsafe' | 'rude' | 'money' | 'fake' | 'other';
-
-/** Goes to the team. The other side is never told. */
-export async function reportMatch(match: string, reason: ReportReason, note: string, andEnd: boolean) {
-  const { error } = await supabase.rpc('report_match', { match, reason, note: note.trim() || undefined, and_end: andEnd });
-  if (error) throw error;
-}
-
 // The steps to the bench. Each one checks on the server that the step before it is done. ----------
 
 /** Sends times to pick from, in place of any that were offered before. */

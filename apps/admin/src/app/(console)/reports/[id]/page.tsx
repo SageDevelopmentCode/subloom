@@ -4,16 +4,18 @@ import { notFound } from 'next/navigation';
 
 import { Facts } from '@/components/review/facts';
 import styles from '@/components/review/review.module.css';
+import safety from '@/components/safety/safety.module.css';
+import { TheirSide } from '@/components/safety/their-side';
 import { Badge, Card, Notice } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { formatDay, formatTime, howLong } from '@/lib/format';
+import { dueWords, formatDay, formatTime } from '@/lib/format';
 import { getReport, type Report } from '@/lib/reports';
 import { requireAdmin } from '@/lib/require-admin';
-import { reasonOf } from '@/lib/review';
+import { reasonOf, reportChecks } from '@/lib/review';
 import { formatPhone } from '@mobile/lib/validate';
 
 import chat from './chat.module.css';
-import { Settle } from './settle';
+import { Read, Settle } from './settle';
 
 export const metadata: Metadata = { title: 'Report' };
 
@@ -25,11 +27,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   if (!report) notFound();
 
   const reason = reasonOf(report.reason);
-  const { school, sub } = report;
+  const { school, sub, pause, day } = report;
   const names = { school: school.person ?? 'The school', sub: sub.name ?? 'The sub' };
   const told = report.side === 'school' ? `${names.school} at ${school.name ?? 'a school'}` : names.sub;
   const about = report.side === 'school' ? names.sub : (school.name ?? 'A school');
+  // What they are called in a sentence, and on a button.
+  const short = report.side === 'school' ? names.sub.split(' ')[0] : about;
+  const other = report.side === 'school' ? sub : school;
   const messages = [{ id: 'invite', side: 'school' as const, body: report.invite, at: report.invited_at }, ...report.messages];
+  const paused = !!pause && !pause.ended_at;
+  const due = dueWords(report.read_at ? { what: 'Decide', by: report.decide_by } : { what: 'Read', by: report.read_by });
 
   return (
     <>
@@ -39,25 +46,96 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       <header className={styles.head}>
         <h1>Report about {about}</h1>
         <Badge tone={reason.urgent ? 'fix' : 'wait'}>{reason.label}</Badge>
-        {!report.handled_at && <span className="muted">Waiting {howLong(report.created_at)}</span>}
+        {report.danger && <Badge tone="fix">In danger now</Badge>}
+        {paused && <Badge tone="fix">Paused now</Badge>}
+        {!report.handled_at && <Badge tone={due.tone}>{due.label}</Badge>}
       </header>
+      {!report.handled_at && !report.read_at && <Read id={report.id} />}
 
       <div className={styles.review}>
         <Card className={styles.section}>
           <div>
             <h2>What {told} told us</h2>
             <p style={{ marginTop: 8, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{report.note ? `“${report.note}”` : 'They wrote nothing more.'}</p>
-            <p className="muted">{formatTime(report.created_at)}</p>
+            <p className="muted">
+              {formatTime(report.created_at)}
+              {day && ` · On the day of ${formatDay(`${day.day}T18:00:00Z`)}`}
+            </p>
+            {report.notes.map((note) => (
+              <div key={note.id} style={{ marginTop: 12 }}>
+                <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>“{note.body}”</p>
+                <p className="muted">Added {formatTime(note.at)}</p>
+              </div>
+            ))}
           </div>
+          <Notice icon="shield">
+            {!report.handled_at && `${reason.next} `}
+            {about} does not know who told us. Do not say it, or which day it was.
+          </Notice>
+          <div className={safety.calls}>
+            <Call name={school.person ?? 'the school'} phone={school.phone} />
+            <Call name={names.sub} phone={sub.phone} />
+          </div>
+          {report.others.length > 0 && (
+            <div>
+              <p className="muted">Other reports. Read them together.</p>
+              <ul className={safety.others}>
+                {report.others.map((one) => (
+                  <li key={one.id}>
+                    <Link href={`/reports/${one.id}`}>{reasonOf(one.reason).label}</Link>{' '}
+                    <span className="muted">
+                      {formatDay(one.at)}, about {one.back ? told : about}
+                    </span>{' '}
+                    {one.open && <Badge tone="fix">Open</Badge>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+
+        {pause && (
+          <Card className={styles.section}>
+            <h2>{short === about ? `The side of ${about}` : `${short}’s side`}</h2>
+            {pause.here && !pause.ended_at && <Notice icon="alert">{short} is still at work today. Call the school, so someone takes over.</Notice>}
+            <TheirSide pause={pause} name={short} phone={other.phone ? { href: `tel:${other.phone}`, text: formatPhone(other.phone) } : null} />
+          </Card>
+        )}
+
+        <Card className={styles.section}>
+          <h2>{report.handled_at ? 'What we decided' : 'What do you decide?'}</h2>
           {report.handled_at ? (
-            <p className="muted">Dealt with {formatDay(report.handled_at)}</p>
+            <div>
+              <p>
+                {pause?.report_id === report.id && pause.ended_as === 'back' ? `${about} is back.` : other.status === 'declined' ? `${about} is off Subloom.` : 'Closed.'} <span className="muted">{formatDay(report.handled_at)}</span>
+              </p>
+              {report.checks.length > 0 && (
+                <p className="muted">
+                  {reportChecks(names.school, names.sub)
+                    .filter((check) => report.checks.includes(check.id))
+                    .map((check) => check.label)
+                    .join(' · ')}
+                </p>
+              )}
+              {report.answer && (
+                <p style={{ marginTop: 8 }}>
+                  We told {told}: “{report.answer}”
+                </p>
+              )}
+            </div>
           ) : (
-            <>
-              <Notice icon="shield">
-                {reason.next} {about} does not know about this report.
-              </Notice>
-              <Settle id={report.id} />
-            </>
+            <Settle
+              // What can be decided changes with a pause.
+              key={`${paused}-${other.status}`}
+              id={report.id}
+              about={short}
+              sender={told}
+              school={names.school}
+              sub={names.sub}
+              paused={paused}
+              approved={other.status === 'approved'}
+              checked={report.checks}
+            />
           )}
         </Card>
       </div>
@@ -85,6 +163,15 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </div>
       </Card>
     </>
+  );
+}
+
+function Call({ name, phone }: { name: string; phone: string | null }) {
+  if (!phone) return null;
+  return (
+    <a href={`tel:${phone}`} className={safety.call}>
+      <Icon name="phone" size={20} /> Call {name.split(' ')[0] === 'the' ? name : name.split(' ')[0]}
+    </a>
   );
 }
 

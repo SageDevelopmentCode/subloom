@@ -2,7 +2,7 @@ import 'server-only';
 
 import { STATUSES, type Status } from '@/lib/format';
 import { isId, like, PAGE_SIZE } from '@/lib/list';
-import type { DayRecord } from '@/lib/days';
+import type { SchoolRecord } from '@/lib/days';
 import { requireAdmin } from '@/lib/require-admin';
 
 export async function countSchools(): Promise<Record<Status, number>> {
@@ -57,7 +57,7 @@ export async function getSchool(id: string) {
   if (email.error) throw email.error;
   if (bench.error) throw bench.error;
   if (days.error) throw days.error;
-  return { ...data, email: email.data as string | null, bench: bench.data as BenchCounts, days: days.data as DayRecord };
+  return { ...data, email: email.data as string | null, bench: bench.data as BenchCounts, days: days.data as SchoolRecord };
 }
 
 /** How a school is doing with its bench, only in numbers. */

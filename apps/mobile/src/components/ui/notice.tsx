@@ -5,6 +5,7 @@ import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
+import { soft } from '@/lib/soft';
 
 type NoteProps = PropsWithChildren<{ icon: IconName; color?: string }>;
 
@@ -51,7 +52,7 @@ export function SlimCallout({ icon, end, spoken, children }: NoteProps & { end?:
 export function Problem({ children }: { children: string }) {
   return (
     <Animated.View
-      entering={FadeInDown.duration(200)}
+      entering={soft(FadeInDown.duration(200))}
       exiting={FadeOut.duration(120)}
       accessibilityRole="alert"
       accessibilityLiveRegion="assertive"

@@ -7,6 +7,7 @@ import { BenchGate } from '@/components/bench/bench-gate';
 import { flowerOf } from '@/components/bench/flowers';
 import { RenewCards } from '@/components/bench/renew-cards';
 import { StandingFlower } from '@/components/bench/standing-flower';
+import { CheckCard } from '@/components/day/check-card';
 import { EndSheet } from '@/components/match/end-sheet';
 import { ProfileRow, RowGroup } from '@/components/profile/row';
 import { FreeWeek } from '@/components/sub-card';
@@ -19,10 +20,12 @@ import { Text } from '@/components/ui/text';
 import { Colors, Hues, type Hue } from '@/constants/theme';
 import { checkState, renewals, renewBy, standing } from '@/lib/bench';
 import { pauseSub } from '@/lib/bench-api';
+import { useDays } from '@/lib/days';
 import { haptics } from '@/lib/haptics';
 import { profileOf, type Match } from '@/lib/match';
 import { dayOf, monthName } from '@/lib/month';
 import { report } from '@/lib/report';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 import { useMatchAction } from '@/lib/use-match-action';
@@ -40,7 +43,10 @@ function OneSub({ match, place }: { match: Match; place: number }) {
   const { doing, problem, run } = useMatchAction();
   const [ending, setEnding] = useState(false);
   const largeText = useLargeText();
-  const today = dayOf(new Date(useNow()));
+  const now = useNow();
+  const today = dayOf(new Date(now));
+  const { schoolDays } = useDays();
+  const risk = (schoolDays ?? []).filter((day) => day.check && day.match_id === match.id);
   const sub = profileOf(match)!;
   const name = firstName(sub.name);
   const how = standing(match, today);
@@ -98,15 +104,23 @@ function OneSub({ match, place }: { match: Match; place: number }) {
           </Text>
         </View>
         {how === 'paused' && (
-          <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(140)} style={styles.away}>
+          <Animated.View entering={soft(FadeIn.duration(260))} exiting={FadeOut.duration(140)} style={styles.away}>
             <Icon name="pause" size={19} color={Colors.waitInk} />
             <Text type="bodyBold" style={styles.awayWords}>
               {`Paused. ${name} doesn't count for any day, and we don't tell them.`}
             </Text>
           </Animated.View>
         )}
+        {how === 'unavailable' && (
+          <Animated.View entering={soft(FadeIn.duration(260))} exiting={FadeOut.duration(140)} style={styles.away}>
+            <Icon name="leaf" size={19} color={Colors.waitInk} />
+            <Text type="bodyBold" style={styles.awayWords}>
+              {`${name} is not available right now. We can't share why. They stay on your bench.`}
+            </Text>
+          </Animated.View>
+        )}
         {how === 'away' && (
-          <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(140)} style={styles.away}>
+          <Animated.View entering={soft(FadeIn.duration(260))} exiting={FadeOut.duration(140)} style={styles.away}>
             <Icon name="leaf" size={19} color={Colors.waitInk} />
             <Text type="bodyBold" style={styles.awayWords}>
               {`${name} is taking a break and doesn't count for any day. They stay on your bench.`}
@@ -114,7 +128,7 @@ function OneSub({ match, place }: { match: Match; place: number }) {
           </Animated.View>
         )}
       </View>
-      <RenewCards why matches={renewals([match], today)} today={today} />
+      {risk.length > 0 ? <CheckCard days={risk} now={now} /> : <RenewCards why matches={renewals([match], today)} today={today} />}
 
       <View style={styles.actions}>
         <Action icon="chat" hue="blue" label="Message" onPress={() => router.push({ pathname: '/chat/[id]', params })} />

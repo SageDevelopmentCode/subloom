@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
-import { signUpOf } from '@/lib/account';
+import { maySettle } from '@/lib/account';
 import { useDays, useDaysNow } from '@/lib/days';
 import { onDaysChanged } from '@/lib/days-live';
 import { payToDo, type Pay } from '@/lib/pay';
@@ -31,7 +31,7 @@ export function usePays() {
 /** What is owed and what was paid, for either side. It works like `DaysProvider`, and hears about news the same way. */
 export function PaysProvider({ children }: PropsWithChildren) {
   const { account } = useSession();
-  const who = signUpOf(account)?.status === 'approved' ? account!.profile.id : null;
+  const who = maySettle(account) ? account!.profile.id : null;
   const school = account?.profile.role === 'school';
   const [loaded, setLoaded] = useState<{ who: string; pay: Pay } | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);

@@ -1,3 +1,4 @@
+import type { TeamPause } from '@/lib/safety';
 import type { Tables } from '@/types/database.types';
 
 export type School = Tables<'schools'>;
@@ -25,6 +26,8 @@ export type Account = {
   days: Tables<'sub_days'>[];
   /** The papers and photos of the side they are on. */
   documents: (SchoolDocument | SubDocument)[];
+  /** Our team paused them, or did until not long ago. Not a break, and not a school pausing one sub. */
+  pause: TeamPause | null;
 };
 
 /** The two kinds of sign-up. */
@@ -44,3 +47,6 @@ export function canEdit(account: Account | null): boolean {
   const signUp = signUpOf(account);
   return !signUp || signUp.status === 'draft' || signUp.status === 'needs_more';
 }
+
+/** They have days and pay here. Someone who was taken off keeps what is not settled yet. */
+export const maySettle = (account: Account | null) => ['approved', 'declined'].includes(signUpOf(account)?.status ?? '');

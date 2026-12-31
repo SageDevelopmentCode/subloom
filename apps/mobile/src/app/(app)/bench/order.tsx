@@ -19,6 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { profileOf } from '@/lib/match';
 import { useMatches } from '@/lib/matches';
 import { dayOf } from '@/lib/month';
+import { soft } from '@/lib/soft';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { useMatchAction } from '@/lib/use-match-action';
 import { DAYS, type Day } from '@/lib/week';
@@ -55,7 +56,7 @@ export default function CallOrder() {
     const how = standing(match, today);
     const [morning, afternoon] = [sub.mornings.includes(day), sub.afternoons.includes(day)];
     const when = morning && afternoon ? 'All day' : morning ? 'Morning only' : 'Afternoon only';
-    return [{ id, name: sub.name, flower: flowerOf(bench.indexOf(match)), note: how === 'paused' ? 'Paused, so not asked' : how === 'away' ? 'On a break, so not asked' : how === 'ran_out' ? 'Needs a new check' : when }];
+    return [{ id, name: sub.name, flower: flowerOf(bench.indexOf(match)), note: how === 'paused' ? 'Paused, so not asked' : how === 'away' ? 'On a break, so not asked' : how === 'unavailable' ? 'Not available right now' : how === 'ran_out' ? 'Needs a new check' : when }];
   });
 
   async function save() {
@@ -97,7 +98,7 @@ export default function CallOrder() {
           <EmptyResult opacity={1} />
         )
       ) : rows.length > 0 ? (
-        <Animated.View key={day} entering={FadeIn.duration(160)}>
+        <Animated.View key={day} entering={soft(FadeIn.duration(160))}>
           {/* The numbers move within a day, not when another day opens. */}
           <LayoutAnimationConfig skipEntering skipExiting>
             <OrderList rows={rows} bloom={bloom} disabled={!!doing || bloom} onChange={(ids) => setMoved((all) => ({ ...all, [day]: ids }))} />

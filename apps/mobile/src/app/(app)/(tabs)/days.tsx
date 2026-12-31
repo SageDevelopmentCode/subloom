@@ -9,7 +9,7 @@ import { flowerOf } from '@/components/bench/flowers';
 import { AlertsCard } from '@/components/day/alerts-card';
 import { TimeLeft } from '@/components/day/time-left';
 import { EmptyResult } from '@/components/sub-result';
-import { Button } from '@/components/ui/button';
+import { Button, TextLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Problem, SlimCallout } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
@@ -92,7 +92,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const PAST = 10;
 
 function SchoolList() {
-  const { schoolDays } = useDays();
+  const { schoolDays, closed } = useDays();
   const { matches } = useMatches();
   const now = useDaysNow();
   const { yours, asking, ready, over } = inGroups(schoolDays ?? [], now);
@@ -108,12 +108,22 @@ function SchoolList() {
   }
   return (
     <>
-      <Button label="A teacher is out" onPress={() => router.push('/day/out')} />
+      <View style={styles.start}>
+        <Button label="A teacher is out" onPress={() => router.push('/day/out')} />
+        <TextLink label="School is closed" onPress={() => router.push('/day/closed')} />
+      </View>
       <AlertsCard school />
       {yours.length > 0 && <Section title="Needs you">{rows(yours)}</Section>}
       {asking.length > 0 && <Section title="Asking now">{rows(asking)}</Section>}
       {ready.length > 0 && <Section title="Coming up">{rows(ready)}</Section>}
-      {none && <Empty title="Everyone is in" line="Nobody is out in the coming days." />}
+      {closed.length > 0 && (
+        <Section title="Closed">
+          {[...closed].sort().map((day) => (
+            <DayRow key={day} day={day} title="We are closed" line="We ask nobody that day" when="Open again?" tone="plain" to="/day/closed" />
+          ))}
+        </Section>
+      )}
+      {none && closed.length === 0 && <Empty title="Everyone is in" line="Nobody is out in the coming days." />}
       {over.length > 0 && <Section title="Before">{rows(over.slice(0, PAST))}</Section>}
     </>
   );
@@ -299,6 +309,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: Gutter, paddingBottom: 12 },
   title: { fontSize: 30, lineHeight: 38 },
   loading: { gap: 11 },
+  start: { gap: 2 },
   section: { gap: 10, paddingTop: 6 },
   wide: { alignSelf: 'stretch', marginTop: 6 },
   empty: { alignItems: 'center', gap: 8, paddingTop: 34, paddingHorizontal: 10 },

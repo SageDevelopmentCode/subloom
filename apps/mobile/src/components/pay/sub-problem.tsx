@@ -21,6 +21,7 @@ import { payIsFixed, tellPayProblem } from '@/lib/pay-api';
 import { usePayAction } from '@/lib/pays';
 import { moneyWords, payCents } from '@/lib/rate';
 import { dateWords } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 
 const about = (day: DayPay) => `${day.name}, ${dateWords(day.day)} · ${moneyWords(day.cents)}`;
 
@@ -37,7 +38,7 @@ export function SubAsks({ day, now, onSent }: { day: DayPay; now: number; onSent
   const [words, setWords] = useState('');
   const [wrong, setWrong] = useState<{ field: 'hours' | 'got' | 'words'; says: string } | null>(null);
   const cents = centsOf(got);
-  const canHours = !!day.shift_id && !!day.starts_at && !day.checking;
+  const canHours = day.why === 'worked' && !!day.shift_id && !!day.starts_at && !day.checking;
   const options = PROBLEMS.filter(({ value }) => value !== 'hours' || canHours);
   const early = kind === 'not_paid' && !day.can_say_not_paid;
   const needsWords = kind === 'other' || (kind === 'amount' && !last);
@@ -87,7 +88,7 @@ export function SubAsks({ day, now, onSent }: { day: DayPay; now: number; onSent
       </Text>
       <ChoiceTiles columns={2} options={options} selected={kind ? [kind] : []} onPress={pick} />
       {kind === 'hours' && (
-        <Animated.View entering={FadeIn.duration(180)}>
+        <Animated.View entering={soft(FadeIn.duration(180))}>
           <Card style={styles.card}>
             <View style={styles.says} accessible>
               <Text type="body" color="muted" style={styles.fill}>
@@ -102,7 +103,7 @@ export function SubAsks({ day, now, onSent }: { day: DayPay; now: number; onSent
         </Animated.View>
       )}
       {kind === 'amount' && last && (
-        <Animated.View entering={FadeIn.duration(180)}>
+        <Animated.View entering={soft(FadeIn.duration(180))}>
           <TextField name="got" label="What did you get?" placeholder="150" keyboardType="decimal-pad" value={got} onChangeText={(text) => (setGot(text), setWrong(null))} error={errorOf('got')} maxLength={9} />
           {cents !== null && cents > 0 && cents < last.cents && (
             <View style={styles.rest}>
@@ -111,9 +112,9 @@ export function SubAsks({ day, now, onSent }: { day: DayPay; now: number; onSent
           )}
         </Animated.View>
       )}
-      {early && <Note icon="clock">Give the school 3 days after the hours are agreed. After that you can tell them here.</Note>}
+      {early && <Note icon="clock">{`Give the school 3 days after ${day.why === 'worked' ? 'the hours are agreed' : 'they cancel'}. After that you can tell them here.`}</Note>}
       {kind && !early && (
-        <Animated.View entering={FadeIn.duration(180)}>
+        <Animated.View entering={soft(FadeIn.duration(180))}>
           <TextField
             name="words"
             label={needsWords ? 'Tell us more' : 'Anything to add? (optional)'}

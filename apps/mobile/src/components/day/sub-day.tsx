@@ -4,11 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { flowerOf } from '@/components/bench/flowers';
-import { Actions, call, directions, type Action } from '@/components/day/actions';
+import { Actions, directions, type Action } from '@/components/day/actions';
 import { Facts, type Fact } from '@/components/day/facts';
+import { GoingCard, GoingFooter } from '@/components/day/leaving-card';
 import { ReviewCard } from '@/components/day/review-card';
+import { toChat, useSchool } from '@/components/day/use-school';
 import { WeekStrip } from '@/components/day/week-strip';
 import { DayPayRow, usePayOf } from '@/components/pay/day-pay-row';
+import { ReportLink, toReport } from '@/components/safety/report-link';
 import { Button, TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -19,13 +22,13 @@ import { Colors, Radius } from '@/constants/theme';
 import { useDayAction, useDays, useDaysNow } from '@/lib/days';
 import { fetchDayPlan, saySure } from '@/lib/days-api';
 import { explainBriefly } from '@/lib/errors';
+import { offWords } from '@/lib/gone-wrong';
 import { haptics } from '@/lib/haptics';
-import { addressOf } from '@/lib/match';
-import { useMatches } from '@/lib/matches';
 import { placeInRow, settled, shortTime, spanWords, subPhase, timeOf } from '@/lib/on-shift';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
 import { dayInside, dayWords, hoursWords, payWords, sumWords, timeWords, todayAt, type DayPlan, type SubDay } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -47,26 +50,20 @@ export function SubDayPage({ day }: { day: SubDay }) {
 type PageProps = { day: SubDay; now: number };
 type PlanProps = { plan: DayPlan | null; problem: string | null; again: () => void };
 
-const toChat = (day: SubDay) => router.push({ pathname: '/chat/[id]', params: { id: day.match_id } });
-
-/** How to reach the school. The address and phone are only there while they are on its bench. */
-function useSchool(day: SubDay) {
-  const { matches } = useMatches();
-  const match = matches?.find(({ id }) => id === day.match_id);
-  const school = match?.status === 'bench' ? match.school : null;
-  const address = school && addressOf(school);
-  const phone = school?.phone ?? null;
-  const message: Action[] = match ? [{ icon: 'chat', label: 'Message', spoken: `Message ${day.school}`, onPress: () => toChat(day) }] : [];
-  const ring: Action[] = phone ? [{ icon: 'phone', label: 'Call', spoken: `Call ${day.school}`, onPress: () => call(phone) }] : [];
-  return { hasChat: !!match, person: school?.person ?? null, address, message, ring };
-}
-
 function Off({ day, now }: PageProps) {
   const { hasChat } = useSchool(day);
+  const owed = usePayOf(day.id, 'short_notice');
+  const when = dayInside(day.day, todayAt(now, day.offset));
   return (
-    <Screen gap={14} header={<PlainHeader title="Not needed any more" back="/days" />}>
-      <Text type="lead">{`${day.school} does not need a sub ${dayInside(day.day, todayAt(now, day.offset))}. This never counts against you.`}</Text>
-      {hasChat && <Button kind="secondary" label="Message them" onPress={() => toChat(day)} />}
+    <Screen gap={14} header={<PlainHeader title={day.school_paused ? 'This day is off' : 'Not needed any more'} back="/days" />}>
+      <Text type="lead">
+        {day.school_paused
+          ? `${day.school} is paused on Subloom for now, so you do not go in ${when}. We can't share why. This never counts against you.`
+          : `${offWords(day)} You do not go in ${when}. This never counts against you.`}
+      </Text>
+      {owed ? <DayPayRow pay={owed} /> : day.cancel?.short && !day.school_paused && <Note icon="cash">They did not add pay for the short notice.</Note>}
+      {hasChat && !day.school_paused && <Button kind="secondary" label="Message them" onPress={() => toChat(day)} />}
+      {day.school_paused && <TextLink icon="chat" label="Tell us something" onPress={() => toReport(day.match_id, day.id)} />}
     </Screen>
   );
 }
@@ -106,6 +103,7 @@ function Before({ day, now, soon, plan, problem, again }: PageProps & PlanProps 
       <Facts facts={facts} />
       <PlanProblem problem={problem} again={again} />
       {plan && <PlanCard plan={plan} />}
+      <ReportLink match={day.match_id} shift={day.id} />
     </Screen>
   );
 }
@@ -157,7 +155,9 @@ function ClockIn({ day }: { day: SubDay }) {
 
 /** With the class: who has an allergy, who picks up, and what comes next. */
 function OnShift({ day, now, waiting, plan, problem, again }: PageProps & PlanProps & { waiting: boolean }) {
-  const { message, ring } = useSchool(day);
+  const { message, ring, phone } = useSchool(day);
+  const leaving = !!day.times?.leaving;
+  const clockOut = () => router.push({ pathname: '/day/[id]/clock-out', params: { id: day.id } });
   const since = shortTime(day.times!.in_at!, day.offset);
   const until = shortTime(day.ends_at, day.offset);
   const { allergies, pickup } = plan?.kids ?? {};
@@ -170,8 +170,24 @@ function OnShift({ day, now, waiting, plan, problem, again }: PageProps & PlanPr
     <Screen
       gap={14}
       header={<PlainHeader title={plan?.room ?? 'Your class'} back="/days" />}
-      footer={<Button label="Clock out" onPress={() => router.push({ pathname: '/day/[id]/clock-out', params: { id: day.id } })} />}>
-      <Animated.View entering={FadeInDown.duration(260)}>
+      footer={
+        leaving ? (
+          <GoingFooter day={day} phone={phone} onClockOut={clockOut} />
+        ) : (
+          <>
+            <Button label="Clock out" onPress={clockOut} />
+            {!day.stop && now < Date.parse(day.ends_at) && <TextLink label="I need to leave early" onPress={() => router.push({ pathname: '/day/[id]/leave', params: { id: day.id } })} />}
+          </>
+        )
+      }>
+      {leaving && <GoingCard day={day} />}
+      {day.stop && !leaving && (
+        <Card style={styles.stop} accessible accessibilityLiveRegion="polite">
+          <Text type="big">Stay with the kids for now</Text>
+          <Text type="lead">{`${day.school} knows you have to stop today. Clock out once someone takes over. Your hours are saved, and you get paid for them.`}</Text>
+        </Card>
+      )}
+      <Animated.View entering={soft(FadeInDown.duration(260))}>
         <Card style={styles.hero}>
           <View style={styles.top} accessible accessibilityLiveRegion="polite">
             <View style={styles.tick}>
@@ -182,7 +198,7 @@ function OnShift({ day, now, waiting, plan, problem, again }: PageProps & PlanPr
               <Text type="lead">{waiting ? 'Saved here. We send it once you are online.' : `${day.school}, until ${until}`}</Text>
             </View>
           </View>
-          {message.length + ring.length > 0 && <Actions actions={[...message, ...ring]} />}
+          <Actions actions={[...message, ...ring, { icon: 'flag', label: 'Report', spoken: 'Report a safety concern', onPress: () => toReport(day.match_id, day.id) }]} />
         </Card>
       </Animated.View>
       <PlanProblem problem={waiting ? null : problem} again={again} />
@@ -200,7 +216,7 @@ function OnShift({ day, now, waiting, plan, problem, again }: PageProps & PlanPr
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Animated.View entering={FadeIn.duration(220)} style={styles.section}>
+    <Animated.View entering={soft(FadeIn.duration(220))} style={styles.section}>
       <Text type="note" accessibilityRole="header">
         {title}
       </Text>
@@ -270,6 +286,7 @@ function After({ day, now, forgot }: PageProps & { forgot: boolean }) {
       <Facts facts={[status]} />
       {owed && <DayPayRow pay={owed} />}
       <ReviewCard mine={day.review} theirs={day.their_review} who={day.school} />
+      <ReportLink match={day.match_id} shift={day.id} />
     </Screen>
   );
 }
@@ -298,6 +315,12 @@ function useDayPlan(shift: string, turn: string | null): PlanProps {
       current = false;
     };
   }, [shift, turn, tries]);
+  // Someone alone with a class should not have to think of trying again.
+  useEffect(() => {
+    if (!problem) return;
+    const timer = setTimeout(() => setTries((n) => n + 1), 10_000);
+    return () => clearTimeout(timer);
+  }, [problem, tries]);
   return { plan, problem, again: () => setTries((n) => n + 1) };
 }
 
@@ -316,7 +339,7 @@ function PlanCard({ plan: { steps, places, emergency, has_kids: hasKids }, at: c
   if (steps.length === 0 && !places && !emergency) return clock ? null : <Note icon="listing">No day plan yet. The school can still add one.</Note>;
   const going = clock ? steps.findLastIndex(({ at }) => at <= clock) : -1;
   return (
-    <Animated.View entering={FadeIn.duration(220)} style={styles.plan}>
+    <Animated.View entering={soft(FadeIn.duration(220))} style={styles.plan}>
       {steps.length > 0 && (
         <Card style={styles.steps}>
           <Text type="strong" accessibilityRole="header" style={styles.stepsTitle}>
@@ -350,6 +373,7 @@ function PlanCard({ plan: { steps, places, emergency, has_kids: hasKids }, at: c
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   hero: { gap: 12, borderColor: Colors.mintEdge, backgroundColor: Colors.selected, boxShadow: `0 3px 0 ${Colors.mintEdge}` },
+  stop: { gap: 3, borderColor: Colors.gold, backgroundColor: Colors.sun, boxShadow: `0 3px 0 ${Colors.sunEdge}` },
   quiet: { borderColor: Colors.line, backgroundColor: Colors.white, boxShadow: `0 3px 0 ${Colors.lineShade}` },
   top: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   tick: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: Colors.leaf },

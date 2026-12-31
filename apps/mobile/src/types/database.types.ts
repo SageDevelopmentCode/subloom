@@ -379,6 +379,7 @@ export type Database = {
           why: string
           zone: string
         }
+        ComputedFields: never
         Insert: {
           came_in: string
           cents: number
@@ -430,7 +431,7 @@ export type Database = {
           {
             foreignKeyName: "day_pay_shift_id_fkey"
             columns: ["shift_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "shifts"
             referencedColumns: ["id"]
           },
@@ -632,36 +633,87 @@ export type Database = {
           },
         ]
       }
+      match_report_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          report_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at: string
+          id: string
+          report_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_report_notes_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "match_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_reports: {
         Row: {
+          answer: string | null
+          checks: string[]
           created_at: string
+          danger: boolean
+          decide_warned_at: string | null
           handled_at: string | null
           handled_by: string | null
           id: string
           match_id: string
           note: string | null
+          read_at: string | null
+          read_warned_at: string | null
           reason: string
+          shift_id: string | null
           side: string
         }
         ComputedFields: never
         Insert: {
+          answer?: string | null
+          checks?: string[]
           created_at?: string
+          danger?: boolean
+          decide_warned_at?: string | null
           handled_at?: string | null
           handled_by?: string | null
           id?: string
           match_id: string
           note?: string | null
+          read_at?: string | null
+          read_warned_at?: string | null
           reason: string
+          shift_id?: string | null
           side: string
         }
         Update: {
+          answer?: string | null
+          checks?: string[]
           created_at?: string
+          danger?: boolean
+          decide_warned_at?: string | null
           handled_at?: string | null
           handled_by?: string | null
           id?: string
           match_id?: string
           note?: string | null
+          read_at?: string | null
+          read_warned_at?: string | null
           reason?: string
+          shift_id?: string | null
           side?: string
         }
         Relationships: [
@@ -677,6 +729,13 @@ export type Database = {
             columns: ["match_id"]
             isOneToOne: false
             referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_reports_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
             referencedColumns: ["id"]
           },
         ]
@@ -862,6 +921,43 @@ export type Database = {
           },
         ]
       }
+      pause_days: {
+        Row: {
+          at: string
+          how: string
+          pause_id: string
+          shift_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at: string
+          how: string
+          pause_id: string
+          shift_id: string
+        }
+        Update: {
+          at?: string
+          how?: string
+          pause_id?: string
+          shift_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pause_days_pause_id_fkey"
+            columns: ["pause_id"]
+            isOneToOne: false
+            referencedRelation: "team_pauses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pause_days_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pay_problems: {
         Row: {
           ended_at: string | null
@@ -992,6 +1088,107 @@ export type Database = {
           },
           {
             foreignKeyName: "saved_subs_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_closures: {
+        Row: {
+          day: string
+          id: string
+          made_at: string
+          made_by: string | null
+          school_id: string
+          undone_at: string | null
+          undone_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          id?: string
+          made_at: string
+          made_by?: string | null
+          school_id: string
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Update: {
+          day?: string
+          id?: string
+          made_at?: string
+          made_by?: string | null
+          school_id?: string
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_closures_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_cancels: {
+        Row: {
+          day: string
+          id: string
+          made_at: string
+          made_by: string | null
+          pay: string | null
+          reason: string | null
+          school_id: string
+          shift_id: string
+          short: boolean
+          sub_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          id?: string
+          made_at: string
+          made_by?: string | null
+          pay?: string | null
+          reason?: string | null
+          school_id: string
+          shift_id: string
+          short: boolean
+          sub_id?: string | null
+        }
+        Update: {
+          day?: string
+          id?: string
+          made_at?: string
+          made_by?: string | null
+          pay?: string | null
+          reason?: string | null
+          school_id?: string
+          shift_id?: string
+          short?: boolean
+          sub_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_cancels_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_cancels_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_cancels_sub_id_fkey"
             columns: ["sub_id"]
             isOneToOne: false
             referencedRelation: "subs"
@@ -1247,6 +1444,68 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shift_leaves: {
+        Row: {
+          back_at: string | null
+          how: string
+          leave_by: string | null
+          said_at: string
+          school_id: string
+          shift_id: string
+          sub_id: string
+          taken_at: string | null
+          taken_by: string | null
+          told_again_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          back_at?: string | null
+          how: string
+          leave_by?: string | null
+          said_at: string
+          school_id: string
+          shift_id: string
+          sub_id: string
+          taken_at?: string | null
+          taken_by?: string | null
+          told_again_at?: string | null
+        }
+        Update: {
+          back_at?: string | null
+          how?: string
+          leave_by?: string | null
+          said_at?: string
+          school_id?: string
+          shift_id?: string
+          sub_id?: string
+          taken_at?: string | null
+          taken_by?: string | null
+          told_again_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_leaves_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_leaves_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: true
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_leaves_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
             referencedColumns: ["id"]
           },
         ]
@@ -1530,17 +1789,22 @@ export type Database = {
           booked_at: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          check_lost_at: string | null
+          check_sub: string | null
+          check_told_at: string | null
           cover_id: string
           created_at: string
           day: string
           ends_at: string
           hourly_rate: number | null
           id: string
+          left_at: string | null
           match_id: string | null
           nobody_again_at: string | null
           nobody_at: string | null
           nobody_seen_at: string | null
           plan_b: string | null
+          rest_of: string | null
           school_id: string
           starts_at: string
           status: string
@@ -1552,17 +1816,22 @@ export type Database = {
           booked_at?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          check_lost_at?: string | null
+          check_sub?: string | null
+          check_told_at?: string | null
           cover_id: string
           created_at?: string
           day: string
           ends_at: string
           hourly_rate?: number | null
           id?: string
+          left_at?: string | null
           match_id?: string | null
           nobody_again_at?: string | null
           nobody_at?: string | null
           nobody_seen_at?: string | null
           plan_b?: string | null
+          rest_of?: string | null
           school_id: string
           starts_at: string
           status?: string
@@ -1573,17 +1842,22 @@ export type Database = {
           booked_at?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          check_lost_at?: string | null
+          check_sub?: string | null
+          check_told_at?: string | null
           cover_id?: string
           created_at?: string
           day?: string
           ends_at?: string
           hourly_rate?: number | null
           id?: string
+          left_at?: string | null
           match_id?: string | null
           nobody_again_at?: string | null
           nobody_at?: string | null
           nobody_seen_at?: string | null
           plan_b?: string | null
+          rest_of?: string | null
           school_id?: string
           starts_at?: string
           status?: string
@@ -1591,6 +1865,13 @@ export type Database = {
           teacher_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "shifts_check_sub_fkey"
+            columns: ["check_sub"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "shifts_cover_id_fkey"
             columns: ["cover_id"]
@@ -1603,6 +1884,13 @@ export type Database = {
             columns: ["match_id"]
             isOneToOne: false
             referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_rest_of_fkey"
+            columns: ["rest_of"]
+            isOneToOne: false
+            referencedRelation: "shifts"
             referencedColumns: ["id"]
           },
           {
@@ -2259,11 +2547,179 @@ export type Database = {
           },
         ]
       }
+      team_pauses: {
+        Row: {
+          answer: string | null
+          asked_at: string | null
+          call_at: string | null
+          decide_by: string
+          ended_as: string | null
+          ended_at: string | null
+          ended_by: string | null
+          id: string
+          made_at: string
+          made_by: string | null
+          person: string
+          question: string | null
+          report_id: string | null
+          said_at: string | null
+          school_id: string | null
+          sub_id: string | null
+          warned_at: string | null
+          words: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          asked_at?: string | null
+          call_at?: string | null
+          decide_by: string
+          ended_as?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          made_at: string
+          made_by?: string | null
+          person: string
+          question?: string | null
+          report_id?: string | null
+          said_at?: string | null
+          school_id?: string | null
+          sub_id?: string | null
+          warned_at?: string | null
+          words?: string | null
+        }
+        Update: {
+          answer?: string | null
+          asked_at?: string | null
+          call_at?: string | null
+          decide_by?: string
+          ended_as?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          made_at?: string
+          made_by?: string | null
+          person?: string
+          question?: string | null
+          report_id?: string | null
+          said_at?: string | null
+          school_id?: string | null
+          sub_id?: string | null
+          warned_at?: string | null
+          words?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_pauses_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_pauses_made_by_fkey"
+            columns: ["made_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_pauses_person_fkey"
+            columns: ["person"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_pauses_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "match_reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_pauses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_pauses_sub_id_fkey"
+            columns: ["sub_id"]
+            isOneToOne: false
+            referencedRelation: "subs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_asks: {
+        Row: {
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          kind: string
+          made_at: string
+          person: string
+          words: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind: string
+          made_at: string
+          person: string
+          words?: string | null
+        }
+        Update: {
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          made_at?: string
+          person?: string
+          words?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_asks_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_asks_person_fkey"
+            columns: ["person"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      add_short_pay: {
+        Args: {
+          pay: string
+          shift: string
+        }
+        Returns: undefined
+      }
+      add_to_report: {
+        Args: {
+          id: string
+          report: string
+          words: string
+        }
+        Returns: undefined
+      }
       alerts_sent: {
         Args: { ids: string[]; tickets?: Json }
         Returns: undefined
@@ -2311,12 +2767,36 @@ export type Database = {
         }
         Returns: undefined
       }
+      ask_for_call: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      ask_rest: {
+        Args: {
+          shift: string
+        }
+        Returns: string
+      }
       ask_school: {
         Args: { school: string; seen_rate: number }
         Returns: string
       }
+      ask_team: {
+        Args: {
+          kind: string
+          words?: string
+        }
+        Returns: undefined
+      }
       back_out: { Args: { reason?: string; shift: string }; Returns: undefined }
-      cancel_day: { Args: { shift: string }; Returns: undefined }
+      cancel_day: {
+        Args: {
+          pay?: string
+          reason?: string
+          shift: string
+        }
+        Returns: undefined
+      }
       clock_in: { Args: { at: string; shift: string }; Returns: undefined }
       clock_out: {
         Args: {
@@ -2328,23 +2808,42 @@ export type Database = {
         }
         Returns: undefined
       }
+      close_days: {
+        Args: {
+          days: string[]
+          pay?: string
+        }
+        Returns: Json
+      }
       confirm_week: { Args: Record<PropertyKey, never>; Returns: undefined }
       count_mark: {
         Args: { counts: boolean; mark: string }
         Returns: undefined
       }
       day_plan: { Args: { shift: string }; Returns: Json }
+      decide_report: {
+        Args: {
+          checks?: string[]
+          decision: string
+          report: string
+          to_other?: string
+          to_sender?: string
+        }
+        Returns: string
+      }
       documents_to_purge: {
         Args: Record<PropertyKey, never>
-        Returns: {
-          bucket: string
-          document_id: string
-          forget: boolean
-          path: string
-        }[]
+        Returns: { "bucket": string,"document_id": string,"forget": boolean,"path": string }[]
       }
       drop_devices: { Args: { gone: string[] }; Returns: undefined }
       end_match: { Args: { match: string }; Returns: undefined }
+      end_pause: {
+        Args: {
+          pause: string
+          words?: string
+        }
+        Returns: undefined
+      }
       find_schools: { Args: Record<PropertyKey, never>; Returns: Json }
       finish_time: {
         Args: { kind: string; match: string; skipped?: boolean }
@@ -2353,6 +2852,14 @@ export type Database = {
       forget_device: { Args: { token: string }; Returns: undefined }
       got_paid_anyway: { Args: { pay: string }; Returns: undefined }
       join_bench: { Args: { match: string }; Returns: undefined }
+      leave_early: {
+        Args: {
+          at?: string
+          how: string
+          shift: string
+        }
+        Returns: undefined
+      }
       list_activity: {
         Args: {
           about?: string
@@ -2378,17 +2885,35 @@ export type Database = {
         Args: { kind: string; match: string }
         Returns: undefined
       }
+      my_asks: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_days: { Args: Record<PropertyKey, never>; Returns: Json }
       my_inviters: { Args: Record<PropertyKey, never>; Returns: Json }
       my_known_invites: { Args: Record<PropertyKey, never>; Returns: Json }
       my_matches: { Args: Record<PropertyKey, never>; Returns: Json }
       my_opening: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_pause: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_pay: { Args: { year?: number }; Returns: Json }
+      my_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_saved_subs: { Args: Record<PropertyKey, never>; Returns: Json }
       my_teachers: { Args: Record<PropertyKey, never>; Returns: Json }
       offer_times: {
         Args: { kind: string; link?: string; match: string; times: string[] }
+        Returns: undefined
+      }
+      open_days: {
+        Args: {
+          days: string[]
+        }
         Returns: undefined
       }
       open_dispute: { Args: { dispute: string }; Returns: Json }
@@ -2407,11 +2932,10 @@ export type Database = {
         Returns: undefined
       }
       prepare_account_deletion: {
-        Args: { person: string }
-        Returns: {
-          bucket: string
-          path: string
-        }[]
+        Args: {
+          person: string
+        }
+        Returns: { "bucket": string,"path": string }[]
       }
       prepare_known_invite: {
         Args: {
@@ -2423,42 +2947,23 @@ export type Database = {
           person: string
           who?: string
         }
-        Returns: {
-          city: string
-          invite_id: string
-          person_name: string
-          remind: boolean
-          school_name: string
-          to_email: string
-          to_name: string
-        }[]
+        Returns: { "city": string,"invite_id": string,"person_name": string,"remind": boolean,"school_name": string,"to_email": string,"to_name": string }[]
       }
       prepare_match_email: {
-        Args: { kind: string; match: string; person: string }
-        Returns: {
-          city: string
-          days: string[]
-          hourly_rate: number
-          news: string
-          said_yes: boolean
-          school_name: string
-          sub_name: string
-          to_email: string
-          to_name: string
-          to_school: boolean
-        }[]
+        Args: {
+          kind: string
+          match: string
+          person: string
+        }
+        Returns: { "city": string,"days": string[],"hourly_rate": number,"news": string,"said_yes": boolean,"school_name": string,"sub_name": string,"to_email": string,"to_name": string,"to_school": boolean }[]
       }
       prepare_request_email: {
-        Args: { kind: string; person: string; request: string }
-        Returns: {
-          city: string
-          days: string[]
-          hourly_rate: number
-          school_name: string
-          sub_name: string
-          to_email: string
-          to_name: string
-        }[]
+        Args: {
+          kind: string
+          person: string
+          request: string
+        }
+        Returns: { "city": string,"days": string[],"hourly_rate": number,"school_name": string,"sub_name": string,"to_email": string,"to_name": string }[]
       }
       prepare_vouch: {
         Args: {
@@ -2469,14 +2974,7 @@ export type Database = {
           vouch_email?: string
           vouch_name?: string
         }
-        Returns: {
-          place_name: string
-          sub_name: string
-          title: string
-          to_email: string
-          to_name: string
-          vouch_id: string
-        }[]
+        Returns: { "place_name": string,"sub_name": string,"title": string,"to_email": string,"to_name": string,"vouch_id": string }[]
       }
       rate_school: {
         Args: { again: boolean; answers: Json; shift: string }
@@ -2487,6 +2985,12 @@ export type Database = {
         Returns: undefined
       }
       read_messages: { Args: { before?: number; match: string }; Returns: Json }
+      read_report: {
+        Args: {
+          report: string
+        }
+        Returns: undefined
+      }
       record_reference: {
         Args: {
           note?: string
@@ -2555,6 +3059,12 @@ export type Database = {
           sub: string
         }
         Returns: string
+      }
+      safety_of: {
+        Args: {
+          about: string
+        }
+        Returns: Json
       }
       save_check: {
         Args: { company: string; finished_on: string; match: string }
@@ -2632,6 +3142,18 @@ export type Database = {
         Args: { body: string; id: string; match: string }
         Returns: undefined
       }
+      send_report: {
+        Args: {
+          and_end?: boolean
+          danger?: boolean
+          id: string
+          match: string
+          note?: string
+          reason: string
+          shift?: string
+        }
+        Returns: boolean
+      }
       set_call_order: { Args: { orders: Json }; Returns: undefined }
       set_day: { Args: { day: string; free: boolean }; Returns: undefined }
       set_hire_step: {
@@ -2650,6 +3172,12 @@ export type Database = {
       }
       set_opening: {
         Args: { days: string[]; is_on: boolean }
+        Returns: undefined
+      }
+      settle_ask: {
+        Args: {
+          ask: string
+        }
         Returns: undefined
       }
       settle_dispute: {
@@ -2671,6 +3199,19 @@ export type Database = {
       }
       settle_report: { Args: { report: string }; Returns: undefined }
       settle_vouch: { Args: { answer: string }; Returns: undefined }
+      start_pause: {
+        Args: {
+          about: string
+          words?: string
+        }
+        Returns: string
+      }
+      stay_after_all: {
+        Args: {
+          shift: string
+        }
+        Returns: undefined
+      }
       sub_email: { Args: { sub: string }; Returns: string }
       sub_inviters: { Args: { sub: string }; Returns: Json }
       sub_is_here: { Args: { shift: string }; Returns: undefined }
@@ -2678,28 +3219,26 @@ export type Database = {
       sub_record: { Args: { sub: string }; Returns: Json }
       take_alerts: {
         Args: Record<PropertyKey, never>
-        Returns: {
-          body: string
-          expires_at: string
-          href: string
-          id: string
-          kind: string
-          title: string
-          to_email: string
-          to_name: string
-          tokens: string[]
-          tries: number
-          urgent: boolean
-        }[]
+        Returns: { "body": string,"expires_at": string,"href": string,"id": string,"kind": string,"title": string,"to_email": string,"to_name": string,"tokens": string[],"tries": number,"urgent": boolean }[]
       }
       take_back_known_invite: { Args: { invite: string }; Returns: undefined }
       take_back_request: { Args: { request: string }; Returns: undefined }
+      take_over: {
+        Args: {
+          shift: string
+        }
+        Returns: undefined
+      }
       take_tickets: {
         Args: Record<PropertyKey, never>
-        Returns: {
-          id: string
-          token: string
-        }[]
+        Returns: { "id": string,"token": string }[]
+      }
+      tell_paused: {
+        Args: {
+          pause: string
+          words: string
+        }
+        Returns: undefined
       }
       tell_pay_problem: {
         Args: {
@@ -2712,12 +3251,22 @@ export type Database = {
         }
         Returns: undefined
       }
+      tell_side: {
+        Args: {
+          words: string
+        }
+        Returns: undefined
+      }
       undo_paid: { Args: { batch: string }; Returns: undefined }
       use_plan_b: { Args: { plan: string; shift: string }; Returns: undefined }
       vouch_page: { Args: { token: string }; Returns: Json }
       vouch_sent: { Args: { vouch: string }; Returns: undefined }
       waiting_disputes: { Args: Record<PropertyKey, never>; Returns: Json }
       waiting_pay_problems: { Args: Record<PropertyKey, never>; Returns: Json }
+      waiting_people: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       waiting_reports: { Args: Record<PropertyKey, never>; Returns: Json }
       who_can: {
         Args: { days: string[]; part: string; teacher: string }

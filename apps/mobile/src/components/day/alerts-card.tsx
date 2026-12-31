@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { useAlertsState } from '@/lib/alerts';
+import { soft } from '@/lib/soft';
 
 /** Until alerts are on. Ten minutes go fast without them. */
 export function AlertsCard({ school }: { school: boolean }) {
@@ -14,7 +15,7 @@ export function AlertsCard({ school }: { school: boolean }) {
   if (state === null || state === 'on') return null;
   const off = state === 'off';
   return (
-    <Animated.View entering={FadeInDown.duration(240)} exiting={FadeOut.duration(160)}>
+    <Animated.View entering={soft(FadeInDown.duration(240))} exiting={FadeOut.duration(160)}>
       <Card style={styles.card}>
         <View style={styles.row} accessible>
           <Icon name="bell" size={24} color={Colors.waitInk} />

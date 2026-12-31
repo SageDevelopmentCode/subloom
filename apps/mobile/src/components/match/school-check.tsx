@@ -16,6 +16,7 @@ import { haptics } from '@/lib/haptics';
 import type { Match } from '@/lib/match';
 import { emailMatch, orderCheck, saveCheck } from '@/lib/match-api';
 import { report } from '@/lib/report';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { addToDraft } from '@/lib/use-chat';
 import { useMatchAction } from '@/lib/use-match-action';
@@ -121,12 +122,12 @@ export function SchoolCheck({ match }: { match: Match }) {
             <ChoiceRows options={DECISIONS} selected={decision} onPress={setDecision} />
           </Field>
           {decision === 'go' && (
-            <Animated.View entering={FadeIn.duration(180)} style={{ gap: 16 }}>
+            <Animated.View entering={soft(FadeIn.duration(180))} style={{ gap: 16 }}>
               <CheckFields answers={answers} />
             </Animated.View>
           )}
           {decision === 'no' && (
-            <Animated.View entering={FadeIn.duration(180)} style={{ gap: 14 }}>
+            <Animated.View entering={soft(FadeIn.duration(180))} style={{ gap: 14 }}>
               <Text type="lead">{`If the report could change your mind, do these first, in this order.`}</Text>
               <StepRows steps={notice(name)} />
               <Text type="body" color="muted">

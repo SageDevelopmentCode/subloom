@@ -6,6 +6,7 @@ import { flowerOf } from '@/components/bench/flowers';
 import { Opened } from '@/components/match/hire-path';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
+import { soft } from '@/lib/soft';
 import { DAYS, type Day } from '@/lib/week';
 
 /** One flower after another, slow enough to follow. */
@@ -54,7 +55,7 @@ export function DayBloom({ days, place, counts, move }: DayBloomProps) {
             <View style={styles.spot}>{opened ? <Opened art={flowerOf(place).art} move={playing} size={SIZE} /> : <View style={styles.dot} />}</View>
             {count !== undefined && (
               // A new number is a new pill, so it pops as it goes up.
-              <Animated.View key={count} entering={opened && playing ? ZoomIn.duration(260) : undefined} style={[styles.count, count === 0 && styles.gap]}>
+              <Animated.View key={count} entering={opened && playing ? soft(ZoomIn.duration(260)) : undefined} style={[styles.count, count === 0 && styles.gap]}>
                 <Text type="label" style={{ color: count === 0 ? Colors.waitInk : Colors.doneInk }} maxFontSizeMultiplier={1.2}>
                   {count}
                 </Text>

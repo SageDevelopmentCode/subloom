@@ -20,6 +20,7 @@ import { useMatches } from '@/lib/matches';
 import { ANSWERS, isLow, QUESTIONS, WENT_WELL, WENT_WRONG, type SchoolAnswer, type SchoolQuestion, type SubTag } from '@/lib/on-shift';
 import { useSession } from '@/lib/session';
 import { dayInside, hoursWords, todayAt, type SchoolDay, type SubDay } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 
@@ -119,7 +120,7 @@ function OfSub({ day, onSent }: { day: SchoolDay; onSent: () => void }) {
       <Text type="lead" color="muted">{`${day.teacher.room ?? day.teacher.name}, ${dayInside(day.day, todayAt(now, day.offset))}`}</Text>
       <PickStars count={stars} onPick={pick} />
       {stars > 0 && (
-        <Animated.View entering={FadeInDown.duration(240)} style={styles.more}>
+        <Animated.View entering={soft(FadeInDown.duration(240))} style={styles.more}>
           <View style={styles.part}>
             <Text type="strong">{`Ask ${name} again?`}</Text>
             <Segmented options={AGAIN} selected={again} onPress={setPicked} />

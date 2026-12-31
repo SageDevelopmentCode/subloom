@@ -1,5 +1,6 @@
 import type { Account } from '@/lib/account';
 import { firstUnfinished, lastQuestion } from '@/lib/questions';
+import { pauseOf } from '@/lib/safety';
 import { subFlow } from '@/lib/sub-questions';
 
 /**
@@ -18,7 +19,7 @@ export function landing(account: Account | null) {
     case 'declined':
       return ['/school/checklist'] as const;
     case 'approved':
-      return ['/home'] as const;
+      return [pauseOf(account) ? '/paused' : '/home'] as const;
   }
 
   const next = firstUnfinished(account) ?? lastQuestion();
@@ -35,7 +36,7 @@ function subLanding(account: Account) {
     case 'declined':
       return ['/sub/checklist'] as const;
     case 'approved':
-      return ['/home'] as const;
+      return [pauseOf(account) ? '/paused' : '/home'] as const;
   }
 
   const next = subFlow.firstUnfinished(account) ?? subFlow.lastQuestion();

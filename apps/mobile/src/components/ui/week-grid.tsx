@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 import { DAYS, toggleDay, toggleHalf, type Half, type Week } from '@/lib/week';
 
 type WeekGridProps = { week: Week; onChange: (week: Week) => void; wrong?: boolean };
@@ -60,7 +61,7 @@ export function WeekGrid({ week, onChange, wrong }: WeekGridProps) {
                       : { boxShadow: `0 3px 0 ${on ? Colors.leafDark : Colors.lineShade}` },
                   ]}>
                   {on ? (
-                    <Animated.View entering={ZoomIn.duration(160)}>
+                    <Animated.View entering={soft(ZoomIn.duration(160))}>
                       <Icon name="check" size={24} strokeWidth={3.2} color={Colors.white} />
                     </Animated.View>
                   ) : (

@@ -19,6 +19,7 @@ import { report } from '@/lib/report';
 import { weekIsFresh } from '@/lib/schools';
 import { confirmWeek } from '@/lib/schools-api';
 import { useSession } from '@/lib/session';
+import { soft } from '@/lib/soft';
 import { useLargeText } from '@/lib/use-large-text';
 import { useNow } from '@/lib/use-now';
 import { weekWords, type Week } from '@/lib/week';
@@ -79,7 +80,7 @@ export function StillRight({ sub, children }: { sub: Sub; children: (watered: nu
       <View style={styles.under}>
         {problem && <Problem>{problem}</Problem>}
         {fresh ? (
-          <Animated.View entering={FadeIn.duration(220)} style={styles.fresh} accessible>
+          <Animated.View entering={soft(FadeIn.duration(220))} style={styles.fresh} accessible>
             <Icon name="check" size={18} strokeWidth={3.2} color={Colors.leaf} />
             <Text type="note" style={styles.fill}>
               {`Right as of ${shortDay(saved ? new Date(now) : new Date(sub.week_confirmed_at))}. You show up higher.`}

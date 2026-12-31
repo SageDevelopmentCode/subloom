@@ -6,6 +6,7 @@ import { Facts } from '@/components/review/facts';
 import { History } from '@/components/review/history';
 import { Result } from '@/components/review/result';
 import styles from '@/components/review/review.module.css';
+import { SafetyCard } from '@/components/safety/safety-card';
 import { Badge, Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import {
@@ -21,12 +22,14 @@ import {
   statusOf,
 } from '@/lib/format';
 import { requireAdmin } from '@/lib/require-admin';
+import { getSafety } from '@/lib/safety';
 import { getSchool, type SchoolDetail } from '@/lib/schools';
 import { nextWaiting } from '@/lib/todo';
 import { proofName } from '@mobile/lib/proofs';
 import { daysWords, type Day } from '@mobile/lib/week';
 import { stateName } from '@mobile/lib/us-states';
 import { formatPhone } from '@mobile/lib/validate';
+import { phoneOf } from '@/lib/phone';
 
 import { sendAgain } from './actions';
 import { ReviewForm } from './review-form';
@@ -37,14 +40,16 @@ export const metadata: Metadata = { title: 'School' };
 
 export default async function SchoolPage({ params, searchParams }: Props) {
   await requireAdmin();
-  const school = await getSchool((await params).id);
+  const { id } = await params;
+  const school = await getSchool(id);
   if (!school) notFound();
+  const safety = await getSafety(id);
 
   const status = statusOf(school.status);
   const justDone = !!(await searchParams).done && school.reviews[0]?.decision === school.status;
   const next = justDone ? await nextWaiting(school.id) : null;
   const toDo = justDone || school.status === 'in_review';
-  const canDecide = school.status === 'in_review' || school.status === 'declined';
+  const canDecide = school.status === 'in_review' || school.status === 'approved' || school.status === 'declined';
 
   return (
     <>
@@ -54,6 +59,7 @@ export default async function SchoolPage({ params, searchParams }: Props) {
       <header className={styles.head}>
         <h1>{school.name ?? 'No name yet'}</h1>
         <Badge tone={status.tone}>{status.label}</Badge>
+        {safety.pause && !safety.pause.ended_at && <Badge tone="fix">Paused by us</Badge>}
         {school.status === 'in_review' && <span className="muted">Waiting {howLong(school.submitted_at!)}</span>}
         <Link href={`/activity?about=${school.id}`} className={styles.more}>
           See activity
@@ -61,6 +67,8 @@ export default async function SchoolPage({ params, searchParams }: Props) {
       </header>
 
       <Result signUp={school} justDone={justDone} next={next} sendAgain={sendAgain} />
+
+      <SafetyCard about={school.id} name={school.name ?? 'this school'} status={school.status} phone={phoneOf(school.owner?.phone)} safety={safety} />
 
       {canDecide && (
         // A new submission starts with nothing ticked.
@@ -157,6 +165,8 @@ function Days({ days }: { days: SchoolDetail['days'] }) {
           ['Covered', `${days.covered}`],
           ['Late cancels by subs', `${days.late_cancels}`],
           ['Subs who did not come', `${days.no_shows}`],
+          ['Late cancels by the school', `${days.cancelled_late}`],
+          ['Days it was closed', `${days.closed_days}`],
           ['Reviews from subs', `${days.reviews}`],
         ]}
       />

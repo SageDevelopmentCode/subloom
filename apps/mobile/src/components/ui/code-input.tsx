@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 
 export const CODE_LENGTH = 6;
 
@@ -81,7 +82,7 @@ export function CodeInput({
       focus={() => input.current?.focus()}
       aside={
         status === 'checking' ? (
-          <Animated.View entering={FadeIn.delay(200)} style={styles.status}>
+          <Animated.View entering={soft(FadeIn.delay(200))} style={styles.status}>
             <ActivityIndicator size="small" color={Colors.leaf} />
             <Text type="small">Checking</Text>
           </Animated.View>

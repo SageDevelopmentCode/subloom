@@ -2,6 +2,9 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Facts } from '@/components/day/facts';
+import { AskForCall } from '@/components/sign-up/ask-for-call';
+import { TurnedDown } from '@/components/sign-up/turned-down';
 import { BackButton, Button, TextLink } from '@/components/ui/button';
 import { Badge, Card } from '@/components/ui/card';
 import { Callout, Problem } from '@/components/ui/notice';
@@ -13,6 +16,7 @@ import { canEdit, signUpOf, type Account, type Side } from '@/lib/account';
 import { STEPS, type Step } from '@/lib/flow';
 import { land } from '@/lib/land';
 import { schoolFlow } from '@/lib/questions';
+import { photoTips } from '@/lib/safety';
 import { moveSchool } from '@/lib/school-api';
 import { moveSub } from '@/lib/sub-api';
 import { subFlow } from '@/lib/sub-questions';
@@ -45,11 +49,14 @@ export function Checklist({ side, title, steps, summary, later, declined, stops,
   const sent = status === 'in_review' || status === 'waitlist';
   useWatch(sent ? `/${side}/review` : status === 'declined' ? `/${side}/checklist` : null);
   if (!account) return null;
+  if (status === 'declined') return <TurnedDown side={side} account={account} fallback={declined} />;
 
   const { firstUnfinished, isStepAsked, isStepDone, lastQuestion, stepStart } = side === 'sub' ? subFlow : schoolFlow;
   const signUp = signUpOf(account);
   const editable = canEdit(account);
+  const tips = status === 'needs_more' ? photoTips(signUp?.status_note) : [];
   const next = firstUnfinished(account) ?? lastQuestion();
+  const left = (Object.keys(steps).map(Number) as Step[]).filter((step) => isStepAsked(account, step) && !isStepDone(account, step)).length;
 
   async function takeBack() {
     setAsking(false);
@@ -66,8 +73,8 @@ export function Checklist({ side, title, steps, summary, later, declined, stops,
         <View style={styles.header}>
           {sent && <BackButton fallback={`/${side}/review`} />}
           <View style={styles.fill}>
-            {editable && <Text type="small">{status === 'needs_more' ? 'Almost there' : 'Welcome back'}</Text>}
-            <Text type="screenTitle">{sent ? 'Your answers' : title}</Text>
+            {editable && <Text type="small">{status !== 'needs_more' ? 'Welcome back' : left > 1 ? 'Almost there' : 'Almost there. The rest is done'}</Text>}
+            <Text type="screenTitle">{sent ? 'Your answers' : status === 'needs_more' ? 'We need one more thing' : title}</Text>
             {editable && <Text type="small">Tap a step to open it</Text>}
           </View>
         </View>
@@ -97,7 +104,7 @@ export function Checklist({ side, title, steps, summary, later, declined, stops,
           {signUp?.status_note ?? 'We need one more thing. Check your steps, then send it again.'}
         </Callout>
       )}
-      {status === 'declined' && <Callout icon="alert">{signUp?.status_note ?? declined}</Callout>}
+      {tips.length > 0 && <Facts facts={tips.map((title) => ({ icon: 'camera', tint: 0, title }))} />}
       <Card style={styles.list}>
         <Text type="bodyBold">Your details</Text>
         {STEPS.map((step) => {
@@ -125,8 +132,6 @@ export function Checklist({ side, title, steps, summary, later, declined, stops,
               <Badge label="Waitlist" tone="wait" />
             ) : status === 'needs_more' ? (
               <Badge label="Needs you" tone="wait" />
-            ) : status === 'declined' ? (
-              <Badge label="Not approved" tone="fix" />
             ) : (
               <Badge label="After you send" tone="idle" />
             )
@@ -134,6 +139,7 @@ export function Checklist({ side, title, steps, summary, later, declined, stops,
         />
       </Card>
       {children}
+      {status === 'needs_more' && <AskForCall phone={account.profile.phone} />}
       <TextLink label="Sign out" busyLabel="Signing out" busy={leaving} onPress={leave} />
 
       <Sheet open={asking} title="Change your answers?" onClose={() => setAsking(false)}>

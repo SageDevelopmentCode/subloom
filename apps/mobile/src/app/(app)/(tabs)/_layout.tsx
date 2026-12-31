@@ -8,6 +8,7 @@ import { Colors, Radius } from '@/constants/theme';
 import { useToAnswer } from '@/lib/days';
 import { haptics } from '@/lib/haptics';
 import { useMatches } from '@/lib/matches';
+import { useIsHeld } from '@/lib/use-held';
 import { usePayToDo } from '@/lib/pays';
 import { useSession } from '@/lib/session';
 
@@ -18,17 +19,20 @@ export default function TabsLayout() {
   const days = useToAnswer();
   const pay = usePayToDo();
   const insets = useSafeAreaInsets();
+  // Someone who is paused only comes here for what they are owed, and goes straight back.
+  const held = useIsHeld();
   const school = account?.profile.role === 'school';
   const news = matches?.filter(({ unseen }) => unseen).length ?? 0;
 
   return (
     <Tabs
+      backBehavior={held ? 'none' : 'firstRoute'}
       screenListeners={{ tabPress: haptics.select }}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: Colors.cream },
         // Room for the words on a phone with a home button too.
-        tabBarStyle: [styles.bar, { height: BAR + insets.bottom, paddingBottom: insets.bottom }],
+        tabBarStyle: held ? styles.gone : [styles.bar, { height: BAR + insets.bottom, paddingBottom: insets.bottom }],
         tabBarItemStyle: styles.item,
       }}>
       <Tabs.Screen name="home" options={school ? tab('Bench', 'leaf') : tab('Profile', 'person')} />
@@ -63,6 +67,7 @@ const BAR = 62;
 
 const styles = StyleSheet.create({
   bar: { backgroundColor: Colors.white, borderTopWidth: 1.5, borderTopColor: Colors.line, elevation: 0, shadowOpacity: 0 },
+  gone: { display: 'none' },
   item: { paddingTop: 5 },
   icon: { width: 58, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
   on: { backgroundColor: Colors.mint },

@@ -31,6 +31,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
   const span = (from: string, to: string) => `${time(from)} to ${time(to)}`;
   const date = (day: string, weekday?: 'long') => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday, month: weekday ? 'long' : 'short', day: 'numeric' }).format(new Date(day));
   const open = !found.ended_at;
+  const short = found.why === 'short_notice';
   const owed = Math.max(found.cents - found.paid_cents, 0);
 
   return (
@@ -39,7 +40,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
         <Icon name="back" size={20} /> To do
       </Link>
       <header className={styles.head}>
-        <h1>{`Pay for ${date(found.day, 'long')}`}</h1>
+        <h1>{`${short ? 'Short-notice pay' : 'Pay'} for ${date(found.day, 'long')}`}</h1>
         <Badge tone={open ? 'wait' : 'done'}>{PAY_PROBLEMS[kind]}</Badge>
         {open && <span className="muted">Waiting {howLong(found.made_at)}</span>}
       </header>
@@ -90,7 +91,8 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
           <h2>What we know</h2>
           <Facts
             rows={[
-              ['Agreed hours', span(found.came_in, found.went_out)],
+              ...(short ? ([['What it is for', 'The school cancelled less than 24 hours before, and chose to pay']] as [string, string][]) : []),
+              [short ? 'Hours it pays' : 'Agreed hours', span(found.came_in, found.went_out)],
               ['Pay', `${moneyWords(found.cents)}, at $${found.rate} an hour`],
               ['Still owed', owed > 0 ? moneyWords(owed) : 'Nothing'],
               ...(found.payments.length === 0

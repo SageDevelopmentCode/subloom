@@ -213,7 +213,7 @@ select is(jsonb_array_length(public.waiting_reports()), 1, 'which takes it off t
 reset role;
 create temp table posts as select url, convert_from(body, 'UTF8') as body from net.http_request_queue;
 select is((select count(*) from posts where url = 'http://signups.test/hook'), 2::bigint, 'both are posted to the sign-ups channel');
-select is((select count(*) from posts where body like '%Safety report about a chat. Read it now.%'), 1::bigint, 'and the unsafe one says so');
+select is((select count(*) from posts where body like '%Safety report. Read it now.%'), 1::bigint, 'and the unsafe one says so');
 select is((select count(*) from posts where body like '%/reports/' || (select id from seen) || '%'), 1::bigint, 'with a link to it');
 select is((select count(*) from posts where body ~* 'money|sam|kim|lastname|alvarez'), 0::bigint, 'and never who it was or what they wrote');
 

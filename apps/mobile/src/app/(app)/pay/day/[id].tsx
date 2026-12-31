@@ -39,18 +39,19 @@ function OneDay({ day }: { day: DayPay }) {
   const open = openProblem(day);
   const waits = day.payments.find(({ status }) => status === 'marked');
   const settled = owed === 0 && !waits && !day.checking && day.paid_cents > 0;
+  const short = day.why === 'short_notice';
   const them = school ? firstName(day.name) : 'The school';
 
   async function gotIt() {
     if (await run('got', 'saying that pay arrived', () => gotPaidAnyway(day.id))) haptics.success();
   }
   const steps: Step[] = [
-    { label: 'Hours agreed', icon: 'clock', state: day.checking ? 'now' : 'done' },
+    short ? { label: 'Day cancelled', icon: 'calendar', state: 'done' } : { label: 'Hours agreed', icon: 'clock', state: day.checking ? 'now' : 'done' },
     { label: school ? 'You pay' : 'The school pays', icon: 'cash', state: day.checking ? 'next' : owed > 0 ? 'now' : 'done' },
     { label: school ? `${them} confirms` : 'You got it', icon: 'leaf', state: settled ? 'done' : owed === 0 && waits ? 'now' : 'next' },
   ];
   const facts: Fact[] = [
-    { icon: 'clock', tint: 1, title: spanWords({ from: day.came_in, to: day.went_out }, day.offset), line: workedWords(day) },
+    { icon: 'clock', tint: 1, title: short ? `${school ? 'You' : 'They'} cancelled this day late` : spanWords({ from: day.came_in, to: day.went_out }, day.offset), line: workedWords(day) },
     ...day.payments.map((payment): Fact => ({ icon: howOf(payment.how)?.icon ?? 'cash', tint: payment.status === 'missing' ? 2 : 4, title: `${moneyWords(payment.cents)}${payment.how ? ` ${howOf(payment.how)!.by}` : ''}`, line: `${dateWords(payment.paid_on)} · ${SAYS[payment.status]}` })),
   ];
   const toProblem = () => router.push({ pathname: '/pay/problem/[id]', params: { id: day.id } });

@@ -27,6 +27,7 @@ import { BackButton } from '@/components/ui/button';
 import { FieldRegistryContext, type FieldTarget } from '@/components/ui/field';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter, MaxFormWidth } from '@/constants/theme';
+import { soft } from '@/lib/soft';
 
 export type ScreenHandle = {
   /** Brings a field into view, puts the cursor in it if it has one, and reads out the problem. */
@@ -160,7 +161,7 @@ export function Screen({ header, footer, smallPrint, belowFooter, gap = 16, hero
         </KeyboardAwareScrollView>
         {pastHero && (
           <Animated.View
-            entering={FadeIn.duration(140)}
+            entering={soft(FadeIn.duration(140))}
             exiting={FadeOut.duration(140)}
             pointerEvents="none"
             style={[styles.statusBar, { height: insets.top + (bar ? BAR : 0) }, bar && styles.barBack]}>

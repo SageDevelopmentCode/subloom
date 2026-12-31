@@ -13,6 +13,7 @@ import { land } from '@/lib/land';
 import { landing } from '@/lib/next-route';
 import { markOpeningSeen, openingSeen } from '@/lib/opening-seen';
 import { useSession } from '@/lib/session';
+import { soft } from '@/lib/soft';
 
 /** The opening animation. It then sends each person to where they left off. */
 export default function OpeningScreen() {
@@ -63,7 +64,7 @@ export default function OpeningScreen() {
           </>
         )}
         {played && isLoading && (
-          <Animated.View entering={FadeIn.delay(600)}>
+          <Animated.View entering={soft(FadeIn.delay(600))}>
             <ActivityIndicator color={Colors.leafDark} accessibilityLabel="Loading" />
           </Animated.View>
         )}

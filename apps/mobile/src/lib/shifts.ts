@@ -1,6 +1,8 @@
 // Days a teacher is out, from both sides. Every time is said in the school's own time, wherever this phone is.
+import type { Cancel } from '@/lib/gone-wrong';
 import { canAnswerMark, comingWords, schoolPhase, subPhase, toCount, type Mark, type Review, type SubRating, type Times } from '@/lib/on-shift';
 import { moneyWords, payCents } from '@/lib/rate';
+import type { Lost } from '@/lib/safety';
 import { firstName } from '@/lib/sub-options';
 import { and } from '@/lib/week';
 
@@ -32,6 +34,8 @@ export type SchoolDay = Hours & {
   split: boolean;
   match_id: string | null;
   name: string | null;
+  /** The sub's, only while they are there. */
+  phone?: string | null;
   rate: number | null;
   booked_at: string | null;
   asked_at: string | null;
@@ -50,6 +54,21 @@ export type SchoolDay = Hours & {
   can_review: boolean;
   /** Everyone who was booked for it and did not come. The newest first. */
   marks: Mark[];
+  /** The last sub a pause by our team took from this day. */
+  lost?: Lost | null;
+  /** It went off while our team had this school paused. */
+  off_by_team?: boolean;
+  /** The sub had to stop in the middle of the day. */
+  left_at?: string | null;
+  /** This is what is left of another day, or that day has a rest of its own. */
+  rest_of?: string | null;
+  rest?: string | null;
+  /** It lost its sub once, and has another one now. */
+  again?: boolean;
+  /** Why the school called it off, and what that pays. */
+  cancel?: Cancel | null;
+  /** The background check of this sub does not reach this day. `late`: we ask the next one. */
+  check?: { runs_out: string; renew_by: string; late: boolean } | null;
 };
 
 /** A school asks this sub. */
@@ -69,6 +88,8 @@ export type Ask = {
   offset: number;
   /** Why it can't be answered any more. */
   why: 'covered' | 'cancelled' | 'over' | 'busy' | null;
+  /** When someone else said yes. Never who. */
+  covered_at?: string | null;
   steps: string[];
   days: (Hours & { id: string; open: boolean })[];
 };
@@ -85,14 +106,22 @@ export type SubDay = Hours & {
   miles: number | null;
   cancelled_at: string | null;
   arrive: string | null;
+  /** The school's, only while they are there. */
+  phone?: string | null;
   has_plan: boolean;
   times: Times | null;
   review: Review | null;
   their_review: Review | null;
   can_review: boolean;
+  /** Our team asked them to stop while they are there. */
+  stop?: boolean;
+  /** Off, because our team paused the school. */
+  school_paused?: boolean;
+  /** Why the school called it off, and what that pays. */
+  cancel?: Cancel | null;
 };
 
-export type SchoolDays = { now: string; offset: number; days: SchoolDay[] };
+export type SchoolDays = { now: string; offset: number; days: SchoolDay[]; /** Days the school is closed, from today on. */ closed?: string[] };
 export type SubDays = { now: string; offset: null; asks: Ask[]; days: SubDay[]; /** Days a school says they did not work. */ marks: Mark[]; /** How many days they have worked. */ done: number; rating: SubRating | null };
 
 export type Step = { at: string; what: string };
@@ -130,7 +159,7 @@ const WHOLE_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'J
 const there = (time: string | number, offset: number) => new Date(new Date(time).getTime() + offset * MINUTE);
 /** A day such as "2027-01-04", read the same way. */
 const dateOf = (day: string) => new Date(`${day}T00:00:00Z`);
-const plusDays = (day: string, days: number) => new Date(dateOf(day).getTime() + days * DAY).toISOString().slice(0, 10);
+export const plusDays = (day: string, days: number) => new Date(dateOf(day).getTime() + days * DAY).toISOString().slice(0, 10);
 
 /** Which day it is at the school. */
 export const todayAt = (now: number, offset: number) => there(now, offset).toISOString().slice(0, 10);
@@ -193,6 +222,9 @@ export function daysWords(days: readonly string[], today: string): string {
     })
   )!;
 }
+
+/** The same inside a sentence: "today", "Jan 28 and 29". */
+export const daysInside = (days: readonly string[], today: string) => (days.length === 1 ? dayInside(days[0], today) : daysWords(days, today));
 
 /** Days a teacher can be out, today first when it is a school day. */
 export function schoolDays(today: string, count: number): string[] {
@@ -266,6 +298,15 @@ export const milesWords = (miles: number | null) => (miles === null ? null : mil
 /** "Ms. Rivera", and the room when there is one. */
 export const teacherLine = ({ teacher: { name, room } }: Pick<SchoolDay, 'teacher'>) => [name, room].filter(Boolean).join(' · ');
 
+/** The sub who is there has to stop, and the school has to find someone now. */
+export const mustTakeOver = (day: SchoolDay, now: number) => day.lost?.how === 'stop' && !day.lost.back && schoolPhase(day, now) === 'here';
+
+/** The sub said they have to leave, and nobody said yet that someone is with the kids. */
+export const needsTakeOver = (day: Pick<SchoolDay, 'status' | 'times' | 'ends_at'>, now: number) => day.status === 'booked' && !!day.times?.leaving && !day.times.leaving.taken_at && !isOver(day, now);
+
+/** A day the pause of this school took, with time left to ask again. */
+export const canAskAgain = (day: SchoolDay, now: number) => day.status === 'cancelled' && Date.parse(day.ends_at) - now > 45 * MINUTE;
+
 export const isOver = ({ ends_at }: Pick<Hours, 'ends_at'>, now: number) => Date.parse(ends_at) <= now;
 
 /** The days asked for with this one that stand where it stands: still asking, or with the same sub. */
@@ -276,7 +317,8 @@ export const daysWith = (days: readonly SchoolDay[], day: SchoolDay): SchoolDay[
 export function needsSchool(day: SchoolDay, now: number): boolean {
   if (toCount(day.marks)) return true;
   if (day.status === 'nobody') return !isOver(day, now);
-  return day.status === 'booked' && ['missing', 'check', 'answered'].includes(schoolPhase(day, now));
+  if (day.check && !day.check.late) return true;
+  return day.status === 'booked' && (['missing', 'check', 'answered'].includes(schoolPhase(day, now)) || mustTakeOver(day, now) || needsTakeOver(day, now));
 }
 
 /** The sub has to do or say something about this day. */
@@ -289,7 +331,7 @@ export function needsSub(day: SubDay, now: number): boolean {
 export function subLine(day: SubDay, now: number): string {
   const phase = subPhase(day, now);
   if (phase === 'soon') return 'You can clock in now';
-  if (phase === 'on') return 'You are in';
+  if (phase === 'on') return day.times?.leaving?.taken_at ? 'You can go now' : day.stop || day.times?.leaving ? 'Stay with the kids for now' : 'You are in';
   if (phase === 'forgot') return day.times?.in_at ? 'You did not clock out' : 'You did not clock in';
   if (phase === 'before') return payWords(day.rate, [day]);
   if (day.times?.state === 'changed') return 'Your hours were changed';
@@ -301,11 +343,11 @@ export function subLine(day: SubDay, now: number): string {
 export function inGroups(days: readonly SchoolDay[], now: number): { yours: SchoolDay[]; asking: SchoolDay[]; ready: SchoolDay[]; over: SchoolDay[] } {
   const sooner = [...days].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const yours = sooner.filter((day) => needsSchool(day, now));
-  const open = sooner.filter((day) => !yours.includes(day) && day.status !== 'cancelled' && !isOver(day, now));
+  const open = sooner.filter((day) => !yours.includes(day) && (day.status !== 'cancelled' || (day.off_by_team && canAskAgain(day, now))) && !isOver(day, now));
   return {
     yours,
     asking: open.filter(({ status }) => status === 'asking'),
-    ready: open.filter(({ status }) => status === 'booked' || status === 'handled'),
+    ready: open.filter(({ status }) => status !== 'asking'),
     over: sooner.filter((day) => !yours.includes(day) && !open.includes(day)).reverse(),
   };
 }
@@ -322,7 +364,7 @@ export function dayLine(day: SchoolDay, now: number): string {
   const name = day.name ? firstName(day.name) : 'A sub';
   const mark = toCount(day.marks);
   if (mark) return `${mark.name} cancelled late`;
-  if (day.status === 'cancelled') return 'Cancelled';
+  if (day.status === 'cancelled') return day.off_by_team ? (canAskAgain(day, now) ? 'Went off. Ask again?' : 'Went off') : 'Cancelled';
   if (day.status === 'booked') return bookedLine(day, name, now);
   if (day.status === 'nobody') return isOver(day, now) ? 'Nobody could come' : 'No one is free. Pick a backup';
   if (day.status === 'handled') return PLAN_B.find(({ value }) => value === day.plan_b)?.done ?? 'You have a plan';
@@ -334,9 +376,11 @@ export function dayLine(day: SchoolDay, now: number): string {
 
 function bookedLine(day: SchoolDay, name: string, now: number): string {
   const phase = schoolPhase(day, now);
+  if (needsTakeOver(day, now)) return day.times!.out_at ? `${name} has left. Who is with the kids?` : `${name} has to leave. Take over`;
+  if (day.check && !day.check.late) return `${name} needs a new check ${day.check.renew_by === todayAt(now, day.offset) ? 'today' : `by ${dayInside(day.check.renew_by, todayAt(now, day.offset))}`}`;
   if (phase === 'coming') return comingWords(day.times, name, day.offset, now) ?? `${name} is coming`;
   if (phase === 'missing') return `${name} is not here yet`;
-  if (phase === 'here') return `${name} is here`;
+  if (phase === 'here') return mustTakeOver(day, now) ? `${name} has to stop. Take over now` : `${name} is here`;
   if (phase === 'check') return 'Are the hours right?';
   if (phase === 'answered') return `${name} sees the hours differently`;
   if (phase === 'changed') return `${name} is checking the hours`;
@@ -410,10 +454,22 @@ export function askTitle(ask: Ask, now: number): string {
   return days.length === 1 ? `Can you cover ${dayInside(days[0], today)}?` : `Can you cover ${days.length} days?`;
 }
 
+/** When they were asked, when their time ended and when someone else said yes, so it is clear why it is gone. */
+export function askTimes(ask: Ask, now: number): { icon: 'send' | 'clock' | 'check'; tint: number; title: string; line: string }[] {
+  if (ask.why !== 'covered' || !ask.covered_at) return [];
+  const at = (iso: string) => byWords(iso, ask.offset, now).replace(/^./, (first) => first.toUpperCase());
+  const ended = Date.parse(ask.answer_by) <= Date.parse(ask.covered_at);
+  return [
+    { icon: 'send', tint: 2, title: 'We asked you', line: at(ask.asked_at) },
+    ...(ended ? [{ icon: 'clock', tint: 1, title: 'Your time to answer ended', line: at(ask.answer_by) } as const] : []),
+    { icon: 'check', tint: 4, title: 'The school covered the day', line: at(ask.covered_at) },
+  ];
+}
+
 /** Why a request is over, kindly. */
 export function whyWords(ask: Ask): { title: string; line: string } {
   if (ask.status === 'yes') return { title: 'You said yes', line: 'This day is on your list.' };
-  if (ask.why === 'covered') return { title: 'Already covered', line: 'Someone else said yes first. This does not count against you.' };
+  if (ask.why === 'covered') return { title: 'Already covered', line: 'Someone else said yes first. This does not count against you, and other schools can still ask you.' };
   if (ask.why === 'cancelled') return { title: 'Not needed any more', line: 'The school found another way. This does not count against you.' };
   if (ask.why === 'busy') return { title: 'You are booked then', line: 'You have another day at that time.' };
   if (ask.why === 'over') return { title: 'This day is over', line: 'There is nothing to answer any more.' };

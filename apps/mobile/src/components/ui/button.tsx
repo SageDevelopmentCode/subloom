@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 import { useSettled } from '@/lib/use-settled';
 
 type ButtonProps = {
@@ -67,7 +68,7 @@ export function Button({
       ]}>
       {showBusy && <ActivityIndicator color={ink} />}
       {done && (
-        <Animated.View entering={ZoomIn.duration(180)}>
+        <Animated.View entering={soft(ZoomIn.duration(180))}>
           <Icon name="check" color={ink} strokeWidth={3.4} />
         </Animated.View>
       )}

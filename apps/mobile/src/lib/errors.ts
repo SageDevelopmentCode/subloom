@@ -65,6 +65,17 @@ export function explain(error: unknown): string {
   if (hint === 'amount_odd') return 'Enter what you got. It has to be less than the full amount.';
   if (hint === 'same_hours') return 'Those are the hours we already have.';
   if (hint === 'already_told') return 'You already told them. See what they say first.';
+  if (hint === 'held') return 'Our team has you paused, so this has to wait. See what you can do now.';
+  if (hint === 'sub_away') return 'This sub is not available right now.';
+  if (hint === 'not_available') return 'They are not available right now. We can\'t share why.';
+  if (hint === 'report_closed') return 'This report is closed. If there is something new, send a new one.';
+  if (hint === 'pause_over') return 'This pause is over. Close the app and open it again.';
+  if (hint === 'school_closed') return 'Your school is closed that day. Open it first, in Days.';
+  if (hint === 'pay_choice') return 'A day starts in less than 24 hours now. Say if you pay for the short notice.';
+  if (hint === 'not_in') return 'You are not clocked in yet, so nobody expects you to stay.';
+  if (hint === 'taken_over') return 'Someone is with the kids already, so you can go.';
+  if (hint === 'rest_taken') return 'Someone said yes to the rest of the day. Stay until they are there.';
+  if (hint === 'too_little_left') return 'The day is almost over, so nobody can come in time. Ask someone at your school.';
   if (hint === 'code_not_sent') return 'We could not send your code. Your answers are safe. Try again in a few minutes.';
 
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || status === 429) {
@@ -89,6 +100,8 @@ export function isExpected(error: unknown): boolean {
     ...['day_booked', 'day_over', 'day_gone', 'day_started', 'already_out', 'teacher_gone', 'teacher_has_day', 'too_many_teachers'],
     ...['ask_gone', 'already_booked', 'check_ran_out', 'day_going', 'sub_is_in', 'wait_a_little', 'too_early', 'times_odd', 'review_closed', 'answer_late'],
     ...['pay_changed', 'pay_gone', 'pay_answered', 'pay_too_soon', 'date_odd', 'amount_odd', 'same_hours', 'already_told'],
+    ...['held', 'sub_away', 'not_available', 'report_closed', 'pause_over'],
+    ...['school_closed', 'pay_choice', 'not_in', 'taken_over', 'rest_taken', 'too_little_left'],
   ];
   return answered.includes(hint) || code === 'email_address_invalid' || isOffline(error);
 }

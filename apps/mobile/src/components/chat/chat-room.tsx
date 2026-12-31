@@ -85,7 +85,7 @@ export function ChatRoom({ match, userId }: ChatRoomProps) {
         <Round icon="dots" label="More" onPress={() => setAsking(true)} />
       </View>
       {/* With large text the keyboard needs the room. */}
-      {!(largeText && typing) && <NextBar match={match} now={now} onMore={explain} />}
+      {!(largeText && typing) && !match.unavailable && <NextBar match={match} now={now} onMore={explain} />}
       <View style={styles.edge} />
 
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={8 - bottom} style={styles.fill}>
@@ -113,7 +113,11 @@ export function ChatRoom({ match, userId }: ChatRoomProps) {
             }
           />
         </View>
-        {open ? (
+        {open && match.unavailable ? (
+          <View style={[styles.ended, { paddingBottom: bottom }]}>
+            <Callout icon="leaf">{`${match.sub ? first : name} is not available right now. We can't share why. You can write again when that changes.`}</Callout>
+          </View>
+        ) : open ? (
           <Composer draft={draft} onDraft={setDraft} onSend={send} onWriting={setWriting} bottom={bottom} />
         ) : (
           <View style={[styles.ended, { paddingBottom: bottom }]}>

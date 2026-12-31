@@ -9,7 +9,7 @@ import { moneyWords, payCents } from '@/lib/rate';
 import { payNews } from '@/lib/shift-news';
 
 const day = (more: Partial<DayPay> = {}): DayPay => ({
-  id: 'd1', shift_id: 's1', match_id: 'm1', name: 'Sam Rivera', who: 'sam', gone: false, day: '2027-01-28', came_in: '2027-01-28T13:56:00Z', went_out: '2027-01-28T21:04:00Z',
+  id: 'd1', why: 'worked', shift_id: 's1', match_id: 'm1', name: 'Sam Rivera', who: 'sam', gone: false, day: '2027-01-28', came_in: '2027-01-28T13:56:00Z', went_out: '2027-01-28T21:04:00Z',
   starts_at: '2027-01-28T14:00:00Z', ends_at: '2027-01-28T21:00:00Z', offset: -360, rate: 25, cents: 17833, paid_cents: 0, owed_at: '2027-01-28T22:00:00Z', checking: false, can_say_not_paid: false, payments: [], problem: null, ...more,
 });
 const payment = (more: Partial<Payment> = {}): Payment => ({
@@ -120,8 +120,16 @@ test('amounts and dates to fill in', () => {
   assert.equal(centsOf('$1,150.5'), 115050);
   assert.equal(centsOf('178.33'), 17833);
   for (const wrong of ['', 'ten', '1.234', '-5', '1e3']) assert.equal(centsOf(wrong), null, wrong);
-  assert.deepEqual(payDates([{ day: '2027-01-27' }, { day: '2027-01-28' }], '2027-01-29'), ['2027-01-29', '2027-01-28']);
-  assert.equal(payDates([{ day: '2026-01-01' }], '2027-01-29').length, 60);
+  assert.deepEqual(payDates([day({ day: '2027-01-27' }), day()], '2027-01-29'), ['2027-01-29', '2027-01-28']);
+  assert.equal(payDates([day({ day: '2026-01-01' })], '2027-01-29').length, 60);
+  // Cancelled the evening before, and paid the same evening.
+  assert.deepEqual(payDates([day({ why: 'short_notice', day: '2027-01-29', owed_at: '2027-01-28T23:00:00Z' })], '2027-01-28'), ['2027-01-28']);
+});
+
+test('pay for short notice says so, and is never mistaken for hours worked', () => {
+  const short = day({ why: 'short_notice', went_out: '2027-01-28T15:56:00Z', cents: 5000 });
+  assert.equal(workedWords(short), 'Short notice, 2 h at $25');
+  assert.equal(owedLine([short]), 'Thu, Jan 28 · Short notice, 2 h at $25');
 });
 
 test('the pay list opens in a spreadsheet, and a name never runs in it', () => {

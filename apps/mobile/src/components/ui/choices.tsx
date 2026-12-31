@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius, Tints } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 import { useLargeText } from '@/lib/use-large-text';
 
 export type Option<T extends string> = { value: T; label: string };
@@ -68,7 +69,7 @@ export function ChoiceTiles<T extends string>({
                   {option.label}
                 </Text>
                 {on && (
-                  <Animated.View entering={ZoomIn.duration(180)} style={styles.tick}>
+                  <Animated.View entering={soft(ZoomIn.duration(180))} style={styles.tick}>
                     <Icon name="check" size={12} strokeWidth={3.5} color={Colors.white} />
                   </Animated.View>
                 )}
@@ -123,7 +124,7 @@ export function ChoiceRows<T extends string>({ options, selected, onPress, wrong
             </Text>
             <View style={[styles.ring, multiple && styles.square, on && styles.ringOn]}>
               {on && (
-                <Animated.View entering={ZoomIn.duration(180)}>
+                <Animated.View entering={soft(ZoomIn.duration(180))}>
                   <Icon name="check" size={14} strokeWidth={3.5} color={Colors.white} />
                 </Animated.View>
               )}

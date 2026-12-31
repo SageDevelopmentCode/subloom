@@ -1,4 +1,5 @@
 import type { Account, School, Sub } from '@/lib/account';
+import { fetchPause } from '@/lib/safety-api';
 import { supabase } from '@/lib/supabase';
 import type { TablesInsert, TablesUpdate } from '@/types/database.types';
 
@@ -23,7 +24,8 @@ export async function fetchAccount(userId: string): Promise<Account | null> {
   if (sub.error) throw sub.error;
   if (!profile.data) return null;
 
-  const { places, credentials, days } = await fetchSubProfile(sub.data);
+  const approved = (school.data ?? sub.data)?.status === 'approved';
+  const [{ places, credentials, days }, pause] = await Promise.all([fetchSubProfile(sub.data), approved ? fetchPause() : null]);
   const { documents: papers = [], ...schoolRow } = school.data ?? {};
   const { documents: photos = [], references = [], ...subRow } = sub.data ?? {};
   return {
@@ -35,6 +37,7 @@ export async function fetchAccount(userId: string): Promise<Account | null> {
     credentials,
     days,
     documents: profile.data.role === 'sub' ? photos : papers,
+    pause,
   };
 }
 

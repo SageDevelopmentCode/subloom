@@ -7,10 +7,12 @@ import { Facts } from '@/components/review/facts';
 import { History } from '@/components/review/history';
 import { Result } from '@/components/review/result';
 import styles from '@/components/review/review.module.css';
+import { SafetyCard } from '@/components/safety/safety-card';
 import { Badge, Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { formatDay, formatTime, howLong, KNOWN_BY, PAPERS, statusOf } from '@/lib/format';
 import { requireAdmin } from '@/lib/require-admin';
+import { getSafety } from '@/lib/safety';
 import { getSub, type SubDetail } from '@/lib/subs';
 import { nextWaiting } from '@/lib/todo';
 import { credentialName, credentialState, GREAT_AT, VOUCH_QUESTIONS, yearsWords } from '@mobile/lib/profile-options';
@@ -18,6 +20,7 @@ import { AGE_GROUPS, EXPERIENCE, labelsOf, RELATIONSHIPS, TRAINING } from '@mobi
 import { dayOf, monthWords } from '@mobile/lib/month';
 import { stateName } from '@mobile/lib/us-states';
 import { formatPhone } from '@mobile/lib/validate';
+import { phoneOf } from '@/lib/phone';
 import { weekWords, type Day } from '@mobile/lib/week';
 
 import { sendAgain } from './actions';
@@ -32,8 +35,11 @@ export const metadata: Metadata = { title: 'Sub' };
 
 export default async function SubPage({ params, searchParams }: Props) {
   await requireAdmin();
-  const sub = await getSub((await params).id);
+  const { id } = await params;
+  const sub = await getSub(id);
   if (!sub) notFound();
+  const safety = await getSafety(id);
+  const paused = !!safety.pause && !safety.pause.ended_at;
 
   const status = statusOf(sub.status);
   const justDone = !!(await searchParams).done && sub.reviews[0]?.decision === sub.status;
@@ -49,6 +55,7 @@ export default async function SubPage({ params, searchParams }: Props) {
       <header className={styles.head}>
         <h1>{sub.person?.full_name ?? 'No name yet'}</h1>
         <Badge tone={status.tone}>{status.label}</Badge>
+        {paused && <Badge tone="fix">Paused by us</Badge>}
         {sub.status === 'in_review' && <span className="muted">Waiting {howLong(sub.submitted_at!)}</span>}
         <Link href={`/activity?about=${sub.id}`} className={styles.more}>
           See activity
@@ -57,6 +64,7 @@ export default async function SubPage({ params, searchParams }: Props) {
 
       <Result signUp={sub} justDone={justDone} next={next} sendAgain={sendAgain} />
 
+      <SafetyCard about={sub.id} name={sub.person?.full_name?.split(' ')[0] ?? 'this sub'} status={sub.status} phone={phoneOf(sub.person?.phone)} safety={safety} />
       <Vouches sub={sub} />
       <Credentials sub={sub} />
 
@@ -93,7 +101,7 @@ export default async function SubPage({ params, searchParams }: Props) {
                 : []),
               ...(sub.status === 'approved'
                 ? ([
-                    ['Schools can find them', sub.paused_at ? `No, taking a break since ${formatDay(sub.paused_at)}` : 'Yes'],
+                    ['Schools can find them', paused ? 'No, paused by us' : sub.paused_at ? `No, taking a break since ${formatDay(sub.paused_at)}` : 'Yes'],
                     ['Schools they asked', `${sub.requests} waiting for an answer`],
                     ['Days covered', `${sub.days.covered}`],
                     ['Late cancels', `${sub.days.late_cancels}`],

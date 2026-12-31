@@ -8,6 +8,7 @@ import { Colors, Radius } from '@/constants/theme';
 import { checkState, renewBy } from '@/lib/bench';
 import { haptics } from '@/lib/haptics';
 import type { Match } from '@/lib/match';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 
 /** Whose background check needs a new one. The whole card opens the place to add it. */
@@ -20,7 +21,7 @@ export function RenewCards({ matches, today, why = false }: { matches: readonly 
         const out = checkState(match, today) === 'ran_out';
         const words = out ? `${name}'s check ran out${why ? `, so ${name} doesn't count for any day` : ''}` : `${name}: renew check by ${renewBy(match.check!.finished_on!, today)}`;
         return (
-          <Animated.View key={match.id} exiting={FadeOut.duration(160)} entering={FadeIn.duration(200)} layout={LinearTransition.duration(220)}>
+          <Animated.View key={match.id} exiting={FadeOut.duration(160)} entering={soft(FadeIn.duration(200))} layout={LinearTransition.duration(220)}>
             <Pressable
               onPressIn={haptics.press}
               onPress={() => router.push({ pathname: '/bench/[id]/check', params: { id: match.id } })}

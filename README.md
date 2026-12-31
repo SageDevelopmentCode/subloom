@@ -206,6 +206,18 @@ To try paying and getting paid, run this one. `try` picks the moment, such as `o
 docker exec -i supabase_db_subloom psql -U postgres -v try=owed < supabase/samples/get-paid.sql
 ```
 
+To try a safety report or a pause, run this one. `try` picks the moment, such as `start`, `sent`, `stop`, `paused`, `late`, `covered`, `back`, `school` or `declined`, and the file lists them all:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres -v try=start < supabase/samples/safety.sql
+```
+
+To try a day that falls apart, run this one. `try` picks the moment, such as `start`, `closed`, `cancelled`, `short_pay`, `leaving`, `safe`, `left`, `rest`, `check`, `check_lost` or `late`, and the file lists them all:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres -v try=start < supabase/samples/days-go-wrong.sql
+```
+
 ### Pay
 
 Schools pay subs themselves, outside the app. The app only keeps track: a day is owed once its hours are agreed, the school marks it as paid, and the sub says it arrived. There are no cards, bank details or fees. A pay problem is in "To do today" on the team's website from the moment a sub sends it, and the page has what both sides said and the ways to settle it.
@@ -229,7 +241,7 @@ select * from private.kept_reports;
 
 The database posts to three Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone reports a chat, a school and a sub can't agree on the hours of a day or on a late cancel or no-show, or a sub has a problem with their pay. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone sends a report, someone who is paused or not approved asks for something, a promise about a report runs out soon, a school and a sub can't agree on the hours of a day or on a late cancel or no-show, or a sub has a problem with their pay. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
 - **Activity:** everything schools and subs get and do, in one post a minute. See [Activity](#activity).
 
@@ -264,7 +276,7 @@ A post to Sign-ups or Errors that fails is not tried again. Errors that crash th
 
 The **Activity** tab on the team's website lists what schools and subs get (every alert and email, and whether it went out as a push or an email) and what they do (join, match, cover days, clock in, pay). The Activity channel in Discord gets the same lines.
 
-- **Never in a line:** an email address, a phone number, what someone wrote, why they cancelled, stars, or an amount of money. A reported chat has no names.
+- **Never in a line:** an email address, a phone number, what someone wrote, why they cancelled, stars, or an amount of money. A report or a pause has no names and no reason.
 - **Kept for 90 days.** Someone who deletes their account leaves the list at once. Discord posts stay, so remove them by hand if someone asks. The first name of someone who left can stay in the title of an alert to the other side until the 90 days are over.
 - **Sent does not mean seen.** Apple and Google don't say if someone read it.
 - **Did not go out** is for alerts. An invite or another email that fails shows in the Errors channel. Sign-in codes are not in the list.
@@ -298,7 +310,7 @@ To see a busy day on your own computer, run `supabase/samples/activity.sql`.
 - **The offender list.** Search the [national list](https://www.nsopw.gov/) for the name on their ID, then tick it. Many people share a name, so compare the photo and age first. If you pick **On offender list**, your message asks them to reply if it is someone else, so `EMAIL_FROM` has to be an inbox someone reads.
 - **References.** The page shows both people, with an email ready to send. Write down what each one says. The sub sees that an answer came in, never what it was. You can approve before they answer.
 - **The waitlist.** Subs outside Texas go there by themselves, without references or an ID. There is nothing to review until their state opens.
-- **Taking someone off.** Open an approved sub and pick **Take off Subloom**. They get an email, and the app closes for them.
+- **Taking someone off.** Open an approved school or sub and pick **Take off Subloom**. They get an email, and the app closes for them. What is owed stays open. To look into something first, pick **Pause** instead.
 
 - **Credentials.** Approved subs can add a certificate, degree or CPR card. Compare the photo with what they typed, then pick **Checked** or **Could not confirm** with a reason. Only checked ones get a green check that schools will see. Subs can't set this themselves.
 - **What past jobs say.** When someone vouches, the sub sees their name and nothing else. A "No", a safety concern, or "I do not know this person" is never shown to the sub: they keep seeing "Asked". Those wait in **To do today**, with safety concerns first. Call the person, then pick **I dealt with this**.
@@ -313,11 +325,42 @@ They first try to agree in the app. If they can't agree on the hours, or the sub
 
 Days covered, late cancels and no-shows are on the page of each school and sub. Other schools never see them.
 
-### When someone reports a chat
+### When a day falls apart
 
-Reports wait in **To do today**, with "I feel unsafe" first. Open one to read what they told you and the whole chat. The other side is never told. Call the person, take someone off Subloom if you need to, then pick **I dealt with this**.
+Schools and subs handle these in the app. You only hear about it if they disagree about pay or send a report.
 
-You can only read a chat that someone reported.
+- **A school is closed.** It picks the days in **Days**, and every booked sub is told at once. A sub who is already with the kids stays until they clock out.
+- **A school cancels a day.** It says why. With less than 24 hours to go it also picks what to pay: nothing, 2 hours or the whole day. It can add pay for a week, but never take it back. What it picked shows in **Pay** like any other day, as short notice.
+- **A sub has to leave early.** The school is told to have someone take over, and can ask its bench for the rest of the day. The sub is paid for the hours they worked. Nothing goes on their record.
+- **A check does not reach a booked day.** This happens when a school fixes the date to an earlier one. The school has until 2 days before to renew it, then the next sub is asked.
+
+None of these count against a sub. How often a school cancels late and closes is on its page, for our team only. Subs don't see it.
+
+### When someone sends a report
+
+Schools and subs can report each other from any chat or day. Reports come first in **To do today**, with safety on top and the time you have left. The other side is never told who it was, or about which day.
+
+**What we promise in the app:** a person reads it in 1 day and decides in 3 days, weekends included. Discord reminds you before both run out. If you are late, the app says so.
+
+| Pick | What it does |
+|---|---|
+| Nothing more to do | Closes the report. Whoever sent it hears that you looked |
+| Pause Sam while we look | They can't be booked or ask anyone while you look into it. You can ask them something |
+| Let Sam back | Ends the pause. A day someone else took stays with them |
+| Keep paused | Nothing changes yet. The report stays on your list |
+| Take Sam off Subloom | For good, with an email. It works for schools and subs |
+
+- **Some pause at once.** Only when a child is hurt or at risk, or someone is in danger now, and only if the two had a day together that started. Someone with an open report against them never pauses the other side by reporting back.
+- **Booked days.** Only the days in the next 3 days are let go, and later ones as they come close. The school is told and the next sub is asked. A sub who is with the kids stays until someone takes over. It never counts on anyone's record.
+- **While paused** someone can tell us their side, ask us to call, see their pay, settle days they worked, and delete their account.
+- **Nothing happens by itself after 3 days.** The pause stays until you decide.
+- Call before you decide. Ask if they also called the child abuse hotline. Texas wants people who work with kids to call within 24 hours themselves.
+- You can also pause someone without a report, from their page.
+- You can only read a chat that someone reported.
+
+There are three pauses, and they are not the same: a sub taking a break (`subs.paused_at`), a school pausing one sub on its bench (`matches.paused_at`), and this one (`team_pauses`).
+
+**People who come back.** When someone is paused or taken off, we keep their name and a scrambled copy of their email and phone for 1 year. If someone with the same details signs up again, their page says so. The secret for scrambling is made by the migration and stays in Vault as `people_key`.
 
 ### Setting it up
 

@@ -21,6 +21,7 @@ import { useMatches } from '@/lib/matches';
 import { newId } from '@/lib/new-id';
 import { report } from '@/lib/report';
 import { dateWords, dayWords, isOver, schoolDays, timeWords, todayAt, whoWords, type Part, type Teacher, type WhoCan } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { toggle } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 
@@ -36,7 +37,7 @@ const AHEAD = 10;
 /** Who is out, when, and for how long. One line says who will be asked, and one button asks. */
 export default function TeacherIsOut() {
   const { teacher: added } = useLocalSearchParams<{ teacher?: string }>();
-  const { schoolDays: days, offset } = useDays();
+  const { schoolDays: days, closed, offset } = useDays();
   const { teachers, error, refresh: again } = useTeachers();
   const { matches } = useMatches();
   const { doing, problem, run } = useDayAction();
@@ -58,6 +59,8 @@ export default function TeacherIsOut() {
   const out = days?.filter((day) => ['asking', 'booked', 'nobody'].includes(day.status) && !isOver(day, now)) ?? [];
   const clash = out.find((day) => who.includes(day.teacher.id) && chosen.includes(day.day));
 
+  const shut = chosen.find((day) => closed.includes(day));
+
   const can = useWhoCan(who[0], chosen, part, matches);
   const words = can && whoWords(can, chosen.length, (id) => {
     const match = matches?.find((one) => one.id === id);
@@ -72,7 +75,7 @@ export default function TeacherIsOut() {
     router.push({ pathname: '/day/asked', params: { teacher: who[0], day: chosen[0] } });
   }
 
-  const ready = who.length > 0 && chosen.length > 0 && !clash;
+  const ready = who.length > 0 && chosen.length > 0 && !clash && !shut;
   return (
     <Screen
       gap={12}
@@ -85,7 +88,14 @@ export default function TeacherIsOut() {
         teachers && teachers.length > 0 ? (
           <>
             {problem && <Problem>{problem}</Problem>}
-            {clash ? (
+            {shut ? (
+              <>
+                <SlimCallout icon="school" end={dateWords(shut)} spoken={`You are closed on ${dateWords(shut)}`}>
+                  You are closed then
+                </SlimCallout>
+                <TextLink label="We are open" onPress={() => router.push('/day/closed')} />
+              </>
+            ) : clash ? (
               <SlimCallout icon="calendar" end={dateWords(clash.day)} spoken={`${clash.teacher.name} is already out on ${dateWords(clash.day)}`}>
                 {`${clash.teacher.name} is already out`}
               </SlimCallout>
@@ -132,7 +142,7 @@ export default function TeacherIsOut() {
             onPress={setWhen}
           />
           {when === 'some' && (
-            <Animated.View entering={FadeInDown.duration(180)}>
+            <Animated.View entering={soft(FadeInDown.duration(180))}>
               <DayPicker days={ahead} selected={some} onPress={(day) => setSome(toggle(some, day))} />
             </Animated.View>
           )}
@@ -141,7 +151,7 @@ export default function TeacherIsOut() {
           </Text>
           <ChoiceChips options={PARTS} selected={part} onPress={setPart} />
           {first && (
-            <Animated.View key={first.id} entering={FadeInDown.duration(180)} style={styles.plan}>
+            <Animated.View key={first.id} entering={soft(FadeInDown.duration(180))} style={styles.plan}>
               <RowGroup>
                 <ProfileRow
                   first
@@ -215,7 +225,7 @@ function TeacherTiles({ teachers, selected, onPress }: TeacherTilesProps) {
               {room ?? `${timeWords(starts, true)} to ${timeWords(ends, true)}`}
             </Text>
             {on && (
-              <Animated.View entering={ZoomIn.duration(180)} style={styles.tick}>
+              <Animated.View entering={soft(ZoomIn.duration(180))} style={styles.tick}>
                 <Icon name="check" size={12} strokeWidth={3.5} color={Colors.white} />
               </Animated.View>
             )}

@@ -82,9 +82,9 @@ export function greeting(name: string, hour: number): string {
 /**
  * `due` still counts, but the check needs a new one soon. Someone who is paused or whose check ran out stays
  * on the bench and is not asked. The school pauses someone for itself. `away` is a break the sub takes from
- * every school.
+ * every school. `unavailable` is a pause by our team, and nobody hears why.
  */
-export type Standing = 'ready' | 'due' | 'ran_out' | 'paused' | 'away';
+export type Standing = 'ready' | 'due' | 'ran_out' | 'paused' | 'away' | 'unavailable';
 
 /** The school hears about it this many days before. */
 const WARN = 30;
@@ -105,7 +105,8 @@ export function checkState({ check }: Pick<Match, 'check'>, today: string): 'goo
   return dayOf(dayAfter(new Date(year, month - 1, day), WARN)) >= ends ? 'due' : 'good';
 }
 
-export function standing(match: Pick<Match, 'check' | 'bench' | 'sub'>, today: string): Standing {
+export function standing(match: Pick<Match, 'check' | 'bench' | 'sub' | 'unavailable'>, today: string): Standing {
+  if (match.unavailable) return 'unavailable';
   if (match.bench?.paused_at) return 'paused';
   if (match.sub && 'paused' in match.sub && match.sub.paused) return 'away';
   const check = checkState(match, today);

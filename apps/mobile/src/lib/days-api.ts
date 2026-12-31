@@ -1,3 +1,4 @@
+import type { OffReason, ShortPay } from '@/lib/gone-wrong';
 import type { MarkAnswer, OnWay, Reason, SchoolAnswer, SchoolQuestion, SubTag, Tap } from '@/lib/on-shift';
 import type { DayPlan, Part, Plan, PlanB, SchoolDays, SubDays, Teacher, WhoCan } from '@/lib/shifts';
 import { supabase } from '@/lib/supabase';
@@ -45,9 +46,41 @@ export async function askBench(request: string, teachers: readonly string[], day
   if (error) throw error;
 }
 
-export async function cancelDay(shift: string) {
-  const { error } = await supabase.rpc('cancel_day', { shift });
+/** A booked day needs a reason, and within 24 hours of the start what it pays. */
+export async function cancelDay(shift: string, reason?: OffReason, pay?: ShortPay) {
+  const { error } = await supabase.rpc('cancel_day', { shift, reason, pay });
   if (error) throw error;
+}
+
+/** More than the school said before. It never goes down. */
+export async function addShortPay(shift: string, pay: ShortPay) {
+  const { error } = await supabase.rpc('add_short_pay', { shift, pay });
+  if (error) throw error;
+}
+
+/** Calls off everything on these days. `stayed` are the subs who are with the kids now. */
+export async function closeDays(days: readonly string[], pay?: ShortPay): Promise<{ told: number; stayed: number }> {
+  const { data, error } = await supabase.rpc('close_days', { days: [...days], pay });
+  if (error) throw error;
+  return data as { told: number; stayed: number };
+}
+
+export async function openDaysAgain(days: readonly string[]) {
+  const { error } = await supabase.rpc('open_days', { days: [...days] });
+  if (error) throw error;
+}
+
+/** Someone is with the kids, so the sub can go. */
+export async function takeOver(shift: string) {
+  const { error } = await supabase.rpc('take_over', { shift });
+  if (error) throw error;
+}
+
+/** Asks the bench for what is left of the day, and says which day that is now. */
+export async function askRest(shift: string): Promise<string> {
+  const { data, error } = await supabase.rpc('ask_rest', { shift });
+  if (error) throw error;
+  return data;
 }
 
 export async function takePlanB(shift: string, plan: PlanB) {
@@ -170,5 +203,16 @@ export async function saveDevice(token: string, platform: 'ios' | 'android') {
 
 export async function forgetDevice(token: string) {
   const { error } = await supabase.rpc('forget_device', { token });
+  if (error) throw error;
+}
+
+/** The school hears that they have to leave, and how long they can stay. `at` is when they tapped. */
+export async function leaveEarly(shift: string, { how, at }: NonNullable<Tap['leave']>) {
+  const { error } = await supabase.rpc('leave_early', { shift, how, at });
+  if (error) throw error;
+}
+
+export async function stayAfterAll(shift: string) {
+  const { error } = await supabase.rpc('stay_after_all', { shift });
   if (error) throw error;
 }

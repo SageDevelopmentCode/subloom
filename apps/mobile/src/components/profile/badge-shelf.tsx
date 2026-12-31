@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { evenRows } from '@/lib/rows';
+import { soft } from '@/lib/soft';
 import { useLargeText } from '@/lib/use-large-text';
 
 export type ShelfBadge = { key: string; icon: IconName; label: string; /** A second, quieter line. */ note?: string };
@@ -33,7 +34,7 @@ export function BadgeShelf({ badges, checked = false, left = false }: BadgeShelf
               accessible
               accessibilityLabel={[label, checked && 'checked', note].filter(Boolean).join(', ')}
               style={[styles.badge, { width: `${100 / most}%` }]}>
-              <Animated.View entering={ZoomIn.delay(180 + (r * most + i) * 70).duration(320)} style={styles.mark}>
+              <Animated.View entering={soft(ZoomIn.delay(180 + (r * most + i) * 70).duration(320))} style={styles.mark}>
                 {checked ? <Seal /> : <View style={styles.round} />}
                 <Icon name={icon} size={26} color={checked ? Colors.doneInk : Colors.waitInk} />
                 {checked && (

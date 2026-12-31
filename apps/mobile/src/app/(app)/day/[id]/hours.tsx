@@ -19,6 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { claimed, sameMinute, schoolPhase, spanWords } from '@/lib/on-shift';
 import { useSession } from '@/lib/session';
 import { dayWords, hoursWords, todayAt, type SchoolDay, type SubDay } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 
 /** "Is this right?" The hours of a day, until both sides agree. */
@@ -99,7 +100,7 @@ function Check({ day, now, onBusy }: { day: SchoolDay; now: number } & OnBusy) {
           <Text type="body" color="muted">{`${dayWords(day.day, todayAt(now, offset))}, booked ${hoursWords(day)}`}</Text>
         </View>
         {changing && (
-          <Animated.View entering={FadeInDown.duration(220)} style={styles.change}>
+          <Animated.View entering={soft(FadeInDown.duration(220))} style={styles.change}>
             <PickHours value={hours} onChange={setHours} day={day} now={now} />
             <TextField name="words" label="What was it? (optional)" placeholder="Came at 8:10" value={words} onChangeText={setWords} maxLength={500} />
           </Animated.View>

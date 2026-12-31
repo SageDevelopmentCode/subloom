@@ -11,6 +11,7 @@ import type { ScreenHandle } from '@/components/ui/screen';
 import { useErrors } from '@/lib/form';
 import { haptics } from '@/lib/haptics';
 import { useKnownDraft } from '@/lib/known-draft';
+import { soft } from '@/lib/soft';
 import { useNextPage } from '@/lib/use-next-page';
 
 const CHECKED = [
@@ -40,12 +41,12 @@ export default function AddCheck() {
         <ChoiceRows options={CHECKED} selected={checked} wrong={!!error('checked')} onPress={setChecked} />
       </Field>
       {checked === 'yes' && (
-        <Animated.View entering={FadeIn.duration(180)} style={styles.check}>
+        <Animated.View entering={soft(FadeIn.duration(180))} style={styles.check}>
           <CheckFields answers={check} />
         </Animated.View>
       )}
       {checked === 'no' && (
-        <Animated.View entering={FadeIn.duration(180)}>
+        <Animated.View entering={soft(FadeIn.duration(180))}>
           <Note icon="shield">No problem. You run it after they say yes, before they join your bench.</Note>
         </Animated.View>
       )}

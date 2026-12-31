@@ -5,13 +5,18 @@ import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 
 import { flowerOf } from '@/components/bench/flowers';
 import { Actions, call, type Action } from '@/components/day/actions';
+import { AddPay } from '@/components/day/add-pay';
 import { BudRow } from '@/components/day/bud-row';
+import { CheckCard } from '@/components/day/check-card';
 import { ConfirmSheet } from '@/components/day/confirm-sheet';
 import { Facts, type Fact } from '@/components/day/facts';
+import { LostCard } from '@/components/day/lost-card';
+import { LeavingCard, TakeOver } from '@/components/day/leaving-card';
 import { ReviewCard } from '@/components/day/review-card';
 import { canPay, DayPayRow, usePayOf } from '@/components/pay/day-pay-row';
 import { TimeLeft } from '@/components/day/time-left';
 import { ProfileRow, RowGroup } from '@/components/profile/row';
+import { ReportLink, toReport } from '@/components/safety/report-link';
 import { Button, TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ChoiceRows } from '@/components/ui/choices';
@@ -24,6 +29,7 @@ import { Colors } from '@/constants/theme';
 import { callOrder, onBench } from '@/lib/bench';
 import { useDayAction, useDays, useDaysNow } from '@/lib/days';
 import { askAgain, cancelDay, countMark, seeDay, subIsHere, subNotHere, takePlanB } from '@/lib/days-api';
+import { cancelledWords } from '@/lib/gone-wrong';
 import { haptics } from '@/lib/haptics';
 import { profileOf } from '@/lib/match';
 import { useMatches } from '@/lib/matches';
@@ -33,8 +39,9 @@ import { RATE_MAX } from '@/lib/rate';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
 import {
-  askingWords, byWords, coveredIsNew, dayInside, daysWith, daysWords, dayWords, familiesMessage, hoursWords, isOver, payWords, PLAN_B, sumWords, teacherLine, todayAt, weekdayName, type PlanB, type SchoolDay,
+  askingWords, byWords, canAskAgain, coveredIsNew, dayInside, daysWith, daysWords, dayWords, familiesMessage, hoursWords, isOver, mustTakeOver, needsTakeOver, payWords, PLAN_B, sumWords, teacherLine, todayAt, weekdayName, type PlanB, type SchoolDay,
 } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
 import { DAYS } from '@/lib/week';
@@ -84,16 +91,16 @@ function About({ day, now, days = [day.day] }: PageProps & { days?: string[] }) 
   );
 }
 
+/** For a day nobody said yes to. A booked one has a page of its own, because the sub hears why. */
 function Cancel({ day, label = 'Cancel this day', quiet = false }: { day: SchoolDay; label?: string; quiet?: boolean }) {
   const { doing, problem, run } = useDayAction();
   const [asking, setAsking] = useState(false);
   const now = useDaysNow();
   const { schoolDays } = useDays();
-  const name = day.name && firstName(day.name);
   // Asked for together, cancelled one at a time.
   const others = daysWith(schoolDays ?? [], day).filter(({ id }) => id !== day.id).map((one) => one.day);
   const today = todayAt(now, day.offset);
-  const line = day.status === 'booked' ? `We tell ${name} right away. It never counts against them.` : day.status === 'asking' ? 'We stop asking your bench.' : 'It leaves your list.';
+  const line = day.status === 'asking' ? 'We stop asking your bench.' : 'It leaves your list.';
   async function cancel() {
     if (!(await run('cancel', 'cancelling a day', () => cancelDay(day.id)))) return;
     setAsking(false);
@@ -127,7 +134,7 @@ function Marks({ day }: { day: SchoolDay }) {
   return (
     <>
       {mark && (
-        <Animated.View entering={FadeInDown.duration(240)} exiting={FadeOut.duration(140)}>
+        <Animated.View entering={soft(FadeInDown.duration(240))} exiting={FadeOut.duration(140)}>
           <Card style={[styles.waiting, styles.late]}>
             <View accessible>
               <Text type="big">{`${mark.name} cannot come`}</Text>
@@ -167,19 +174,21 @@ function Asking({ day, now }: PageProps) {
   return (
     <Screen
       gap={14}
-      header={<PlainHeader title="Asking your bench" back="/days" />}
+      header={<PlainHeader title={day.rest_of ? 'The rest of the day' : 'Asking your bench'} back="/days" />}
       footer={
         <>
           {!!loadError && <Problem>No connection. This may have changed.</Problem>}
           {!largeText && next}
-          <Cancel day={day} />
+          <Cancel day={day} label={day.rest_of ? 'Stop asking' : undefined} />
         </>
       }>
       <About day={day} now={now} days={daysWith(schoolDays ?? [day], day).map((one) => one.day)} />
+      <LostCard day={day} />
+      {day.rest_of && <Note icon="person">The sub who is there stays until someone comes.</Note>}
       <Marks day={day} />
       {day.line.length > 0 && <BudRow line={day.line} placeOf={placeOf} />}
       {/* The next name comes in as a new card, so the change is seen. */}
-      <Animated.View key={title} entering={FadeInDown.duration(260)} accessibilityLiveRegion="polite">
+      <Animated.View key={title} entering={soft(FadeInDown.duration(260))} accessibilityLiveRegion="polite">
         <Card style={styles.waiting}>
           <View style={styles.title}>
             <Text type="big" style={styles.grow}>
@@ -210,13 +219,17 @@ function Covered({ day, now }: PageProps) {
   const owed = usePayOf(day.id);
   const { times, offset } = day;
   const name = firstName(day.name ?? 'Your sub');
-  const phone = phoneOf(day.match_id);
+  const phone = phoneOf(day.match_id) ?? day.phone;
   const { art: Flower } = flowerOf(placeOf(day.match_id ?? ''));
   const today = todayAt(now, offset);
-  const chat = matches?.some(({ id }) => id === day.match_id);
+  const chat = matches?.some(({ id, status, unavailable }) => id === day.match_id && status !== 'ended' && !unavailable);
   const message: Action[] = chat ? [{ icon: 'chat', label: 'Message', spoken: `Message ${name}`, onPress: () => router.push({ pathname: '/chat/[id]', params: { id: day.match_id! } }) }] : [];
   const ring: Action[] = phone ? [{ icon: 'phone', label: 'Call', spoken: `Call ${name}`, onPress: () => call(phone) }] : [];
   const missing = phase === 'missing';
+  const stops = mustTakeOver(day, now);
+  const leaves = needsTakeOver(day, now);
+  // Two taps from a classroom, with one hand.
+  const tell: Action[] = phase === 'here' && day.match_id ? [{ icon: 'flag', label: 'Report', spoken: 'Report a safety concern', onPress: () => toReport(day.match_id!, day.id) }] : [];
   const before = phase === 'coming' || missing;
   const ahead = before || phase === 'here';
   const final = settled(times);
@@ -228,7 +241,8 @@ function Covered({ day, now }: PageProps) {
   const said = day.line.find(({ state }) => state === 'yes');
   const cost = payWords(day.rate ?? 0, [paid]);
   // Until the hours are settled, this is what was booked and not what was worked.
-  const pay: Fact = { icon: 'heart', tint: 0, title: ahead || final ? `${cost} for the day` : `Booked for ${cost}`, line: sumWords(day.rate ?? 0, [paid]) };
+  const going = !!times?.leaving && !final;
+  const pay: Fact = going ? { icon: 'heart', tint: 0, title: 'Paid for the hours worked', line: `$${day.rate} an hour` } : { icon: 'heart', tint: 0, title: ahead || final ? `${cost} for the day` : `Booked for ${cost}`, line: sumWords(day.rate ?? 0, [paid]) };
   const facts: Fact[] = missing
     ? missingFacts(day, name)
     : before
@@ -243,12 +257,14 @@ function Covered({ day, now }: PageProps) {
   }[phase as string];
   const coming = phase === 'coming' ? comingWords(times, name, offset, now) : null;
 
-  const footer = missing ? (
+  const footer = leaves ? (
+    <TakeOver day={day} />
+  ) : missing ? (
     <Missing day={day} name={name} />
   ) : phase === 'coming' ? (
     <>
       {now >= Date.parse(day.starts_at) && <IsHere day={day} name={name} />}
-      <Cancel day={day} />
+      <Button kind="secondary" danger label="Cancel this day" onPress={() => router.push({ pathname: '/day/[id]/cancel', params: { id: day.id } })} />
     </>
   ) : phase === 'check' || phase === 'answered' ? (
     <Button label={phase === 'check' ? 'Check the hours' : 'See both sides'} onPress={to('hours')} />
@@ -259,15 +275,18 @@ function Covered({ day, now }: PageProps) {
   ) : undefined;
 
   return (
-    <Screen gap={14} header={<PlainHeader title={ahead ? (missing ? 'Not here yet' : 'Covered') : dayWords(day.day, today)} back="/days" />} footer={footer}>
-      <Animated.View key={title} entering={FadeIn.duration(240)} accessibilityLiveRegion="polite">
+    <Screen gap={14} header={<PlainHeader title={leaves ? 'Take over' : ahead ? (missing ? 'Not here yet' : stops ? 'Take over' : 'Covered') : dayWords(day.day, today)} back="/days" />} footer={footer}>
+      {stops && <LostCard day={day} />}
+      <LeavingCard day={day} now={now} />
+      <CheckCard days={[day]} now={now} />
+      <Animated.View key={title} entering={soft(FadeIn.duration(240))} accessibilityLiveRegion="polite">
         <Card style={[styles.hero, missing && styles.late, phase === 'missed' && styles.quiet]}>
           <View style={styles.top} accessible>
             <View style={styles.face}>
               <Flower width={54} height={54} />
             </View>
             <View style={styles.fill}>
-              <Text type="title">{title ?? `${name} covered it`}</Text>
+              <Text type="title">{title ?? (going ? `${name} left early` : `${name} covered it`)}</Text>
               <Text type="lead">{phase === 'here' ? `In at ${shortTime(times!.in_at!, offset)}, until ${shortTime(day.ends_at, offset)}` : `${dayWords(day.day, today)}, ${hoursWords(day)}`}</Text>
               <Text type="body" color="muted">
                 {`For ${teacherLine(day)}`}
@@ -275,11 +294,11 @@ function Covered({ day, now }: PageProps) {
             </View>
           </View>
           {coming && <Note icon={times?.on_way === 'almost' || (times?.sure_at && !times.on_way) ? 'check' : 'clock'}>{coming}</Note>}
-          {message.length + ring.length > 0 && <Actions actions={missing ? [...ring, ...message] : [...message, ...ring]} />}
+          {message.length + ring.length + tell.length > 0 && <Actions actions={missing ? [...ring, ...message] : [...message, ...ring, ...tell]} />}
         </Card>
       </Animated.View>
       <Marks day={day} />
-      {ahead && !missing && (
+      {ahead && !missing && !stops && !times?.leaving && (
         <RowGroup>
           <ProfileRow
             first
@@ -305,6 +324,7 @@ function Covered({ day, now }: PageProps) {
       <Facts facts={facts} />
       {owed && <DayPayRow pay={owed} />}
       <ReviewCard mine={day.review} theirs={day.their_review} who={name} />
+      {tell.length === 0 && <ReportLink match={day.match_id} shift={day.id} />}
     </Screen>
   );
 }
@@ -440,11 +460,12 @@ function Backup({ day, now }: PageProps) {
         </>
       }>
       <About day={day} now={now} />
+      <LostCard day={day} />
       <Marks day={day} />
       <Text type="lead">Everyone was asked. Pick a backup.</Text>
       <ChoiceRows options={someone ? CHOICES : CHOICES.filter(({ value }) => value !== 'pay')} selected={choice} onPress={setChoice} />
       {choice === 'pay' && (
-        <Animated.View entering={FadeIn.duration(200)}>
+        <Animated.View entering={soft(FadeIn.duration(200))}>
           <RateStepper plain rate={rate} onChange={setRate} />
         </Animated.View>
       )}
@@ -455,11 +476,15 @@ function Backup({ day, now }: PageProps) {
 
 function Over({ day, now }: PageProps) {
   const { doing, problem, run } = useDayAction();
-  const again = day.status === 'cancelled' && Date.parse(day.ends_at) - now > 45 * 60 * 1000;
+  const { closed } = useDays();
+  const again = canAskAgain(day, now) && !closed.includes(day.day);
+  const owed = usePayOf(day.id, 'short_notice');
+  const { matches } = useMatches();
+  const chat = day.cancel && matches?.some(({ id, status, unavailable }) => id === day.match_id && status !== 'ended' && !unavailable);
   return (
     <Screen
       gap={14}
-      header={<PlainHeader title={day.status === 'cancelled' ? 'Cancelled' : 'This day is over'} back="/days" />}
+      header={<PlainHeader title={day.off_by_team ? 'This day went off' : day.status === 'cancelled' ? 'Cancelled' : 'This day is over'} back="/days" />}
       footer={
         again ? (
           <>
@@ -472,14 +497,21 @@ function Over({ day, now }: PageProps) {
       <View style={styles.row} accessible>
         <Icon name="leaf" size={20} color={Colors.leaf} />
         <Text type="lead" style={styles.fill}>
-          {day.status === 'cancelled'
-            ? `You cancelled ${dayInside(day.day, todayAt(now, day.offset))}.`
+          {day.off_by_team
+            ? `It went off while your school was paused, and we told ${day.name ? firstName(day.name) : 'the sub'}.${again ? ' Ask again if you still need someone.' : ''}`
+            : day.status === 'cancelled'
+            ? cancelledWords(day, dayInside(day.day, todayAt(now, day.offset)))
             : day.status === 'handled'
               ? `${PLAN_B.find(({ value }) => value === day.plan_b)?.done ?? 'You had another plan'}.`
               : 'Nobody could come that day.'}
         </Text>
       </View>
+      {owed && <DayPayRow pay={owed} />}
       <Marks day={day} />
+      <View>
+        <AddPay day={day} />
+        {chat && <TextLink icon="chat" label={`Message ${firstName(day.name ?? 'the sub')}`} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: day.match_id! } })} />}
+      </View>
     </Screen>
   );
 }

@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { activityLink, byDay, clockWords, howItWent, iconOf, readActivityQuery, SHOWS, type ActivityLine } from '../src/lib/activity-text.ts';
 import { buildEmail } from '../src/lib/email-text.ts';
 import { emailsOff } from '../src/lib/env.ts';
-import { addressLines, clockAt, howLong, isLate, momentAt } from '../src/lib/format.ts';
-import { CREDENTIAL_REASONS, draftMessage, missingChecks, missingSubChecks, REASONS, reasonsFor, SUB_REASONS, VOUCHES } from '../src/lib/review.ts';
+import { addressLines, clockAt, dueWords, howLong, isLate, momentAt } from '../src/lib/format.ts';
+import { CREDENTIAL_REASONS, draftMessage, missingChecks, missingSubChecks, REASONS, reasonOf, reasonsFor, reportDecisions, SUB_REASONS, VOUCHES } from '../src/lib/review.ts';
 
 const papers = { proof_by_video: false, id_by_video: false };
 const calls = { proof_by_video: true, id_by_video: true };
@@ -172,4 +172,31 @@ test('lines go under their day in Central time, also around midnight and when th
   assert.equal(byDay([on('2027-03-13T12:00:00Z')], Date.parse('2027-03-14T23:00:00Z'))[0].title, 'Yesterday');
   assert.equal(byDay([on('2026-12-31T18:00:00Z')], Date.parse('2027-01-01T18:00:00Z'))[0].title, 'Yesterday');
   assert.deepEqual(byDay([]), []);
+});
+
+test('a promise says how long is left, and turns urgent before it runs out', () => {
+  const now = Date.parse('2027-03-01T12:00:00Z');
+  assert.deepEqual(dueWords({ what: 'Decide', by: '2027-03-03T13:00:00Z' }, now), { label: 'Decide within 2 days', tone: 'wait', soon: false });
+  assert.deepEqual(dueWords({ what: 'Read', by: '2027-03-01T17:30:00Z' }, now), { label: 'Read within 5 hours', tone: 'fix', soon: true });
+  assert.deepEqual(dueWords({ what: 'Read', by: '2027-03-01T09:00:00Z' }, now), { label: 'Read now · 3 hours late', tone: 'fix', soon: true });
+});
+
+test('only what can happen is offered for a report', () => {
+  const values = (state: { paused: boolean; approved: boolean }) => reportDecisions('Sam', state).map((one) => one.value);
+  assert.deepEqual(values({ paused: false, approved: true }), ['none', 'keep', 'off']);
+  assert.deepEqual(values({ paused: true, approved: true }), ['back', 'keep', 'off']);
+  assert.deepEqual(values({ paused: false, approved: false }), ['none']);
+  // Whoever it is about never reads that there was a report, or who sent it.
+  for (const one of reportDecisions('Sam', { paused: true, approved: true })) assert.doesNotMatch(one.toOther, /report|Sam|day/i);
+  for (const reason of ['child', 'person', 'place', 'harass', 'unsafe']) assert.equal(reasonOf(reason).urgent, true);
+});
+
+test('an approved school can be taken off, and hears it in the right words', () => {
+  assert.ok(reasonsFor('school', {}, true).some((reason) => reason.id === 'safety'));
+  assert.ok(!reasonsFor('school', {}).some((reason) => reason.id === 'safety'));
+  const message = draftMessage('declined', ['safety'], 'school', true);
+  assert.match(message, /^We took you off Subloom\. /);
+  const { subject, text } = buildEmail({ side: 'school', school: 'Oak House', decision: 'declined', to: 'Kim A', message, wasApproved: true });
+  assert.equal(subject, 'Oak House on Subloom');
+  assert.equal(text.match(/off Subloom/g)?.length, 1);
 });

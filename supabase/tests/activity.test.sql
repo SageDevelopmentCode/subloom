@@ -121,7 +121,7 @@ select pg_temp.sign_in('bo');
 select public.report_match((select id from made), 'unsafe', 'Secret report', true);
 select is(pg_temp.lines(), array[
   'Kim School (school) invited Bo Lastname to the bench', 'Bo Lastname (sub) <sent email> You are invited to a bench', 'Bo Lastname (sub) said yes to Kim School', 'Kim School (school) <sent email> An answer to your invite',
-  'Bo Lastname (sub) wrote to Kim School', 'Kim School (school) wrote to Bo Lastname', 'A chat was reported', 'Bo Lastname (sub) stopped talking with Kim School'
+  'Bo Lastname (sub) wrote to Kim School', 'Kim School (school) wrote to Bo Lastname', 'A safety report came in', 'Bo Lastname (sub) stopped talking with Kim School'
 ], 'from an invite to a report. Two messages are one line, and a report has no names');
 
 select pg_temp.clear();

@@ -17,6 +17,7 @@ import type { Match } from '@/lib/match';
 import { emailMatch, offerTimes } from '@/lib/match-api';
 import { useMatches } from '@/lib/matches';
 import { report } from '@/lib/report';
+import { soft } from '@/lib/soft';
 import { checkVideoLink, offersLeft, videoLink, type MeetingKind } from '@/lib/steps';
 import { firstName } from '@/lib/sub-options';
 import { useLargeText } from '@/lib/use-large-text';
@@ -102,7 +103,7 @@ function TimesForm({ match, kind }: { match: Match; kind: MeetingKind }) {
           {times.length > 0 && (
             <View style={styles.picked}>
               {times.map((time) => (
-                <Animated.View key={time} layout={LinearTransition.duration(160)} entering={ZoomIn.duration(180)} exiting={ZoomOut.duration(120)}>
+                <Animated.View key={time} layout={LinearTransition.duration(160)} entering={soft(ZoomIn.duration(180))} exiting={ZoomOut.duration(120)}>
                   <Pressable
                     onPress={() => toggle(time)}
                     hitSlop={4}

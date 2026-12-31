@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Gutter, MaxFormWidth, Radius } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { soft } from '@/lib/soft';
 
 type SheetProps = PropsWithChildren<{
   open: boolean;
@@ -43,11 +44,11 @@ export function Sheet({ open, title, onClose, onClosed, children }: SheetProps) 
       onDismiss={onClosed}
       onRequestClose={onClose}>
       <View style={styles.fill} accessibilityViewIsModal>
-        <Animated.View entering={FadeIn} style={styles.shade}>
+        <Animated.View entering={soft(FadeIn)} style={styles.shade}>
           <Pressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
         <Animated.View
-          entering={SlideInDown.duration(260)}
+          entering={soft(SlideInDown.duration(260))}
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.grip} />
           <Text type="title">{title}</Text>

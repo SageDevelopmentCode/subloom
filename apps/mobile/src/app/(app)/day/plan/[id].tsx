@@ -17,6 +17,7 @@ import { useDays, useTeachers } from '@/lib/days';
 import { savePlan } from '@/lib/days-api';
 import { haptics } from '@/lib/haptics';
 import { nextStepTime, TIMES, timeWords, type Teacher } from '@/lib/shifts';
+import { soft } from '@/lib/soft';
 import { useAction } from '@/lib/use-action';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 
@@ -95,7 +96,7 @@ function Form({ teacher }: { teacher: Teacher }) {
       }>
       <Card style={styles.steps}>
         {rows.map(({ key, at, what }, i) => (
-          <Animated.View key={key} layout={LinearTransition.duration(200)} entering={key === fresh ? FadeInDown.duration(180) : undefined} exiting={FadeOut.duration(120)} style={[styles.step, i > 0 && styles.line]}>
+          <Animated.View key={key} layout={LinearTransition.duration(200)} entering={key === fresh ? soft(FadeInDown.duration(180)) : undefined} exiting={FadeOut.duration(120)} style={[styles.step, i > 0 && styles.line]}>
             <Pressable
               onPressIn={haptics.select}
               onPress={() => setPicking(key)}

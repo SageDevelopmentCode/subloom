@@ -17,6 +17,7 @@ import type { HireStep, Match } from '@/lib/match';
 import { emailMatch, endMatch, joinBench, setHireStep } from '@/lib/match-api';
 import { shiftPay } from '@/lib/rate';
 import { report } from '@/lib/report';
+import { soft } from '@/lib/soft';
 import { firstName } from '@/lib/sub-options';
 import { addToDraft } from '@/lib/use-chat';
 import { useMatchAction } from '@/lib/use-match-action';
@@ -160,7 +161,7 @@ function HireList({ match }: { match: Match }) {
           <>
             {problem && !ending && <Problem>{problem}</Problem>}
             {left.length === 0 && (
-              <Animated.View entering={FadeInDown.delay(260).duration(260)}>
+              <Animated.View entering={soft(FadeInDown.delay(260).duration(260))}>
                 <Button label={`Add ${name} to my bench`} busyLabel="One moment" busy={doing === 'join'} disabled={!!doing && doing !== 'join'} onPress={join} />
               </Animated.View>
             )}
