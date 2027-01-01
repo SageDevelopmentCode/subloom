@@ -23,6 +23,7 @@ import { useMatches } from '@/lib/matches';
 import { canAnswerMark, placeInRow, starWords, subPhase } from '@/lib/on-shift';
 import { report } from '@/lib/report';
 import { useSession } from '@/lib/session';
+import { useReviewNews } from '@/lib/use-review-news';
 import {
   askTitle, dateWords, dayLine, daysWords, dayWords, hoursWords, inGroups, isOver, needsAnswer, needsSchool, needsSub, openDays, payWords, shortParts, spokenDay, subLine, teacherLine, timeLeft, todayAt, type Ask, type SchoolDay,
   type SubDay,
@@ -113,6 +114,7 @@ function SchoolList() {
         <TextLink label="School is closed" onPress={() => router.push('/day/closed')} />
       </View>
       <AlertsCard school />
+      <ReviewNews school />
       {yours.length > 0 && <Section title="Needs you">{rows(yours)}</Section>}
       {asking.length > 0 && <Section title="Asking now">{rows(asking)}</Section>}
       {ready.length > 0 && <Section title="Coming up">{rows(ready)}</Section>}
@@ -130,7 +132,10 @@ function SchoolList() {
 }
 
 function SubList() {
-  const { asks, subDays, marks, done, rating } = useDays();
+  const { asks, subDays, marks, done, rating, reviews } = useDays();
+  const fresh = (reviews ?? []).filter((review) => review.new).length;
+  const count = reviews?.length ?? 0;
+  const starsNow = fresh > 0 ? `${fresh} new ${fresh === 1 ? 'review' : 'reviews'}` : rating ? starWords(rating) : count > 0 ? `${count} ${count === 1 ? 'review' : 'reviews'}` : null;
   const now = useDaysNow();
   const waiting = (asks ?? []).filter(needsAnswer).sort((a, b) => a.answer_by.localeCompare(b.answer_by));
   const booked = (subDays ?? []).filter((day) => day.status === 'booked').sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -142,6 +147,7 @@ function SubList() {
   return (
     <>
       <AlertsCard school={false} />
+      <ReviewNews school={false} />
       {waiting.length > 0 && (
         <Section title={waiting.length === 1 ? 'Needs an answer' : `${waiting.length} need an answer`}>
           {waiting.map((ask) => (
@@ -171,10 +177,14 @@ function SubList() {
           <Button kind="secondary" label="Change my days off" style={styles.wide} onPress={() => router.push('/profile/days')} />
         </Empty>
       )}
-      {over.length > 0 && (
+      {over.length + count > 0 && (
         <Section title="Before">
           {done > 0 && (
-            <SlimCallout icon="leaf" end={rating ? starWords(rating) : null} spoken={[`You worked ${done} ${done === 1 ? 'day' : 'days'}.`, rating && `${rating.stars} stars from ${rating.count} reviews.`].filter(Boolean).join(' ')}>
+            <SlimCallout
+              icon="leaf"
+              end={starsNow}
+              spoken={[`You worked ${done} ${done === 1 ? 'day' : 'days'}.`, rating && `${rating.stars} stars from ${rating.count} reviews.`, fresh > 0 && `${starsNow}.`, count > 0 && 'Opens your reviews.'].filter(Boolean).join(' ')}
+              onPress={count > 0 ? () => router.push('/reviews') : undefined}>
               {done === 1 ? '1 day worked' : `${done} days worked`}
             </SlimCallout>
           )}
@@ -184,6 +194,19 @@ function SubList() {
         </Section>
       )}
     </>
+  );
+}
+
+/** Our team decided about a review, and they did not read it yet. */
+function ReviewNews({ school }: { school: boolean }) {
+  const news = useReviewNews();
+  if (news.length === 0) return null;
+  return (
+    <Section title="News from our team">
+      {news.map((review) => (
+        <DayRow key={review.id} day={review.day} title={review.who} line={school ? 'We took one review off' : 'We looked at your review'} when="See what we found" tone={school ? 'plain' : 'needs'} to={{ pathname: '/reviews/[id]', params: { id: review.id } }} />
+      ))}
+    </Section>
   );
 }
 

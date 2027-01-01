@@ -61,10 +61,10 @@ export function mailProblem(failure: unknown): { message: string; code?: string 
   return { message: code ? `The email service said ${responseCode ?? code}.` : (message ?? 'Unknown'), code };
 }
 
-type Letter = { title: string; lines: string[]; button?: { label: string; link: string }; small: string };
+type Letter = { title: string; /** Shown big, for typing over. */ code?: string; lines: string[]; button?: { label: string; link: string }; small: string };
 
 /** One card on cream. It matches supabase/templates/code.html. */
-export function letter({ title, lines, button, small }: Letter): string {
+export function letter({ title, code, lines, button, small }: Letter): string {
   const [first, ...rest] = lines;
   return `<!doctype html>
 <html lang="en">
@@ -72,7 +72,7 @@ export function letter({ title, lines, button, small }: Letter): string {
     <div style="max-width: 420px; margin: 0 auto; padding: 28px 24px; background: #ffffff; border: 1px solid #e4dac3; border-radius: 24px">
       <p style="margin: 0; font-size: 22px; font-weight: 800; color: #2e6a4b">subloom</p>
       <p style="margin: 20px 0 8px; font-size: 22px; line-height: 1.3; font-weight: 800">${escapeHtml(title)}</p>
-      <p style="margin: 0; font-size: 16px; line-height: 1.5">${escapeHtml(first)}</p>${rest
+${code ? `      <p style="margin: 0 0 12px; font-size: 36px; font-weight: 800; letter-spacing: 6px">${escapeHtml(code)}</p>\n` : ''}      <p style="margin: 0; font-size: 16px; line-height: 1.5">${escapeHtml(first)}</p>${rest
         .map((line) => `\n      <p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5">${escapeHtml(line)}</p>`)
         .join('')}${
         button
@@ -92,6 +92,12 @@ export function letter({ title, lines, button, small }: Letter): string {
 export function plain(words: string | null): string | null {
   const line = (words ?? '').replace(/\s+/g, ' ').trim();
   return !line || /@|:\/\/|www\.|\.[a-z]{2,}(\/|\b)/i.test(line) ? null : line;
+}
+
+/** 32 random bytes, safe in a link. Only its hash is kept. */
+export function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function escapeHtml(text: string): string {

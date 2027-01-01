@@ -65,7 +65,7 @@ $$;
 create function pg_temp.alerts(who_name text) returns text[] language sql security definer as $$ select array(select title from public.alerts where user_id = pg_temp.person(who_name) order by created_at, title); $$;
 create function pg_temp.bodies(who_name text) returns text language sql security definer as $$ select string_agg(title || ' ' || body, ' | ') from public.alerts where user_id = pg_temp.person(who_name); $$;
 create function pg_temp.state_of(shift uuid) returns text language sql security definer as $$ select x.status || coalesce(' ' || private.name_of_sub(x.sub_id), '') from public.shifts x where x.id = shift; $$;
-create function pg_temp.asked(shift uuid) returns text language sql security definer as $$ select string_agg(private.name_of_sub(a.sub_id), ', ' order by a.asked_at) from public.asks a join public.ask_days d on d.ask_id = a.id where d.shift_id = shift and a.status = 'waiting'; $$;
+create function pg_temp.asked(shift uuid) returns text language sql security definer as $$ select string_agg(private.name_of_sub(a.sub_id), ', ' order by a.asked_at, private.name_of_sub(a.sub_id)) from public.asks a join public.ask_days d on d.ask_id = a.id where d.shift_id = shift and a.status = 'waiting'; $$;
 create function pg_temp.pause_of(who_name text) returns uuid language sql security definer as $$ select id from public.team_pauses where person = pg_temp.person(who_name) and ended_at is null; $$;
 create function pg_temp.day_of(who_name text, shift uuid) returns jsonb language plpgsql as $$
 begin

@@ -1,23 +1,39 @@
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { WelcomeScene } from '@/components/art/welcome-scene';
-import { BackButton, Button } from '@/components/ui/button';
+import { IntroSheet } from '@/components/back-in/intro-sheet';
+import { RequestCard } from '@/components/back-in/request-card';
+import { BackButton, Button, TextLink } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { Hero, Screen, type ScreenHandle } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Gutter } from '@/constants/theme';
+import { isOpen, isStarted, same, stepsLeft } from '@/lib/back-in';
+import { useBackIn } from '@/lib/back-in-store';
 import { explain } from '@/lib/errors';
 import { useErrors } from '@/lib/form';
 import { report } from '@/lib/report';
+import { useBackInOffer } from '@/lib/use-back-in-offer';
 import { requestCode } from '@/lib/use-email-code';
 import { checkEmail } from '@/lib/validate';
 
 export default function SignInScreen() {
   const screen = useRef<ScreenHandle>(null);
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(params.email ?? '');
+  // Getting here again with an email from another page fills that one in.
+  const [given, setGiven] = useState(params.email);
+  if (params.email !== given) {
+    setGiven(params.email);
+    if (params.email) setEmail(params.email);
+  }
+  const mine = useBackIn();
+  const { standing } = mine;
+  const offered = useBackInOffer();
+  const [asking, setAsking] = useState(false);
   const navigation = useNavigation();
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -29,6 +45,9 @@ export default function SignInScreen() {
     if (sending.current || !navigation.isFocused()) return;
     const wrong = errors.submit();
     if (wrong) return screen.current?.reveal(wrong.name, wrong.message);
+
+    // It has no account yet. Signing in would start an empty one.
+    if (isOpen(standing) && same(email, standing!.new_email)) return router.push('/back-in/status');
 
     sending.current = true;
     setBusy(true);
@@ -88,6 +107,8 @@ export default function SignInScreen() {
         onSubmitEditing={send}
         placeholder="kim@example.com"
       />
+      {standing ? <RequestCard /> : offered && <TextLink label={isStarted(mine) ? 'Finish getting back in' : 'I cannot open my email'} onPress={() => (isStarted(mine) ? router.push(stepsLeft(mine)[0]) : setAsking(true))} />}
+      <IntroSheet open={asking} oldEmail={checkEmail(email) ? undefined : email} onClose={() => setAsking(false)} />
     </Screen>
   );
 }

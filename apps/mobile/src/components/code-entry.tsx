@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, TextLink } from '@/components/ui/button';
@@ -8,25 +8,32 @@ import { QuestionScreen } from '@/components/ui/question';
 import type { ScreenHandle } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Fonts } from '@/constants/theme';
-import { explain } from '@/lib/errors';
+import { explain, explainBriefly } from '@/lib/errors';
 import { report } from '@/lib/report';
-import { useEmailCode } from '@/lib/use-email-code';
+import { useEmailCode, type CodeWay } from '@/lib/use-email-code';
 
 type CodeEntryProps = {
   email: string;
   sentAt: number;
   label: string;
-  /** Called with the person signed in. Throws when it could not open their account. */
+  /** Called once the code was right. With a sign-in code the person is signed in by then. */
   onAccepted: () => Promise<void>;
   onSentAgain?: () => void;
-  onChangeEmail: () => void;
+  onChangeEmail?: () => void;
+  /** Offers another way in. */
+  onCannotOpen?: () => void;
+  /** Not a sign-in code. */
+  way?: CodeWay;
+  title?: string;
+  /** Under the rest. */
+  children?: ReactNode;
 };
 
-/** Six boxes for the code we emailed. Used when signing up and when signing back in. */
-export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onChangeEmail }: CodeEntryProps) {
+/** Six boxes for the code we emailed. Used wherever someone shows that an email is theirs. */
+export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onChangeEmail, onCannotOpen, way, title = 'Check your email', children }: CodeEntryProps) {
   const screen = useRef<ScreenHandle>(null);
   const boxes = useRef<CodeInputHandle>(null);
-  const code = useEmailCode(boxes, sentAt);
+  const code = useEmailCode(boxes, sentAt, way);
   const [opening, setOpening] = useState(false);
   const busy = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -62,8 +69,8 @@ export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onCha
       onSentAgain?.();
       boxes.current?.focus();
     } catch (error) {
-      report(error, 'sending a sign-in code again', { typedEmail: email });
-      setProblem(explain(error).replace('Your answers are safe. ', ''));
+      report(error, 'sending a code again', way ? {} : { typedEmail: email });
+      setProblem(explainBriefly(error));
     }
   }
 
@@ -77,7 +84,7 @@ export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onCha
   return (
     <QuestionScreen
       ref={screen}
-      title="Check your email"
+      title={title}
       lead={
         <>
           {code.resent ? 'New code sent to ' : 'We sent a code to '}
@@ -102,23 +109,31 @@ export function CodeEntry({ email, sentAt, label, onAccepted, onSentAgain, onCha
         onComplete={check}
         autoFocus
       />
-      <Button
-        kind="secondary"
-        label={code.secondsLeft > 0 ? `Send it again in ${code.secondsLeft}s` : 'Send it again'}
-        busyLabel="Sending"
-        busy={code.sending}
-        disabled={code.secondsLeft > 0 || code.status !== 'idle'}
-        onPress={sendAgain}
-      />
+      <View style={styles.ways}>
+        <Button
+          kind="secondary"
+          label={code.secondsLeft === 0 ? 'Send it again' : onCannotOpen ? `Again in ${code.secondsLeft}s` : `Send it again in ${code.secondsLeft}s`}
+          busyLabel="Sending"
+          busy={code.sending}
+          disabled={code.secondsLeft > 0 || code.status !== 'idle'}
+          onPress={sendAgain}
+          style={styles.way}
+        />
+        {onCannotOpen && <Button kind="secondary" label="Cannot open it" hint="Shows another way in" disabled={code.status !== 'idle'} onPress={onCannotOpen} style={styles.way} />}
+      </View>
       <View style={styles.help}>
         <Note icon="search">Not there? Look in your spam folder.</Note>
-        <TextLink label="Use another email" disabled={code.status !== 'idle'} onPress={onChangeEmail} />
+        {onChangeEmail && <TextLink label="Use another email" disabled={code.status !== 'idle'} onPress={onChangeEmail} />}
       </View>
+      {children}
     </QuestionScreen>
   );
 }
 
 const styles = StyleSheet.create({
   email: { fontFamily: Fonts.heavy, fontSize: 16, color: Colors.ink },
+  // With large text the second one goes under the first.
+  ways: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  way: { flexGrow: 1, flexBasis: 150 },
   help: { gap: 6 },
 });

@@ -11,6 +11,7 @@ import { ReviewCard } from '@/components/day/review-card';
 import { toChat, useSchool } from '@/components/day/use-school';
 import { WeekStrip } from '@/components/day/week-strip';
 import { DayPayRow, usePayOf } from '@/components/pay/day-pay-row';
+import { ReviewFoot } from '@/components/reviews/review-foot';
 import { ReportLink, toReport } from '@/components/safety/report-link';
 import { Button, TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -286,6 +287,7 @@ function After({ day, now, forgot }: PageProps & { forgot: boolean }) {
       <Facts facts={[status]} />
       {owed && <DayPayRow pay={owed} />}
       <ReviewCard mine={day.review} theirs={day.their_review} who={day.school} />
+      <ReviewFoot id={day.id} />
       <ReportLink match={day.match_id} shift={day.id} />
     </Screen>
   );

@@ -1,10 +1,11 @@
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { soft } from '@/lib/soft';
 
 type NoteProps = PropsWithChildren<{ icon: IconName; color?: string }>;
@@ -33,10 +34,10 @@ export function Callout({ icon, children }: NoteProps) {
   );
 }
 
-/** The same soft green in one thin line, for just above the buttons. `spoken` is the whole sentence for screen readers. */
-export function SlimCallout({ icon, end, spoken, children }: NoteProps & { end?: string | null; spoken: string }) {
-  return (
-    <View accessible accessibilityLabel={spoken} style={styles.slim}>
+/** The same soft green in one thin line, for just above the buttons. `spoken` is the whole sentence for screen readers. With `onPress` it opens something. */
+export function SlimCallout({ icon, end, spoken, onPress, children }: NoteProps & { end?: string | null; spoken: string; onPress?: () => void }) {
+  const inside = (
+    <>
       <Icon name={icon} size={19} color={Colors.leaf} />
       <View style={styles.ends}>
         <Text type="bodyBold" style={styles.start}>
@@ -44,6 +45,19 @@ export function SlimCallout({ icon, end, spoken, children }: NoteProps & { end?:
         </Text>
         {!!end && <Text type="note">{end}</Text>}
       </View>
+      {onPress && <Icon name="forward" size={16} color={Colors.leaf} />}
+    </>
+  );
+  if (onPress) {
+    return (
+      <Pressable onPressIn={haptics.select} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken} style={({ pressed }) => [styles.slim, styles.tap, pressed && { opacity: 0.6 }]}>
+        {inside}
+      </Pressable>
+    );
+  }
+  return (
+    <View accessible accessibilityLabel={spoken} style={styles.slim}>
+      {inside}
     </View>
   );
 }
@@ -86,6 +100,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     backgroundColor: Colors.mint,
   },
+  tap: { minHeight: 48 },
   // The start pushes the end to the right. When both don't fit, the end goes under it.
   ends: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
   start: { flexGrow: 1 },

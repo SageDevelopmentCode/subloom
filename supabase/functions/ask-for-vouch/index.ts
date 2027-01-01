@@ -1,6 +1,6 @@
 // Emails someone from a sub's past job a link to vouch for them. The app calls it when a sub asks, and
 // again for the one reminder. The rules for who can be asked live in the prepare_vouch() database function.
-import { mailProblem, open, refuse, send, site } from '../_shared/mail.ts';
+import { mailProblem, newToken, open, refuse, send, site } from '../_shared/mail.ts';
 import { vouchEmail } from './email.ts';
 
 Deno.serve(async (request) => {
@@ -57,12 +57,6 @@ Deno.serve(async (request) => {
   if (sent.error) await report('noting that a vouching email went out', sent.error.message, sent.error.code);
   return Response.json({ ok: true });
 });
-
-/** 32 random bytes, safe in a link. Only its hash is kept. */
-function newToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
 
 async function sha256(text: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));

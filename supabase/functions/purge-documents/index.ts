@@ -7,6 +7,7 @@ const TABLES = {
   'school-documents': 'school_documents',
   'sub-documents': 'sub_documents',
   'sub-credentials': 'sub_credentials',
+  'lost-email': 'lost_email_photos',
 } as const;
 type Bucket = keyof typeof TABLES;
 

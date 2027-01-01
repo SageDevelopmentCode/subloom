@@ -530,6 +530,89 @@ export type Database = {
           },
         ]
       }
+      email_changes: {
+        Row: {
+          back_at: string | null
+          change_at: string
+          changed_at: string | null
+          id: string
+          keep_session: string | null
+          key_hash: string | null
+          lost_id: string | null
+          made_at: string
+          new_email: string
+          not_me_at: string | null
+          old_email: string
+          person: string
+          settled_as: string | null
+          settled_at: string | null
+          settled_by: string | null
+          taken_at: string | null
+          tries: number
+        }
+        ComputedFields: never
+        Insert: {
+          back_at?: string | null
+          change_at: string
+          changed_at?: string | null
+          id?: string
+          keep_session?: string | null
+          key_hash?: string | null
+          lost_id?: string | null
+          made_at: string
+          new_email: string
+          not_me_at?: string | null
+          old_email: string
+          person: string
+          settled_as?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
+          taken_at?: string | null
+          tries?: number
+        }
+        Update: {
+          back_at?: string | null
+          change_at?: string
+          changed_at?: string | null
+          id?: string
+          keep_session?: string | null
+          key_hash?: string | null
+          lost_id?: string | null
+          made_at?: string
+          new_email?: string
+          not_me_at?: string | null
+          old_email?: string
+          person?: string
+          settled_as?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
+          taken_at?: string | null
+          tries?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_changes_lost_id_fkey"
+            columns: ["lost_id"]
+            isOneToOne: false
+            referencedRelation: "lost_emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_changes_person_fkey"
+            columns: ["person"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_changes_settled_by_fkey"
+            columns: ["settled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       known_invites: {
         Row: {
           check_company: string | null
@@ -593,6 +676,137 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lost_email_photos: {
+        Row: {
+          delete_after: string | null
+          file_name: string | null
+          id: string
+          kind: string
+          lost_id: string
+          path: string | null
+          size_bytes: number | null
+          uploaded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          delete_after?: string | null
+          file_name?: string | null
+          id?: string
+          kind: string
+          lost_id: string
+          path?: string | null
+          size_bytes?: number | null
+          uploaded_at: string
+        }
+        Update: {
+          delete_after?: string | null
+          file_name?: string | null
+          id?: string
+          kind?: string
+          lost_id?: string
+          path?: string | null
+          size_bytes?: number | null
+          uploaded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lost_email_photos_lost_id_fkey"
+            columns: ["lost_id"]
+            isOneToOne: false
+            referencedRelation: "lost_emails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lost_emails: {
+        Row: {
+          announced_at: string | null
+          answer: string | null
+          asked_by: string | null
+          checks: string[]
+          decide_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          how: string | null
+          id: string
+          made_at: string
+          new_email: string
+          old_email: string | null
+          old_phone: string | null
+          person: string | null
+          proven_at: string | null
+          secret_hash: string
+          sent_at: string | null
+          unreached_at: string | null
+          warned_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          announced_at?: string | null
+          answer?: string | null
+          asked_by?: string | null
+          checks?: string[]
+          decide_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          how?: string | null
+          id: string
+          made_at: string
+          new_email: string
+          old_email?: string | null
+          old_phone?: string | null
+          person?: string | null
+          proven_at?: string | null
+          secret_hash: string
+          sent_at?: string | null
+          unreached_at?: string | null
+          warned_at?: string | null
+        }
+        Update: {
+          announced_at?: string | null
+          answer?: string | null
+          asked_by?: string | null
+          checks?: string[]
+          decide_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          how?: string | null
+          id?: string
+          made_at?: string
+          new_email?: string
+          old_email?: string | null
+          old_phone?: string | null
+          person?: string | null
+          proven_at?: string | null
+          secret_hash?: string
+          sent_at?: string | null
+          unreached_at?: string | null
+          warned_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lost_emails_asked_by_fkey"
+            columns: ["asked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lost_emails_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lost_emails_person_fkey"
+            columns: ["person"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2758,6 +2972,10 @@ export type Database = {
         Returns: string
       }
       ask_again: { Args: { offer?: number; shift: string }; Returns: undefined }
+      ask_about_review: {
+        Args: { shift: string; words?: string; wrong: string[] }
+        Returns: undefined
+      }
       ask_bench: {
         Args: {
           days: string[]
@@ -2789,6 +3007,7 @@ export type Database = {
         Returns: undefined
       }
       back_out: { Args: { reason?: string; shift: string }; Returns: undefined }
+      can_get_back: { Args: Record<PropertyKey, never>; Returns: boolean }
       cancel_day: {
         Args: {
           pay?: string
@@ -2821,6 +3040,20 @@ export type Database = {
         Returns: undefined
       }
       day_plan: { Args: { shift: string }; Returns: Json }
+      decide_lost_email: {
+        Args: {
+          answer: string
+          checks?: string[]
+          how?: string
+          request: string
+          seen: string
+        }
+        Returns: string
+      }
+      decide_review_ask: {
+        Args: { answer: string; ask: string; facts?: string[]; why?: string }
+        Returns: undefined
+      }
       decide_report: {
         Args: {
           checks?: string[]
@@ -2836,6 +3069,8 @@ export type Database = {
         Returns: { "bucket": string,"document_id": string,"forget": boolean,"path": string }[]
       }
       drop_devices: { Args: { gone: string[] }; Returns: undefined }
+      email_note_sent: { Args: { note: string }; Returns: undefined }
+      email_was_changed: { Args: { change: string }; Returns: undefined }
       end_match: { Args: { match: string }; Returns: undefined }
       end_pause: {
         Args: {
@@ -2844,7 +3079,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      find_accounts: { Args: { words: string }; Returns: Json }
       find_schools: { Args: Record<PropertyKey, never>; Returns: Json }
+      finish_swap: {
+        Args: { code: string; keep: string; person: string }
+        Returns: Json
+      }
       finish_time: {
         Args: { kind: string; match: string; skipped?: boolean }
         Returns: undefined
@@ -2871,6 +3111,14 @@ export type Database = {
         Returns: Json
       }
       known_invite_sent: { Args: { invite: string }; Returns: undefined }
+      look_lost_email: {
+        Args: { request: string; secret: string }
+        Returns: Json
+      }
+      lost_email_photo: {
+        Args: { kind: string; request: string; secret: string }
+        Returns: string
+      }
       mark_paid: {
         Args: {
           batch: string
@@ -2906,6 +3154,8 @@ export type Database = {
       my_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_saved_subs: { Args: Record<PropertyKey, never>; Returns: Json }
       my_teachers: { Args: Record<PropertyKey, never>; Returns: Json }
+      not_me: { Args: { key: string }; Returns: string }
+      not_me_page: { Args: { key: string }; Returns: Json }
       offer_times: {
         Args: { kind: string; link?: string; match: string; times: string[] }
         Returns: undefined
@@ -2917,9 +3167,12 @@ export type Database = {
         Returns: undefined
       }
       open_dispute: { Args: { dispute: string }; Returns: Json }
+      open_lost_email: { Args: { request: string }; Returns: Json }
+      open_not_me: { Args: { change: string }; Returns: Json }
       open_pay_problem: { Args: { problem: string }; Returns: Json }
       open_report: { Args: { report: string }; Returns: Json }
       open_requests: { Args: { sub: string }; Returns: number }
+      open_review_ask: { Args: { ask: string }; Returns: Json }
       order_check: { Args: { match: string }; Returns: undefined }
       pause_me: { Args: { paused: boolean }; Returns: undefined }
       pause_sub: {
@@ -2927,6 +3180,10 @@ export type Database = {
         Returns: undefined
       }
       pay_is_fixed: { Args: { problem: string }; Returns: undefined }
+      pick_account: {
+        Args: { person: string; request: string }
+        Returns: undefined
+      }
       pick_time: {
         Args: { kind: string; match: string; picked: string }
         Returns: undefined
@@ -2976,6 +3233,11 @@ export type Database = {
         }
         Returns: { "place_name": string,"sub_name": string,"title": string,"to_email": string,"to_name": string,"vouch_id": string }[]
       }
+      prove_lost_email: {
+        Args: { code: string; request: string; secret: string }
+        Returns: Json
+      }
+      prove_swap: { Args: { code: string; person: string }; Returns: string }
       rate_school: {
         Args: { again: boolean; answers: Json; shift: string }
         Returns: undefined
@@ -3107,6 +3369,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_warning_key: {
+        Args: { change: string; key: string }
+        Returns: undefined
+      }
       say_on_way: { Args: { how: string; shift: string }; Returns: undefined }
       say_sure: { Args: { shift: string }; Returns: undefined }
       school_bench: { Args: { school: string }; Returns: Json }
@@ -3127,6 +3393,7 @@ export type Database = {
       }
       see_day: { Args: { shift: string }; Returns: undefined }
       see_match: { Args: { match: string }; Returns: undefined }
+      see_review: { Args: { shift: string }; Returns: undefined }
       see_sub: { Args: { sub: string }; Returns: Json }
       send_invite: {
         Args: {
@@ -3137,6 +3404,15 @@ export type Database = {
           sub: string
         }
         Returns: string
+      }
+      send_lost_email: {
+        Args: {
+          old_email: string
+          old_phone: string
+          request: string
+          secret: string
+        }
+        Returns: undefined
       }
       send_message: {
         Args: { body: string; id: string; match: string }
@@ -3188,6 +3464,10 @@ export type Database = {
         Args: { agree: boolean; shift: string }
         Returns: undefined
       }
+      settle_not_me: {
+        Args: { answer: string; change: string }
+        Returns: undefined
+      }
       settle_pay_problem: {
         Args: {
           answer: string
@@ -3199,6 +3479,16 @@ export type Database = {
       }
       settle_report: { Args: { report: string }; Returns: undefined }
       settle_vouch: { Args: { answer: string }; Returns: undefined }
+      start_lost_email: {
+        Args: {
+          asked_by: string
+          network: string
+          new_email: string
+          request: string
+          secret: string
+        }
+        Returns: string
+      }
       start_pause: {
         Args: {
           about: string
@@ -3206,6 +3496,7 @@ export type Database = {
         }
         Returns: string
       }
+      start_swap: { Args: { network: string; person: string }; Returns: Json }
       stay_after_all: {
         Args: {
           shift: string
@@ -3217,12 +3508,42 @@ export type Database = {
       sub_is_here: { Args: { shift: string }; Returns: undefined }
       sub_not_here: { Args: { shift: string }; Returns: undefined }
       sub_record: { Args: { sub: string }; Returns: Json }
+      swap_is_done: { Args: { change: string }; Returns: boolean }
+      swap_to: {
+        Args: { network: string; new_email: string; person: string }
+        Returns: string
+      }
       take_alerts: {
         Args: Record<PropertyKey, never>
         Returns: { "body": string,"expires_at": string,"href": string,"id": string,"kind": string,"title": string,"to_email": string,"to_name": string,"tokens": string[],"tries": number,"urgent": boolean }[]
       }
       take_back_known_invite: { Args: { invite: string }; Returns: undefined }
       take_back_request: { Args: { request: string }; Returns: undefined }
+      take_email_changes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          back: boolean
+          drop_person: string
+          id: string
+          person: string
+          tries: number
+        }[]
+      }
+      take_email_notes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          at_words: string
+          by_team: boolean
+          change_id: string
+          changed: boolean
+          id: string
+          kind: string
+          name: string
+          tries: number
+        }[]
+      }
       take_over: {
         Args: {
           shift: string
@@ -3262,12 +3583,14 @@ export type Database = {
       vouch_page: { Args: { token: string }; Returns: Json }
       vouch_sent: { Args: { vouch: string }; Returns: undefined }
       waiting_disputes: { Args: Record<PropertyKey, never>; Returns: Json }
+      waiting_lost_emails: { Args: Record<PropertyKey, never>; Returns: Json }
       waiting_pay_problems: { Args: Record<PropertyKey, never>; Returns: Json }
       waiting_people: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
       waiting_reports: { Args: Record<PropertyKey, never>; Returns: Json }
+      waiting_review_asks: { Args: Record<PropertyKey, never>; Returns: Json }
       who_can: {
         Args: { days: string[]; part: string; teacher: string }
         Returns: Json

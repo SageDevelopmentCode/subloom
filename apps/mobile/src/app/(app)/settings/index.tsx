@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { ProfileRow, RowGroup } from '@/components/profile/row';
+import { RequestCard } from '@/components/back-in/request-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -9,10 +10,15 @@ import { PlainHeader, Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Colors, Tints } from '@/constants/theme';
 import type { Sub } from '@/lib/account';
+import { isOpen } from '@/lib/back-in';
+import { useBackIn } from '@/lib/back-in-store';
+import { useDays } from '@/lib/days';
 import { useMatches } from '@/lib/matches';
+import { starWords } from '@/lib/on-shift';
 import { KID_COUNTS, TEACHING_STYLES } from '@/lib/school-options';
 import { useSession } from '@/lib/session';
 import { inLine, labelsOf } from '@/lib/sub-options';
+import { useBackInOffer } from '@/lib/use-back-in-offer';
 import { useIsHeld } from '@/lib/use-held';
 import { useSignOut } from '@/lib/use-sign-out';
 import { daysWords, weekWords, type Week } from '@/lib/week';
@@ -24,7 +30,7 @@ export default function Settings() {
 }
 
 function SchoolSettings() {
-  const { session, account } = useSession();
+  const { account } = useSession();
   const { opening } = useMatches();
   // Nothing here can be changed while our team has them paused.
   const held = useIsHeld();
@@ -60,8 +66,10 @@ function SchoolSettings() {
       <Card style={styles.facts}>
         <Fact icon="school" tint={2} label={school?.name ?? 'Your school'} note={`${address.join('\n')}\nOur team checked these, so they can't be changed here.`} />
         <View style={styles.line} />
-        <Fact icon="person" tint={3} label={account?.profile.full_name ?? 'Your account'} note={session?.user.email ?? ''} />
+        <Fact icon="person" tint={3} label={account?.profile.full_name ?? 'Your account'} note="Checked with your ID" />
       </Card>
+      <ReviewsRow />
+      <EmailRow />
       <WaysOut />
     </Screen>
   );
@@ -69,7 +77,7 @@ function SchoolSettings() {
 
 /** What a sub changes most, without looking through their profile for it. */
 function SubSettings({ sub }: { sub: Sub }) {
-  const { session, account } = useSession();
+  const { account } = useSession();
   const held = useIsHeld();
   const cards = account?.credentials.length ?? 0;
   const week = weekWords({ mornings: sub.free_mornings, afternoons: sub.free_afternoons } as Week);
@@ -81,12 +89,57 @@ function SubSettings({ sub }: { sub: Sub }) {
         <ProfileRow name="credentials" icon="award" tint={2} label="Credentials" note={cards === 0 ? 'None added yet' : `${cards} added`} hint="Opens them so you can change them" onPress={() => router.push('/profile/credentials')} />
       </RowGroup>}
       <Card style={styles.facts}>
-        <Fact icon="person" tint={3} label={account?.profile.full_name ?? 'Your account'} note={session?.user.email ?? ''} />
-        <View style={styles.line} />
-        <Fact icon="id" tint={1} label="ID checked" note="Our team checked it, so it can't be changed here." />
+        <Fact icon="person" tint={3} label={account?.profile.full_name ?? 'Your account'} note="Our team checked this with your ID." />
       </Card>
+      <ReviewsRow />
+      <EmailRow />
       <WaysOut />
     </Screen>
+  );
+}
+
+/** Nothing until there is something to read. */
+function ReviewsRow() {
+  const { account } = useSession();
+  const { reviews, rating } = useDays();
+  if (!reviews?.length) return null;
+  const school = account?.profile.role === 'school';
+  const count = reviews.filter(({ stars }) => stars).length;
+  return (
+    <RowGroup>
+      <ProfileRow
+        first
+        name="reviews"
+        icon="heart"
+        tint={0}
+        label={school ? 'Reviews we took off' : 'My reviews'}
+        note={school ? 'See why' : rating ? starWords(rating) : `${Math.min(count, 2)} of 3. Your stars show after that`}
+        onPress={() => router.push('/reviews')}
+      />
+    </RowGroup>
+  );
+}
+
+/** What they sign in with. It can be changed while they are paused too. */
+function EmailRow() {
+  const { session } = useSession();
+  const offered = useBackInOffer();
+  const { standing } = useBackIn();
+  const email = session?.user.email ?? '';
+  if (!offered) {
+    return (
+      <Card>
+        <Fact icon="mail" tint={2} label="Your email" note={email} />
+      </Card>
+    );
+  }
+  return (
+    <>
+      {isOpen(standing) && <RequestCard label="Your new email" />}
+      <RowGroup>
+        <ProfileRow first name="email" icon="mail" tint={2} label="Your email" note={email} hint="Opens it so you can change it" onPress={() => router.push('/settings/email')} />
+      </RowGroup>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import { onDaysChanged } from '@/lib/days-live';
 import { isOffline } from '@/lib/errors';
 import { report } from '@/lib/report';
 import { tapped, type Mark, type SubRating, type Tap } from '@/lib/on-shift';
+import type { MyReview } from '@/lib/reviews';
 import { useSession } from '@/lib/session';
 import { toAnswer, type Ask, type SchoolDay, type SubDay, type Teacher } from '@/lib/shifts';
 import { keepTap, savedTaps, sendTaps } from '@/lib/taps';
@@ -26,6 +27,8 @@ type DaysState = {
   /** How many days they have worked, with the one this phone still has to send. */
   done: number;
   rating: SubRating | null;
+  /** For a sub: what schools wrote about them. For a school: what it wrote and our team took off. Null until they are loaded. */
+  reviews: MyReview[] | null;
   /** Clocks in or out. True when the server has it, false when it waits for a connection. Throws when the server said no. */
   tap: (tap: Tap) => Promise<boolean>;
   /** The days with a clock in or out that is still on this phone. */
@@ -54,10 +57,11 @@ export function useDays() {
   return value;
 }
 
-type Loaded = { who: string; schoolDays: SchoolDay[] | null; closed: string[]; asks: Ask[] | null; subDays: SubDay[] | null; marks: Mark[]; done: number; rating: SubRating | null; offset: number; skew: number };
+type Loaded = { who: string; schoolDays: SchoolDay[] | null; closed: string[]; asks: Ask[] | null; subDays: SubDay[] | null; marks: Mark[]; done: number; rating: SubRating | null; reviews: MyReview[]; offset: number; skew: number };
 
 const NO_TAPS: Tap[] = [];
 const NONE: string[] = [];
+const NO_REVIEWS: MyReview[] = [];
 /** How often a tap that could not be sent is tried again while the app is open. */
 const AGAIN = 15_000;
 
@@ -84,9 +88,10 @@ export function DaysProvider({ children }: PropsWithChildren) {
       const all = await fetchDays();
       if (turn !== newest.current) return;
       const skew = Date.parse(all.now) - Date.now();
+      const reviews = all.reviews ?? NO_REVIEWS;
       setLoaded(all.offset === null
-        ? { who, schoolDays: null, closed: NONE, asks: all.asks, subDays: all.days, marks: all.marks, done: all.done, rating: all.rating, offset: 0, skew }
-        : { who, schoolDays: all.days, closed: all.closed ?? NONE, asks: null, subDays: null, marks: [], done: 0, rating: null, offset: all.offset, skew });
+        ? { who, schoolDays: null, closed: NONE, asks: all.asks, subDays: all.days, marks: all.marks, done: all.done, rating: all.rating, reviews, offset: 0, skew }
+        : { who, schoolDays: all.days, closed: all.closed ?? NONE, asks: null, subDays: null, marks: [], done: 0, rating: null, reviews, offset: all.offset, skew });
       setLoadError(null);
     } catch (error) {
       report(error, 'loading days to cover');
@@ -177,6 +182,7 @@ export function DaysProvider({ children }: PropsWithChildren) {
       marks: mine?.marks ?? [],
       done: (mine?.done ?? 0) + taps.filter(({ shift, out }) => out && !mine?.subDays?.find(({ id }) => id === shift)?.times?.out_at).length,
       rating: mine?.rating ?? null,
+      reviews: mine?.reviews ?? null,
       tap,
       unsent: taps.filter(({ in_at, out }) => in_at || out).map(({ shift }) => shift),
       untold: taps.filter(({ leave }) => leave).map(({ shift }) => shift),

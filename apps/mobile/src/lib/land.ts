@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { Keyboard } from 'react-native';
 
 import type { Side } from '@/lib/account';
+import { isOpen } from '@/lib/back-in';
+import { backIn } from '@/lib/back-in-store';
 import type { landing } from '@/lib/next-route';
 
 /**
@@ -16,4 +18,11 @@ export function land(paths: ReturnType<typeof landing> | readonly ['/start'] | r
   router.dismissTo('/start');
   if (first !== '/start') router.replace(first);
   for (const path of rest) router.push(path);
+}
+
+/** For someone who is signed out. Waiting to get back in, or just let in again, they see where that is. */
+export function landSignedOut() {
+  land(['/start']);
+  const { standing } = backIn();
+  if (isOpen(standing) || standing?.state === 'done') router.push('/back-in/status');
 }

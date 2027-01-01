@@ -5,6 +5,7 @@ import { activityLink, byDay, clockWords, howItWent, iconOf, readActivityQuery, 
 import { buildEmail } from '../src/lib/email-text.ts';
 import { emailsOff } from '../src/lib/env.ts';
 import { addressLines, clockAt, dueWords, howLong, isLate, momentAt } from '../src/lib/format.ts';
+import { canBeWrong, factRows, starsAfter, type DayFacts } from '../src/lib/review-facts.ts';
 import { CREDENTIAL_REASONS, draftMessage, missingChecks, missingSubChecks, REASONS, reasonOf, reasonsFor, reportDecisions, SUB_REASONS, VOUCHES } from '../src/lib/review.ts';
 
 const papers = { proof_by_video: false, id_by_video: false };
@@ -199,4 +200,38 @@ test('an approved school can be taken off, and hears it in the right words', () 
   const { subject, text } = buildEmail({ side: 'school', school: 'Oak House', decision: 'declined', to: 'Kim A', message, wasApproved: true });
   assert.equal(subject, 'Oak House on Subloom');
   assert.equal(text.match(/off Subloom/g)?.length, 1);
+});
+
+/** A day in Austin that began at 8:00. They clocked in at 7:56 and out at 3:04. */
+const dayFacts = (more: Partial<DayFacts> = {}): DayFacts => ({
+  zone: 'America/Chicago', starts_at: '2027-01-28T14:00:00Z', ends_at: '2027-01-28T21:00:00Z', booked_at: '2027-01-26T14:00:00Z', has_plan: true, plan_changed_at: null, plan_opened_at: '2027-01-28T02:10:00Z', leaving: null,
+  due_at: '2027-01-28T14:00:00Z', on_way: null, on_way_at: null, in_at: '2027-01-28T13:56:00Z', in_by: 'sub', out_at: '2027-01-28T21:04:00Z', fixed: false, state: 'agreed', said_in: null, said_out: null, final_in: null, final_out: null, agreed_by: null, ...more,
+});
+
+test('what the clock can and can not prove about a review', () => {
+  const shows = (tag: 'late' | 'left_early' | 'no_plan', more: Partial<DayFacts> = {}) => factRows([tag], 2, dayFacts(more))[0].shows;
+  assert.equal(shows('late'), 'wrong');
+  assert.equal(shows('late', { in_at: '2027-01-28T14:09:00Z' }), 'right');
+  assert.equal(shows('late', { in_at: '2027-01-28T14:09:00Z', due_at: '2027-01-28T14:10:00Z' }), 'wrong', 'they said so before, and the school knew');
+  assert.equal(shows('late', { in_by: 'school' }), 'open', 'someone typed that time in');
+  assert.equal(shows('late', { fixed: true }), 'open');
+  assert.equal(shows('late', { in_at: null }), 'open');
+  assert.equal(shows('left_early'), 'wrong');
+  assert.equal(shows('left_early', { final_out: '2027-01-28T20:00:00Z' }), 'right', 'what both agreed on goes first');
+  assert.equal(shows('left_early', { out_at: null }), 'open');
+  assert.equal(shows('no_plan'), 'open', 'opened is not the same as followed');
+});
+
+test('an opinion is never a fact to take a review off for', () => {
+  assert.deepEqual(canBeWrong(['late', 'hard_time']), ['late', 'mixed_up', 'other']);
+  assert.deepEqual(canBeWrong([]), ['mixed_up', 'other']);
+  const last = factRows(['hard_time'], 1, dayFacts()).at(-1)!;
+  assert.equal(last.says, 'Hard time with kids, 1 star');
+  assert.match(last.proof, /opinion/);
+});
+
+test('what taking a review off does to the stars', () => {
+  assert.equal(starsAfter({ count: 5, stars: 4.2, count_without: 4, stars_without: 4.8 }), 'Their stars go from 4.2 to 4.8, everywhere at once.');
+  assert.match(starsAfter({ count: 3, stars: 3.7, count_without: 2, stars_without: 4.5 }), /^Only 2 reviews would be left/);
+  assert.match(starsAfter({ count: 1, stars: 1, count_without: 0, stars_without: null }), /no stars yet/);
 });

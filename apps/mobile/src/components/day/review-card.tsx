@@ -6,8 +6,9 @@ import { Stars } from '@/components/ui/stars';
 import { Text } from '@/components/ui/text';
 import { ANSWERS, QUESTIONS, tagWords, type Review } from '@/lib/on-shift';
 
-/** What the other side wrote. Until it shows, one line says when. */
+/** What the other side wrote. Until it shows, one line says when. Of one our team took off, nothing is left to read. */
 export function ReviewCard({ mine, theirs, who }: { mine: Review | null; theirs: Review | null; who: string }) {
+  if (theirs?.removed) return null;
   if (!theirs) return mine ? <Note icon="heart">Your review is in. Both show once they answer, or after 7 days.</Note> : null;
   const { stars, answers } = theirs;
   const tags = tagWords(theirs.tags ?? []);

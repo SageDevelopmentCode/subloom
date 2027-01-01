@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { Colors, Gutter } from '@/constants/theme';
 import { explain } from '@/lib/errors';
-import { land } from '@/lib/land';
+import { land, landSignedOut } from '@/lib/land';
 import { landing } from '@/lib/next-route';
 import { markOpeningSeen, openingSeen } from '@/lib/opening-seen';
 import { useSession } from '@/lib/session';
@@ -32,7 +32,9 @@ export default function OpeningScreen() {
 
   const ready = played && !isLoading && !loadError;
   useEffect(() => {
-    if (ready) land(landing(account));
+    if (!ready) return;
+    if (account) land(landing(account));
+    else landSignedOut();
     // Landing replaces this screen, so it only ever happens once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);

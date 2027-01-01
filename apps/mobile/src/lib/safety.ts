@@ -174,11 +174,11 @@ export function pauseSteps({ at, said_at, call_at, decide_by }: TeamPause, now: 
 /** Which screens someone can open. A pause and being taken off both leave what they are owed, and the way out. */
 export function mayOpen(account: Account, path: string): boolean {
   // Signing up and signing in look after themselves.
-  if (/^\/((start|sign-in|code|school|sub)(\/|$)|$)/.test(path)) return true;
+  if (/^\/((start|sign-in|code|back-in|school|sub)(\/|$)|$)/.test(path)) return true;
   const status = (account.profile.role === 'sub' ? account.sub : account.school)?.status;
   if (status === 'approved' && !pauseOf(account)) return !/^\/paused(?!\/back)/.test(path);
   // The rest of the pages here are for days that are not over yet, or that someone else looks after.
-  if (/^\/((pay|settings)(\/|$)|day\/(mark\/)?[0-9a-f-]{36}(\/|$))/.test(path)) return true;
+  if (/^\/((pay|settings|reviews)(\/|$)|day\/(mark\/)?[0-9a-f-]{36}(\/|$))/.test(path)) return true;
   return status === 'approved' && /^\/(paused|reported|chat\/[0-9a-f-]{36}\/report)(\/|$)/.test(path);
 }
 

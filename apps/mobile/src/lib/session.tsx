@@ -1,4 +1,4 @@
-import type { Session } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
@@ -24,6 +24,17 @@ type SessionState = {
 
 /** How often opening the account is tried again without a connection. */
 const AGAIN = 5000;
+
+/** Supabase signs this phone out by itself when the answer is no. */
+async function stillSignedIn() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) return isAuthSessionMissingError(error) ? undefined : report(error, 'checking if this phone is still signed in');
+  const { data: kept } = await supabase.auth.getSession();
+  if (!kept.session || kept.session.user.email === data.user.email) return;
+  // Their email changed since. This brings the new one to the phone.
+  const { error: failure } = await supabase.auth.refreshSession();
+  if (failure) report(failure, 'getting a new email on this phone');
+}
 
 const SessionContext = createContext<SessionState | null>(null);
 
@@ -58,6 +69,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const { data } = await supabase.auth.getSession();
     const userId = data.session?.user.id;
     if (!userId) return null;
+    void stillSignedIn();
     try {
       const account = await fetchAccount(userId);
       setFailed(null);
@@ -66,6 +78,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
       if (!account) await supabase.auth.signOut({ scope: 'local' });
       return account;
     } catch (error) {
+      // Signed out while it was loading, so there is no account to open any more.
+      const { data: still } = await supabase.auth.getSession();
+      if (still.session?.user.id !== userId) return null;
       report(error, 'opening their account');
       setFailed({ userId, error });
       throw error;
@@ -81,6 +96,13 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const timer = setTimeout(() => refresh().catch(() => {}));
     return () => clearTimeout(timer);
   }, [userId, refresh]);
+
+  // A phone that was signed out from elsewhere keeps its key for up to an hour. Asking ends that right away.
+  useEffect(() => {
+    if (!userId) return;
+    const listener = AppState.addEventListener('change', (state) => state === 'active' && void stillSignedIn());
+    return () => listener.remove();
+  }, [userId]);
 
   // Opened without a connection. It comes back by itself, and so does a clock-in that waits for it.
   const offline = !!failed && failed.userId === userId && isOffline(failed.error);

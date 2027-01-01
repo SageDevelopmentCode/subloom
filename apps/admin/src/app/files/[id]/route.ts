@@ -12,15 +12,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isId(id)) return gone();
 
-  const [school, sub, credential] = await Promise.all([
+  const [school, sub, credential, lost] = await Promise.all([
     supabase.from('school_documents').select('path').eq('id', id).maybeSingle(),
     supabase.from('sub_documents').select('path').eq('id', id).maybeSingle(),
     supabase.from('sub_credentials').select('path').eq('id', id).maybeSingle(),
+    supabase.from('lost_email_photos').select('path').eq('id', id).maybeSingle(),
   ]);
-  for (const { error } of [school, sub, credential]) if (error) await report(error, 'finding a paper or photo');
-  const path = school.data?.path ?? sub.data?.path ?? credential.data?.path;
+  for (const { error } of [school, sub, credential, lost]) if (error) await report(error, 'finding a paper or photo');
+  const path = school.data?.path ?? sub.data?.path ?? credential.data?.path ?? lost.data?.path;
   if (!path) return gone();
-  const bucket = school.data ? 'school-documents' : sub.data ? 'sub-documents' : 'sub-credentials';
+  const bucket = school.data ? 'school-documents' : sub.data ? 'sub-documents' : credential.data ? 'sub-credentials' : 'lost-email';
   const link = await supabase.storage.from(bucket).createSignedUrl(path, LINK_SECONDS);
   if (link.error) {
     await report(link.error, 'opening a paper or photo');

@@ -34,7 +34,7 @@ create temp table ids as select
   (select s.id from public.subs s join who on who.id = s.user_id where who.name = 'lee') as lee,
   (select s.id from public.subs s join who on who.id = s.user_id where who.name = 'ray') as ray,
   (select s.id from public.schools s join who on who.id = s.owner_id where who.name = 'kim') as kim;
-insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups) select sam, 'classroom', '2nd grade teacher', 'Hidden Oak School', '8_plus', '{6-7}' from ids;
+insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups, created_at) select sam, 'classroom', '2nd grade teacher', 'Hidden Oak School', '8_plus', '{6-7}', now() - interval '1 day' from ids;
 insert into public.sub_places (sub_id, kind, title, place_name, years, age_groups)
 select sam, kind, 'Another job', place, '1_3', '{8-10}' from ids,
   (values ('childcare', 'The Privatefamily home'), ('homeschool', 'The Quietfamily home'), ('camp', 'Camp Sneaky 512 555 0142')) as more (kind, place);

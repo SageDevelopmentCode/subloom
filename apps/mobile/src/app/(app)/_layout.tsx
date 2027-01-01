@@ -1,4 +1,5 @@
-import { Redirect, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 
 import { PAID_SKY } from '@/components/art/basket-scene';
 import { ROW_SKY } from '@/components/art/row-scene';
@@ -6,6 +7,7 @@ import { Colors } from '@/constants/theme';
 import { useAlerts } from '@/lib/alerts';
 import { DaysProvider } from '@/lib/days';
 import { FindProvider } from '@/lib/finding';
+import { landSignedOut } from '@/lib/land';
 import { MatchesProvider } from '@/lib/matches';
 import { PaysProvider } from '@/lib/pays';
 import { useSession } from '@/lib/session';
@@ -16,7 +18,12 @@ export default function AppLayout() {
   const { session, isLoading } = useSession();
   useAlerts(!!session && !isLoading);
   useGuard();
-  if (!session && !isLoading) return <Redirect href="/start" />;
+  const out = !session && !isLoading;
+  // By hand, or because their email changed.
+  useEffect(() => {
+    if (out) landSignedOut();
+  }, [out]);
+  if (out) return null;
   return (
     <MatchesProvider>
       <DaysProvider>

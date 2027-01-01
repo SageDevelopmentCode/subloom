@@ -15,7 +15,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 export class UploadError extends Error {}
 
 /** Every photo leaves as a JPEG. That also drops hidden details such as where it was taken. */
-async function prepare(picked: Picked) {
+export async function prepare(picked: Picked) {
   if (picked.type === 'pdf') return { uri: picked.uri, contentType: 'application/pdf', extension: 'pdf' };
 
   const { width = 0, height = 0 } = picked;

@@ -1,5 +1,6 @@
 import type { OffReason, ShortPay } from '@/lib/gone-wrong';
 import type { MarkAnswer, OnWay, Reason, SchoolAnswer, SchoolQuestion, SubTag, Tap } from '@/lib/on-shift';
+import type { WrongFact } from '@/lib/reviews';
 import type { DayPlan, Part, Plan, PlanB, SchoolDays, SubDays, Teacher, WhoCan } from '@/lib/shifts';
 import { supabase } from '@/lib/supabase';
 
@@ -184,6 +185,18 @@ export async function answerMark(mark: string, answer: MarkAnswer, words: string
 
 export async function rateSchool(shift: string, answers: Record<SchoolQuestion, SchoolAnswer>, again: boolean) {
   const { error } = await supabase.rpc('rate_school', { shift, answers, again });
+  if (error) throw error;
+}
+
+/** They opened it, so their two weeks to ask start. */
+export async function seeReview(shift: string) {
+  const { error } = await supabase.rpc('see_review', { shift });
+  if (error) throw error;
+}
+
+/** Once for each review. Sending it twice changes nothing. */
+export async function askAboutReview(shift: string, wrong: readonly WrongFact[], words: string) {
+  const { error } = await supabase.rpc('ask_about_review', { shift, wrong: [...wrong], words });
   if (error) throw error;
 }
 

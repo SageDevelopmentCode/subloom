@@ -16,6 +16,7 @@ import { ReviewCard } from '@/components/day/review-card';
 import { canPay, DayPayRow, usePayOf } from '@/components/pay/day-pay-row';
 import { TimeLeft } from '@/components/day/time-left';
 import { ProfileRow, RowGroup } from '@/components/profile/row';
+import { ReviewFoot } from '@/components/reviews/review-foot';
 import { ReportLink, toReport } from '@/components/safety/report-link';
 import { Button, TextLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -324,6 +325,7 @@ function Covered({ day, now }: PageProps) {
       <Facts facts={facts} />
       {owed && <DayPayRow pay={owed} />}
       <ReviewCard mine={day.review} theirs={day.their_review} who={name} />
+      <ReviewFoot id={day.id} />
       {tell.length === 0 && <ReportLink match={day.match_id} shift={day.id} />}
     </Screen>
   );

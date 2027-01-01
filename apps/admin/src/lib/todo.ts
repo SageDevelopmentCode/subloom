@@ -1,10 +1,12 @@
 import 'server-only';
 
 import type { WaitingDispute } from '@/lib/days';
+import type { WaitingEmail } from '@/lib/lost';
 import type { WaitingPay } from '@/lib/pay';
 import { requireAdmin } from '@/lib/require-admin';
 import type { WaitingReport } from '@/lib/reports';
 import { ASKS, DISPUTES, PAY_PROBLEMS, reasonOf, VOUCHES } from '@/lib/review';
+import type { WaitingReview } from '@/lib/reviews';
 import type { WaitingPerson } from '@/lib/safety';
 import { dueWords, isLate, type Due } from '@/lib/format';
 import type { IconName } from '@mobile/components/ui/icon-paths';
@@ -33,10 +35,10 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Goes on top: someone may not be safe, or a promise runs out. */
 export const isFirst = (one: Waiting) => !!one.urgent || (one.due ? dueWords(one.due).soon : isLate(one.since));
 
-/** Everything waiting for the team: sign-ups, credentials, worrying answers, reports, days two people see differently, and pay. Urgent first, then the longest wait. */
+/** Everything waiting for the team: sign-ups, credentials, worrying answers, reports, lost emails, reviews that may be wrong, days two people see differently, and pay. Urgent first, then the longest wait. */
 export async function listWaiting(): Promise<Waiting[]> {
   const { supabase } = await requireAdmin();
-  const [schools, subs, credentials, answers, reports, days, pay, people] = await Promise.all([
+  const [schools, subs, credentials, answers, reports, days, pay, people, emails, unfair] = await Promise.all([
     supabase
       .from('schools')
       .select('id, name, city, state, submitted_at, proof_by_video, id_by_video, owner:profiles(full_name), reviews:school_reviews(id)')
@@ -60,6 +62,8 @@ export async function listWaiting(): Promise<Waiting[]> {
     supabase.rpc('waiting_disputes'),
     supabase.rpc('waiting_pay_problems'),
     supabase.rpc('waiting_people'),
+    supabase.rpc('waiting_lost_emails'),
+    supabase.rpc('waiting_review_asks'),
   ]);
   if (schools.error) throw schools.error;
   if (subs.error) throw subs.error;
@@ -69,6 +73,9 @@ export async function listWaiting(): Promise<Waiting[]> {
   if (days.error) throw days.error;
   if (pay.error) throw pay.error;
   if (people.error) throw people.error;
+  // PGRST202: this database does not have these yet.
+  if (emails.error && emails.error.code !== 'PGRST202') throw emails.error;
+  if (unfair.error && unfair.error.code !== 'PGRST202') throw unfair.error;
 
   // One row for each sub, however many cards they added.
   const cards = Map.groupBy(credentials.data, (card) => card.sub.id);
@@ -170,6 +177,47 @@ export async function listWaiting(): Promise<Waiting[]> {
       byVideo: false,
       again: false,
     })),
+    ...((unfair.data ?? []) as WaitingReview[]).map((one) => ({
+      key: one.id,
+      id: one.id,
+      icon: 'heart' as const,
+      href: `/reviews/${one.id}`,
+      name: one.name ?? 'No name yet',
+      about: `Says the review from ${one.about} is wrong`,
+      since: one.since,
+      byVideo: false,
+      again: false,
+      due: { what: 'Decide', by: one.decide_by },
+    })),
+    ...((emails.data ?? []) as WaitingEmail[]).map((one) =>
+      one.kind === 'lost'
+        ? {
+            key: one.id,
+            id: one.id,
+            icon: 'mail' as const,
+            href: `/lost/${one.id}`,
+            name: one.name ?? 'Someone',
+            about: one.unreached ? 'Lost their email. We could not reach them yet' : 'Lost their email. Compare the ID, then call',
+            since: one.since,
+            byVideo: false,
+            again: false,
+            // At work, or about to be.
+            urgent: one.booked ? 'Booked soon' : undefined,
+            due: { what: 'Decide', by: one.decide_by },
+          }
+        : {
+            key: one.id,
+            id: one.id,
+            icon: 'alert' as const,
+            href: `/not-me/${one.id}`,
+            name: one.name,
+            about: `Says a new email was not them. ${one.changed ? 'Nobody can sign in until you call' : 'The change is stopped'}`,
+            since: one.since,
+            byVideo: false,
+            again: false,
+            urgent: 'Call now',
+          }
+    ),
   ].sort((a: Waiting, b: Waiting) => Number(isFirst(b)) - Number(isFirst(a)) || Number(!!b.urgent) - Number(!!a.urgent) || Date.parse(a.since) - Date.parse(b.since));
 }
 

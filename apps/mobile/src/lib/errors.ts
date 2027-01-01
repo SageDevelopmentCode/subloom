@@ -49,6 +49,8 @@ export function explain(error: unknown): string {
   if (hint === 'too_early') return 'You can clock in 30 minutes before the start.';
   if (hint === 'times_odd') return 'Those times do not fit this day. Look at them once more.';
   if (hint === 'review_closed') return 'Reviews are open for a week after the day.';
+  if (hint === 'review_gone') return 'This review is not here any more. Look again.';
+  if (hint === 'review_late') return 'The time to ask about this review is over.';
   if (hint === 'answer_late') return 'The two days to answer are over.';
   if (hint === 'already_out') return 'You already asked for that teacher on that day. See Days.';
   if (hint === 'teacher_gone') return 'This teacher is not on your list any more.';
@@ -76,6 +78,19 @@ export function explain(error: unknown): string {
   if (hint === 'taken_over') return 'Someone is with the kids already, so you can go.';
   if (hint === 'rest_taken') return 'Someone said yes to the rest of the day. Stay until they are there.';
   if (hint === 'too_little_left') return 'The day is almost over, so nobody can come in time. Ask someone at your school.';
+  if (hint === 'back_in_off') return 'This is not open yet. Try again later.';
+  if (hint === 'back_in_gone') return 'This took a few days, so check your new email once more. The rest is saved.';
+  if (hint === 'bad_email') return 'That email does not work. Check the spelling.';
+  if (hint === 'same_email') return 'Those are the same email. Use another one.';
+  if (hint === 'code_too_soon') return 'We just sent a code. Wait a minute before the next one.';
+  if (hint === 'too_many_codes') return 'That was a lot of codes. Try again in an hour or so.';
+  if (hint === 'too_many_photos') return 'That was a lot of photos. Try again in a few days.';
+  if (hint === 'too_many_asks') return 'You asked us three times in 30 days, which is the most. Try again later.';
+  if (hint === 'change_waiting') return 'A change of your email is under way. Finish that one first.';
+  if (hint === 'swap_again') return 'That took a while. Start again with a code to the email you have now.';
+  if (hint === 'team_email') return 'Our own team changes its emails by hand.';
+  if (hint === 'delete_later') return 'Your email just changed. To keep your account safe, you can delete it 7 days after that.';
+  if (hint === 'frozen' || code === 'user_banned') return 'This account is closed for now, to keep it safe. Our team calls the number on it.';
   if (hint === 'code_not_sent') return 'We could not send your code. Your answers are safe. Try again in a few minutes.';
 
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || status === 429) {
@@ -98,12 +113,14 @@ export function isExpected(error: unknown): boolean {
     ...['match_gone', 'out_of_step', 'time_passed', 'check_date', 'no_ssn', 'too_many_messages', 'already_reported'],
     ...['you_paused', 'school_gone', 'in_touch', 'asked_school', 'too_many_requests', 'school_changed', 'request_gone', 'sub_paused', 'day_closed'],
     ...['day_booked', 'day_over', 'day_gone', 'day_started', 'already_out', 'teacher_gone', 'teacher_has_day', 'too_many_teachers'],
-    ...['ask_gone', 'already_booked', 'check_ran_out', 'day_going', 'sub_is_in', 'wait_a_little', 'too_early', 'times_odd', 'review_closed', 'answer_late'],
+    ...['ask_gone', 'already_booked', 'check_ran_out', 'day_going', 'sub_is_in', 'wait_a_little', 'too_early', 'times_odd', 'review_closed', 'review_gone', 'review_late', 'answer_late'],
     ...['pay_changed', 'pay_gone', 'pay_answered', 'pay_too_soon', 'date_odd', 'amount_odd', 'same_hours', 'already_told'],
     ...['held', 'sub_away', 'not_available', 'report_closed', 'pause_over'],
+    ...['back_in_off', 'back_in_gone', 'bad_email', 'same_email', 'code_too_soon', 'too_many_codes', 'too_many_photos', 'too_many_asks'],
+    ...['change_waiting', 'swap_again', 'team_email', 'delete_later', 'frozen'],
     ...['school_closed', 'pay_choice', 'not_in', 'taken_over', 'rest_taken', 'too_little_left'],
   ];
-  return answered.includes(hint) || code === 'email_address_invalid' || isOffline(error);
+  return answered.includes(hint) || ['email_address_invalid', 'user_banned'].includes(code) || isOffline(error);
 }
 
 /** Supabase uses the same error for "no internet" and "our server failed". Only the second has a status of 500 or more. */

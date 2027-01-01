@@ -135,7 +135,7 @@ A school can also ask someone it already knows, by email. The `ask-to-join` func
 3. `npx supabase functions deploy ask-to-join`
 4. Once the app has a download page, add the link to that email: `npx supabase secrets set APP_URL=https://<download page>`. Until then the email only names the app.
 
-`match-email`, `ask-for-vouch`, `ask-to-join` and `delete-account` share `supabase/functions/_shared/mail.ts`. When that file changes, deploy all four again.
+`match-email`, `ask-for-vouch`, `ask-to-join`, `send-alerts`, `lost-email` and `delete-account` share `supabase/functions/_shared/mail.ts`. When that file changes, deploy all six again.
 
 To try it on your computer, run `npx supabase functions serve`, then add a school and some subs to the local database:
 
@@ -218,6 +218,18 @@ To try a day that falls apart, run this one. `try` picks the moment, such as `st
 docker exec -i supabase_db_subloom psql -U postgres -v try=start < supabase/samples/days-go-wrong.sql
 ```
 
+To try a lost email, run this one with `start`, sign out on a phone and tap "I cannot open my email". Once it is sent, `try` moves it on: `sent`, `late`, `unreached`, `yes`, `tomorrow`, `arrived`, `no`, `not_me` or `back`. The links in the emails need `npm run web` with the local address in `apps/web/.env.local`, and the change needs `npx supabase functions serve`:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres -v try=start < supabase/samples/lost-email.sql
+```
+
+To try a review that may be wrong, run this one. `try` is `start`, `opinion`, `over`, `asked`, `late`, `removed`, `few`, `stays` or `gone`, and the file says what each one shows:
+
+```bash
+docker exec -i supabase_db_subloom psql -U postgres -v try=start < supabase/samples/unfair-review.sql
+```
+
 ### Pay
 
 Schools pay subs themselves, outside the app. The app only keeps track: a day is owed once its hours are agreed, the school marks it as paid, and the sub says it arrived. There are no cards, bank details or fees. A pay problem is in "To do today" on the team's website from the moment a sub sends it, and the page has what both sides said and the ways to settle it.
@@ -237,11 +249,36 @@ Reports about a chat are not lost this way. If one is still open, the database k
 select * from private.kept_reports;
 ```
 
+### Setting up lost emails
+
+People sign in with a code we email them. Someone who can't open that email asks us to let them back in with a new one, and someone who still can changes it under Settings. The `lost-email` function sends those emails and changes the address. Until all of this is done, the app shows neither.
+
+**Put `apps/web` online first.** The old email gets a warning with a "This was not me" link, and it opens there. See [When the websites go online](#when-the-websites-go-online).
+
+1. Run `npm run db:push`.
+2. Pick a long random secret and save it for the function. It uses the same email settings and `WEB_URL` as vouching:
+
+   ```bash
+   npx supabase secrets set LOST_EMAIL_SECRET=<secret>
+   npx supabase functions deploy lost-email
+   ```
+
+3. `npx supabase functions deploy purge-documents delete-account`. They delete the ID photos from this too.
+4. Check that `https://<vouching website>/not-me/test` says "This link has ended".
+5. In the SQL editor, save the secret first and then the function's address. The address is the switch: from then on the app offers it.
+
+   ```sql
+   select vault.create_secret('<secret>', 'lost_email_secret');
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/lost-email', 'lost_email_url');
+   ```
+
+To turn it off again, delete `lost_email_url` from Vault.
+
 ## Alerts in Discord
 
 The database posts to three Discord channels:
 
-- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone sends a report, someone who is paused or not approved asks for something, a promise about a report runs out soon, a school and a sub can't agree on the hours of a day or on a late cancel or no-show, or a sub has a problem with their pay. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
+- **Sign-ups:** when a school or a sub sends their sign-up, sends it again after you asked for more, or joins the waitlist from another state. Also when a sub says they don't know the school that invited them, a sub adds a credential to check, someone from a past job has a doubt or a safety concern, someone sends a report, someone who is paused or not approved asks for something, a promise about a report runs out soon, a school and a sub can't agree on the hours of a day or on a late cancel or no-show, a sub has a problem with their pay, a sub says a review is wrong, someone lost their email, or someone says a new email was not them. A sub's sign-up says which school invited them. There is also a post when someone deletes their account while a report is open.
 - **Errors:** when something breaks for someone in the app, on either website, or in a function.
 - **Activity:** everything schools and subs get and do, in one post a minute. See [Activity](#activity).
 
@@ -325,6 +362,17 @@ They first try to agree in the app. If they can't agree on the hours, or the sub
 
 Days covered, late cancels and no-shows are on the page of each school and sub. Other schools never see them.
 
+### When a review is wrong
+
+A sub can ask us to look at a review once, within 14 days of first seeing it. We answer within 3 days, weekends included. It waits in **To do today**, and it counts until you decide. Nobody can ask about 5 stars, and schools can't ask yet.
+
+The page shows what the review says next to what we know: clock times, agreed hours, and when the day plan was opened. **Does not match** means the clock says something else. **Can not tell** means you call both. Never tell the school that the sub asked.
+
+- **Take it off** only when a fact is wrong, and tick which one. A low rating or "Hard time with kids" is an opinion, so it stays. The stars change everywhere at once, and both are told. The school also reads that it did nothing wrong. This can't be undone.
+- **It stays** needs a reason, and the sub reads it. The school hears nothing.
+
+If the school deletes its account before you answer, the review stops counting and the sub is told. What the sub wrote is deleted 90 days after the answer.
+
 ### When a day falls apart
 
 Schools and subs handle these in the app. You only hear about it if they disagree about pay or send a report.
@@ -362,6 +410,28 @@ There are three pauses, and they are not the same: a sub taking a break (`subs.p
 
 **People who come back.** When someone is paused or taken off, we keep their name and a scrambled copy of their email and phone for 1 year. If someone with the same details signs up again, their page says so. The secret for scrambling is made by the migration and stays in Vault as `people_key`.
 
+### When someone lost their email
+
+They send their old email (or phone number), a new email they proved with a code, their ID and a selfie. It waits in **To do today**. Someone with a day booked in the next 2 days comes first.
+
+**What we promise in the app:** an answer in 1 day, weekends included. Discord reminds you 6 hours before.
+
+1. Compare the name on the ID with the account, and the selfie with the ID.
+2. **Always call the number on the account**, never one they give you. Let them answer the questions on the page themselves. Don't help, and don't read the answers out.
+3. Tick what matches, pick how you talked, and answer:
+
+| Pick | What happens |
+|---|---|
+| It is them, after a phone call | The email changes right away. If their phone number is new since the last 30 days, it takes 24 hours |
+| It is them, after a video call | The email changes after 24 hours. Use this when the number is dead, and have them hold up the ID |
+| I could not reach them | They hear that you called. Email them a time to talk, within a day |
+| Say no | Nothing changes, and they can try again. We never say if there is an account |
+
+- **This is how someone would steal an account.** When you are not sure, say no.
+- **"This was not me."** The old email always gets a warning. Pressing the link before the change stops it. In the 7 days after, it closes the account until you decide: nobody can sign in, and booked days stay. It comes first in **To do today**. Call the number on the account, then put the old email back or keep the new one.
+- **Someone on our own team** can't use this. Change that email by hand, after you talked to them.
+- The photos are deleted within 7 days of your answer.
+
 ### Setting it up
 
 1. Copy the example file and fill it in. The Supabase values are the same two the mobile app uses, and the email values come from your email sending service:
@@ -398,7 +468,7 @@ The database checks both the team list and the authenticator code before it show
 | Website | Folder | Who it is for |
 | --- | --- | --- |
 | Team | `apps/admin` | Only us: sign-ups, problems and Activity |
-| Vouching | `apps/web` | People a sub asks to vouch for them |
+| Vouching | `apps/web` | People a sub asks to vouch for them, and the "This was not me" link |
 
 Once they have an address:
 
@@ -414,6 +484,7 @@ Once they have an address:
   ```bash
   npx supabase secrets set WEB_URL=https://<vouching website>
   ```
+- [ ] Then set up [lost emails](#setting-up-lost-emails).
 - [ ] Open a link from Discord and one from a vouching email to check both.
 
 ## Running the app

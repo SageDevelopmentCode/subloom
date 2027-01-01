@@ -490,6 +490,10 @@
     // Checks its own secret, because the database calls it.
     "send-alerts": {
       "verify_jwt": false
+    },
+    // People who use it are signed out. It goes by the secret on their phone, or its own secret for the database.
+    "lost-email": {
+      "verify_jwt": false
     }
   },
 

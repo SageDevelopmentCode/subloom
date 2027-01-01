@@ -2,6 +2,7 @@
 import type { Cancel } from '@/lib/gone-wrong';
 import { canAnswerMark, comingWords, schoolPhase, subPhase, toCount, type Mark, type Review, type SubRating, type Times } from '@/lib/on-shift';
 import { moneyWords, payCents } from '@/lib/rate';
+import type { MyReview } from '@/lib/reviews';
 import type { Lost } from '@/lib/safety';
 import { firstName } from '@/lib/sub-options';
 import { and } from '@/lib/week';
@@ -121,8 +122,8 @@ export type SubDay = Hours & {
   cancel?: Cancel | null;
 };
 
-export type SchoolDays = { now: string; offset: number; days: SchoolDay[]; /** Days the school is closed, from today on. */ closed?: string[] };
-export type SubDays = { now: string; offset: null; asks: Ask[]; days: SubDay[]; /** Days a school says they did not work. */ marks: Mark[]; /** How many days they have worked. */ done: number; rating: SubRating | null };
+export type SchoolDays = { now: string; offset: number; days: SchoolDay[]; /** Days the school is closed, from today on. */ closed?: string[]; /** What it wrote and our team took off. Left out by an older server. */ reviews?: MyReview[] };
+export type SubDays = { now: string; offset: null; asks: Ask[]; days: SubDay[]; /** Days a school says they did not work. */ marks: Mark[]; /** How many days they have worked. */ done: number; rating: SubRating | null; /** Everything schools wrote about them. Left out by an older server. */ reviews?: MyReview[] };
 
 export type Step = { at: string; what: string };
 export type Plan = { steps: Step[]; arrive: string | null; places: string | null; emergency: string | null };

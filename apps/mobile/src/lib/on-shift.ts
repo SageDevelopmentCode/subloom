@@ -52,6 +52,8 @@ export type Review = {
   answers?: Record<SchoolQuestion, SchoolAnswer>;
   /** Only in their own. The other side never hears it. */
   again?: boolean;
+  /** Our team took it off. The other side gets nothing else of it. */
+  removed?: boolean;
 };
 
 /** A booked day someone did not work. */
